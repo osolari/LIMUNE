@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+
+# data cache, maps and scores (large; archive selected outputs under results/)
+data/
+runs/
+jobs/*.claims/
+jobs/*.logs/
+
+# Overleaf mirror clones
+.overleaf/

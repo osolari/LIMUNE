@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "limune"
+version = "0.1.0.dev0"
+description = "LIMUNE: Likelihood-Integrated MUlti-scale Neighbour Embedding"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24", "scipy>=1.10", "torch>=2.1"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7", "ruff>=0.4", "scikit-learn>=1.3"]
+bench = ["pandas>=2.0", "scikit-learn>=1.3", "h5py>=3.8", "matplotlib>=3.7"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+src = ["src", "tests", "scripts", "bench"]
+extend-exclude = ["bench/anchormap", "bench/meridian"]
