@@ -1,0 +1,80 @@
+\section{How large is a difference on the 71-dataset benchmark?}
+\label{sec:published}
+
+Before running anything, we asked how much uncertainty the benchmark itself carries. AnchorMap
+publishes per-dataset scores for itself and 14 other methods on its 71 datasets, one seed each
+\citep{gildenblat2026anchormap}. Its MERIDIAN rows are of version 0.4.0. We reproduced its rank
+table and added the uncertainty it omits. \ExternalTag
+
+\paragraph{Reproduction.}
+Our scorer, run on the published CSV, matches AnchorMap's \texttt{ranks71.py} exactly (largest
+difference in any mean rank: 0.0). The overall rank is the mean of the seven per-score ranks, not of
+the local and global means. With four local and three global scores, the overall rank of 4.001 that
+MERIDIAN's documentation reports for version 0.7, with local and global ranks 4.356 and 3.528, is
+$(4\times4.356+3\times3.528)/7$, so its aggregation is consistent with this rule.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig_published_ranks.pdf}
+  \caption{Overall mean rank of the 15 methods on AnchorMap's published scores, with 95\% bootstrap
+  intervals over datasets (2{,}000 resamples). The bar at the top is the Nemenyi critical
+  difference at $\alpha=0.05$ for 15 methods and 71 datasets. MERIDIAN's rows are of version 0.4.0.
+  One seed per method and dataset. \ExternalTag}
+  \label{fig:published}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{The five best methods on AnchorMap's published scores. \ExternalTag}
+\label{tab:published}
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\SAIMTableHead{Method} & \SAIMTableHead{Mean rank} & \SAIMTableHead{95\% interval} & \SAIMTableHead{Distance Spearman (mean)} \\
+\midrule
+AnchorMap      & \SAIMBest{3.97} & 3.70 to 4.27 & 0.770 \\
+MERIDIAN 0.4.0 & 4.98 & 4.71 to 5.24 & 0.632 \\
+NCVis+         & 5.01 & 4.74 to 5.29 & 0.743 \\
+DREAMS         & 5.57 & 5.26 to 5.92 & 0.617 \\
+t-SNE (openTSNE) & 6.25 & 5.91 to 6.59 & 0.501 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{What the intervals say.}
+\Cref{fig:published,tab:published} show three things.
+\begin{itemize}
+  \item \emph{Equal ranks are rejected.} Friedman tests reject equal ranks for every score and for
+        the overall rank (largest $p$ below $10^{-40}$).
+  \item \emph{The critical difference is large.} Nemenyi's critical difference is 2.55 ranks for 15
+        methods and 71 datasets, and 2.89 for the centroid score, which exists on 55 labelled sets.
+        By this test AnchorMap cannot be told apart even from t-SNE (gap 2.28), let alone from
+        MERIDIAN 0.4 (gap 1.01).
+  \item \emph{Single-method intervals are about $\pm0.28$ ranks.} The half-widths of the bootstrap
+        intervals range from 0.26 to 0.30 ranks for the leading methods. MERIDIAN 0.7's
+        documentation reports a lead of 0.22 ranks over AnchorMap \citep{tarashansky2026meridian}.
+        That is smaller than either method's interval half-width and a tenth of the critical
+        difference. Whether it is real needs a paired test on per-dataset scores of version 0.7,
+        which are not published; our Phase 1 reruns will produce them.
+\end{itemize}
+Intervals on mean ranks are not intervals on paired differences, which can be narrower. The
+Nemenyi test is conservative. Paired tests are therefore the right instrument, and they are what
+our protocol uses.
+
+\paragraph{Paired comparisons.}
+Paired comparisons separate what the ranks blur.
+\begin{itemize}
+  \item \emph{AnchorMap against MERIDIAN 0.4.} AnchorMap has the higher LCMC on 65 of 71 datasets
+        (mean difference $+0.072$) and the higher distance Spearman on 66 (mean $+0.139$). MERIDIAN
+        0.4 has the higher continuity on 66 of 71, but by less than 0.01: the Bayesian signed-rank
+        test with a region of practical equivalence of $\pm0.01$ puts the whole posterior mass inside it.
+  \item \emph{AnchorMap against NCVis+ on distance Spearman.} AnchorMap's mean is 0.027 higher, yet
+        NCVis+ wins on 47 of 71 datasets. The Wilcoxon test does not reject ($p=0.26$), and the
+        Bayesian test gives NCVis+ a posterior probability of 0.78 of being better. Means and ranks
+        disagree because AnchorMap's wins are large and its losses small.
+\end{itemize}
+\begin{cautionbox}[What follows for the comparison we plan]
+A difference of a few tenths of a mean rank, from one seed per method, cannot be called a win on
+this suite. Our protocol (\cref{sec:protocol}) therefore uses five seeds, paired tests with a
+region of practical equivalence, a held-out suite, and reports means and ranks side by side.
+\end{cautionbox}

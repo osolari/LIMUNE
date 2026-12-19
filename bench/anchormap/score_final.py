@@ -21,7 +21,7 @@ RUNS = os.environ.get('BENCH_RUNS') or os.path.join(os.path.dirname(os.path.dirn
 OUT = os.path.join(RUNS, 'final_scores.csv')
 COLS = ['data', 'method', 'seed', 'mtime', 'lcmc_raw', 'trust', 'knn10', 'spearman', 'demap', 'ari', 'centroid_spearman']
 BANDS = {'scurve', 'swissroll', 'mammoth', 'torus'}
-DEV = 'cuda'
+DEV = 'cuda' if torch.cuda.is_available() else 'cpu'  # LIMUNE: run on CPU hosts when CUDA is unavailable
 
 
 def spearman(a, b):

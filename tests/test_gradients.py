@@ -58,3 +58,30 @@ def test_distance_likelihood_is_scale_invariant_and_fits_r():
     Yp = X[:, :2]
     r = dl.fit_params(Yp)["r"]
     assert abs(0.5 * torch.log(torch.tensor(1 - r * r)).item() - dl.loss_grad(Yp)[0]) < 1e-6
+
+
+def test_measurement_model_direction_and_nonnegative_slope():
+    """Targets regress on map distances (delta = alpha + beta d), and beta >= 0."""
+    torch.manual_seed(0)
+    X = torch.randn(300, 4)
+    lm = torch.arange(0, 300, 15)
+    T = ambient_targets(X, lm)
+    dl = DistanceLikelihood(T, lm, "gauss")
+    Y = X[:, :2] + 0.3 * torch.randn(300, 2)
+    p = dl.fit_params(Y)
+    d = torch.cdist(Y.double(), Y[lm].double())[dl.mask]
+    t = T.double()[dl.mask]
+    beta = float(((t - t.mean()) * (d - d.mean())).sum() / ((d - d.mean()) ** 2).sum())
+    assert abs(p["beta"] - beta) < 1e-4 * abs(beta)                  # slope of delta on d, not d on delta
+    assert abs(p["alpha"] - float(t.mean() - beta * d.mean())) < 1e-4 * float(t.std())
+    # a map whose distances to the landmarks are anti-correlated with the targets: flat term, zero slope
+    Yr = torch.randn(300, 2)
+    Yr[lm] = 0.0
+    far = T.mean(1) - T.mean()                                         # radius decreasing in the target
+    Yr = Yr / Yr.norm(dim=1, keepdim=True).clamp_min(1e-6) * (5.0 - far[:, None])
+    Yr[lm] = 1e-3 * torch.randn(len(lm), 2)
+    dlr = DistanceLikelihood(T, lm, "gauss")
+    assert dlr.fit_params(Yr)["r"] < 0
+    v, g = dlr.loss_grad(Yr)
+    assert abs(v) < 1e-9 and float(g.abs().max()) == 0.0
+    assert dlr.fit_params(Yr)["beta"] == 0.0

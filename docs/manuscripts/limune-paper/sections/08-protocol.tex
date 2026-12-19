@@ -1,0 +1,75 @@
+\section{Evaluation protocol, fixed before any benchmark run}
+\label{sec:protocol}
+
+The methods we compare with were developed on the suite they report on. A fair comparison needs
+the criteria, the suites and the statistics fixed before LIMUNE is run on them. This section
+records them as approved on 16 December 2026, before any benchmark fit of LIMUNE.
+\PlannedTag
+
+\subsection{Suites}
+
+\begin{itemize}
+  \item \emph{Development suite.} AnchorMap's 71 datasets \citep{gildenblat2026anchormap}: pixel
+        images, image and text embeddings from pretrained networks, single-cell data (as their
+        50-component PCA), tabular sets and synthetic manifolds, each loaded and preprocessed by
+        AnchorMap's own loaders. All defaults, including
+        $\lambda$, are frozen at the end of development.
+  \item \emph{Held-out suite.} At least 30 datasets from sources not in the 71: further single-cell
+        atlases (including the Hydra, immune and heart sets that MERIDIAN uses), text and image
+        embeddings, tabular sets, and synthetic manifolds with known geodesics. The list is committed
+        to the repository before any held-out run, and every method is run on it once, with no
+        further tuning.
+  \item \emph{Unrolling battery.} MERIDIAN's 50 synthetic cases (26 sheets, 24 non-sheet controls),
+        run with its own code, as a direct test of held-out target selection against MERIDIAN's
+        sheet detector.
+\end{itemize}
+
+\subsection{Methods and runs}
+LIMUNE, MERIDIAN 0.7.0 (run by us with its default call; the published per-dataset scores are of
+version 0.4.0), AnchorMap at the vendored commit with its default preset, and the 13 other methods
+of AnchorMap's benchmark: t-SNE (openTSNE and cuML), UMAP (three implementations), DREAMS, NCVis+,
+TriMap, PaCMAP, LocalMAP, UMATO, PHATE and PCA. Five seeds per method and dataset. All methods run on
+the same hardware (one NVIDIA A10 per run) and are scored by the same code.
+
+\subsection{Scores}
+The seven scores of AnchorMap's protocol: LCMC and 10-nearest-neighbour recall, trustworthiness
+and continuity at $K=10$ (local); Spearman correlation of distances over sampled pairs, DEMaP
+(Spearman correlation with geodesic distances; \citealp{moon2019phate}) and the correlation of
+cluster-centroid distances on labelled sets (global). We add the $\RNX$ AUC with weights $1/K$
+over all $K$ \citep{lee2015multiscale}, which summarises every neighbourhood size without the
+split into local and global.
+
+\subsection{Primary criteria}
+On the held-out suite, with five seeds:
+\begin{enumerate}[label=(P\arabic*)]
+  \item \emph{All scales.} LIMUNE's $\RNX$ AUC is higher than that of MERIDIAN 0.7 and of AnchorMap,
+        by a Bayesian signed-rank test with region of practical equivalence $\pm0.005$
+        \citep{benavoli2017time}.
+  \item \emph{Local non-inferiority.} LIMUNE's LCMC at $K=10$ is not worse than MERIDIAN 0.7's by
+        more than $0.005$.
+  \item \emph{Global non-inferiority.} The mean of LIMUNE's three global scores is not worse than
+        AnchorMap's by more than $0.01$.
+  \item \emph{Ranks.} Overall mean rank under AnchorMap's protocol, with a bootstrap confidence
+        interval over datasets and a Friedman test with Nemenyi critical differences
+        \citep{demsar2006statistical}.
+\end{enumerate}
+A claim that LIMUNE is better than MERIDIAN or AnchorMap will be made only if (P1) holds and (P2)
+and (P3) are not violated.
+
+\subsection{Secondary criteria and audits}
+\begin{itemize}
+  \item Pass rate on the unrolling battery.
+  \item Novelty: AUROC, and realised false discovery proportion at nominal level $0.1$.
+  \item New points: $\RNX$ of placed points, and their displacement against a refit that includes
+        them.
+  \item Stability: Procrustes $R^2$ between maps from eight seeds.
+  \item Cost: wall-clock time and peak memory on the same hardware, from $10^5$ to $10^7$ points.
+  \item \emph{Overfitting audit:} for every method, the difference between its mean rank on the
+        development suite and on the held-out suite.
+\end{itemize}
+
+\subsection{Ablations}
+On the development suite: a single scale (perplexity 30) in place of the mixture; $\lambda=0$;
+$\lambda\in\{0.3,3\}$; the log-normal model; geodesic, diffusion and automatic targets; largest
+scale $\sqrt N$ in place of $N/4$; symmetric entropic affinities \citep{vanassel2023snekhorn};
+early exaggeration 12; PCA initialisation; $\nu=0.5$; 256 landmarks; no preconditioner.

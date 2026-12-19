@@ -1,0 +1,121 @@
+\section{Introduction}
+\label{sec:intro}
+
+Scientists look at high-dimensional data through two-dimensional maps. Single-cell
+atlases, image and text embeddings, and the representations inside neural networks
+are routinely inspected as scatter plots produced by t-SNE
+\citep{vandermaaten2008tsne} or UMAP \citep{mcinnes2018umap}. These methods match a
+distribution over pairs of near neighbours in the data with a heavy-tailed kernel on
+the map, so they keep local neighbourhoods well. Two facts about them are now well
+established:
+\begin{itemize}
+  \item what they keep of the global layout comes largely from the initialisation,
+        not from the objective \citep{kobak2021initialization};
+  \item exaggerating attraction moves a map along a spectrum from cluster-resolving to
+        continuity-preserving layouts, and UMAP sits at one end of it
+        \citep{bohm2022attraction,damrich2021umap,damrich2023contrastive}.
+\end{itemize}
+Methods built on distances, from multidimensional scaling
+\citep{kruskal1964multidimensional,deleeuw1977applications} to Isomap
+\citep{tenenbaum2000global} and PHATE \citep{moon2019phate}, keep the layout but crowd
+local neighbourhoods together.
+
+A recent group of methods tries to have both. DREAMS adds to t-SNE a Gaussian penalty
+that pulls the map towards a scaled PCA layout \citep{kury2026dreams}. AnchorMap adds
+a term that correlates map distances to 64 landmarks with the ranks of data distances, and the
+same term between cluster centres, both ramped in after early exaggeration
+\citep{gildenblat2026anchormap}. MERIDIAN combines a hybrid of two affinity kernels, a
+particle-mesh FFT repulsion, landmark and patch-centroid correlation terms, a
+developable-sheet detector and a chart-polishing stage
+\citep{tarashansky2026meridian}. On AnchorMap's 71-dataset benchmark, AnchorMap and
+MERIDIAN version 0.7 report the best mean ranks of fifteen methods.
+
+These results are useful, but they leave three problems.
+\begin{itemize}
+  \item \emph{Weights without a meaning.} MERIDIAN's map is the end of a schedule of
+        phases followed by a local polish, so it is the optimum of no stated function.
+        AnchorMap's last phase optimises a fixed sum of three terms, but their relative weights
+        (6 and 0.5 in its default preset) are constants, not statements. Neither method can say
+        what trade-off its map makes, or why.
+  \item \emph{Constants fitted to the benchmark.} MERIDIAN lists about forty fixed
+        constants, changed between versions as results on the suite moved
+        (\cref{sec:relation}). Constants tuned on an evaluation suite are
+        hyperparameters fitted to it.
+  \item \emph{Untested differences.} Both report mean ranks without uncertainty. We
+        show in \cref{sec:published} that the lead claimed between them is smaller than
+        the bootstrap uncertainty of either method's mean rank.
+\end{itemize}
+
+\paragraph{This paper.}
+We propose LIMUNE (Likelihood-Integrated MUlti-scale Neighbour Embedding), a method
+with one objective made of two likelihoods and a single weight between them
+(\cref{fig:overview}).
+\begin{itemize}
+  \item \textbf{Neighbour likelihood at every scale.} Following the graph-coupling
+        reading of t-SNE \citep{vanassel2022probabilistic}, the KL divergence between
+        a neighbour distribution $P$ and the map kernel $Q$ is a negative
+        log-likelihood. We let $P$ mix entropic neighbourhoods of every dyadic size
+        with equal weight per octave, which is the log-uniform (Jeffreys) prior on the
+        scale parameter \citep{jeffreys1946invariant,lee2015multiscale}. No
+        perplexity is chosen.
+  \item \textbf{Distance likelihood.} Distances from every point to a set of landmarks
+        follow a measurement model in which the target distance is the response and
+        the map distance the predictor. Its profile likelihood is
+        $\tfrac12\log(1-r^2)$ per pair, a maximum-likelihood MDS in the sense of
+        \citet{ramsay1977maximum}. MERIDIAN's correlation term is a monotone
+        transform of this profile, and AnchorMap's a rank analogue of it. Used as a likelihood, it fixes its own
+        weight relative to the KL term up to one constant $\lambda$, read as a
+        generalised-Bayes learning rate \citep{bissiri2016general}.
+  \item \textbf{Intrinsic targets without a detector.} Targets may be ambient,
+        graph-geodesic or diffusion distances. A held-out test of local fit chooses
+        among them. When the target is intrinsic, the coarse scales of $P$ are
+        measured in the same geometry, so that the two likelihoods describe one
+        geometry.
+  \item \textbf{What the objective implies.} We prove its gradient and invariances,
+        and that the chosen regression direction is the only one that does not drive
+        the map's scale to zero. We show that the distance term's curvature grows as
+        $(1-r^2)^{-1}$, so gradient steps calibrated for t-SNE fail on nearly
+        isometric data. We give a Jacobi preconditioner that leaves every stationary
+        point in place.
+  \item \textbf{Inference built on the same objective.} New points are placed by the
+        conditional minimiser of the objective. Novelty is a split-conformal $p$-value
+        \citep{vovk2005algorithmic,bates2023testing}, valid in finite samples,
+        including a class-conditional variant that we prove valid.
+\end{itemize}
+
+\begin{figure}[t]
+  \centering
+  \resizebox{\textwidth}{!}{\LIMUNEOverviewDiagram}
+  \caption{LIMUNE in one picture. Two likelihoods are computed from the data:
+  neighbour distributions at every octave of neighbourhood size (blue) and
+  point-to-landmark distances under a measurement model (amber). One weight
+  $\lambda$ combines them into a single objective, whose minimiser is the map and
+  whose conditional minimiser places new points. When the target distance is
+  intrinsic, the coarse neighbourhoods are measured in its geometry (dashed).
+  \IllustrativeTag}
+  \label{fig:overview}
+\end{figure}
+
+\begin{scopebox}[Evidence status in this draft]
+The objective, its properties and the algorithm (\cref{sec:objective,sec:properties,sec:algorithm})
+are stated with proofs in the main text or \cref{app:proofs}.
+\Cref{sec:published} re-analyses scores that AnchorMap published (\ExternalTag).
+\Cref{sec:controlled} reports controlled experiments that we ran on CPU with up to
+32{,}000 points (\MeasuredTag, \SyntheticTag).
+No benchmark comparison with MERIDIAN or AnchorMap has been run yet. Its protocol is
+fixed in \cref{sec:protocol}, and every table and figure of \cref{sec:benchmarks} is a
+labelled placeholder (\PlannedTag). Nothing in this draft shows that LIMUNE outperforms
+either method.
+\end{scopebox}
+
+\paragraph{Organisation.}
+\begin{itemize}
+  \item \Cref{sec:background} reviews related work and \cref{sec:setup} fixes notation.
+  \item \Cref{sec:objective} defines the objective and \cref{sec:properties} analyses it.
+  \item \Cref{sec:algorithm} gives the algorithm and \cref{sec:relation} relates it to
+        MERIDIAN, AnchorMap and DREAMS.
+  \item \Cref{sec:protocol} fixes the evaluation protocol before any benchmark run.
+  \item \Cref{sec:published,sec:controlled,sec:benchmarks} report the re-analysis,
+        the controlled experiments and the planned benchmarks.
+  \item \Cref{sec:discussion} discusses limitations.
+\end{itemize}

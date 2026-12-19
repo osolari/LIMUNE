@@ -1,0 +1,517 @@
+% References for the LIMUNE draft. DOIs resolved against Crossref (27, none retracted), arXiv records and
+% OpenAlex title matches for the rest, on 16 Dec 2026. Pages of conference papers without DOIs are as printed.
+
+% --- Neighbour embedding -------------------------------------------------------------------
+@article{vandermaaten2008tsne,
+  author  = {Laurens van der Maaten and Geoffrey Hinton},
+  title   = {Visualizing Data using t-{SNE}},
+  journal = {Journal of Machine Learning Research},
+  volume  = {9},
+  number  = {86},
+  pages   = {2579--2605},
+  year    = {2008}
+}
+
+@inproceedings{vandermaaten2009parametric,
+  author    = {Laurens van der Maaten},
+  title     = {Learning a Parametric Embedding by Preserving Local Structure},
+  booktitle = {Proceedings of the Twelfth International Conference on Artificial Intelligence and Statistics},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {5},
+  pages     = {384--391},
+  year      = {2009}
+}
+
+@article{vandermaaten2014bhtsne,
+  author  = {Laurens van der Maaten},
+  title   = {Accelerating t-{SNE} using Tree-Based Algorithms},
+  journal = {Journal of Machine Learning Research},
+  volume  = {15},
+  number  = {93},
+  pages   = {3221--3245},
+  year    = {2014}
+}
+
+@article{linderman2019fitsne,
+  author  = {George C. Linderman and Manas Rachh and Jeremy G. Hoskins and Stefan Steinerberger and Yuval Kluger},
+  title   = {Fast interpolation-based t-{SNE} for improved visualization of single-cell {RNA-seq} data},
+  journal = {Nature Methods},
+  volume  = {16},
+  number  = {3},
+  pages   = {243--245},
+  year    = {2019},
+  doi     = {10.1038/s41592-018-0308-4}
+}
+
+@article{linderman2019clustering,
+  author  = {George C. Linderman and Stefan Steinerberger},
+  title   = {Clustering with t-{SNE}, Provably},
+  journal = {SIAM Journal on Mathematics of Data Science},
+  volume  = {1},
+  number  = {2},
+  pages   = {313--332},
+  year    = {2019},
+  doi     = {10.1137/18M1216134}
+}
+
+@article{cai2022theoretical,
+  author  = {T. Tony Cai and Rong Ma},
+  title   = {Theoretical Foundations of t-{SNE} for Visualizing High-Dimensional Clustered Data},
+  journal = {Journal of Machine Learning Research},
+  volume  = {23},
+  number  = {301},
+  pages   = {1--54},
+  year    = {2022}
+}
+
+@inproceedings{arora2018analysis,
+  author    = {Sanjeev Arora and Wei Hu and Pravesh K. Kothari},
+  title     = {An Analysis of the t-{SNE} Algorithm for Data Visualization},
+  booktitle = {Proceedings of the 31st Conference on Learning Theory},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {75},
+  pages     = {1455--1462},
+  year      = {2018}
+}
+
+@article{mcinnes2018umap,
+  author  = {Leland McInnes and John Healy and James Melville},
+  title   = {{UMAP}: Uniform Manifold Approximation and Projection for Dimension Reduction},
+  journal = {arXiv preprint arXiv:1802.03426},
+  year    = {2018}
+}
+
+@article{bohm2022attraction,
+  author  = {Jan Niklas B{\"o}hm and Philipp Berens and Dmitry Kobak},
+  title   = {Attraction-Repulsion Spectrum in Neighbor Embeddings},
+  journal = {Journal of Machine Learning Research},
+  volume  = {23},
+  number  = {95},
+  pages   = {1--32},
+  year    = {2022}
+}
+
+@inproceedings{damrich2021umap,
+  author    = {Sebastian Damrich and Fred A. Hamprecht},
+  title     = {On {UMAP}'s True Loss Function},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {34},
+  pages     = {5798--5809},
+  year      = {2021}
+}
+
+@inproceedings{damrich2023contrastive,
+  author    = {Sebastian Damrich and Niklas B{\"o}hm and Fred A. Hamprecht and Dmitry Kobak},
+  title     = {From t-{SNE} to {UMAP} with Contrastive Learning},
+  booktitle = {International Conference on Learning Representations},
+  year      = {2023}
+}
+
+@article{kobak2021initialization,
+  author  = {Dmitry Kobak and George C. Linderman},
+  title   = {Initialization is critical for preserving global data structure in both t-{SNE} and {UMAP}},
+  journal = {Nature Biotechnology},
+  volume  = {39},
+  number  = {2},
+  pages   = {156--157},
+  year    = {2021},
+  doi     = {10.1038/s41587-020-00809-z}
+}
+
+@article{kobak2019art,
+  author  = {Dmitry Kobak and Philipp Berens},
+  title   = {The art of using t-{SNE} for single-cell transcriptomics},
+  journal = {Nature Communications},
+  volume  = {10},
+  pages   = {5416},
+  year    = {2019},
+  doi     = {10.1038/s41467-019-13056-x}
+}
+
+@inproceedings{kobak2020heavy,
+  author    = {Dmitry Kobak and George Linderman and Stefan Steinerberger and Yuval Kluger and Philipp Berens},
+  title     = {Heavy-Tailed Kernels Reveal a Finer Cluster Structure in t-{SNE} Visualisations},
+  booktitle = {Machine Learning and Knowledge Discovery in Databases (ECML PKDD 2019)},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {11906},
+  pages     = {124--139},
+  publisher = {Springer},
+  year      = {2020},
+  doi       = {10.1007/978-3-030-46150-8_8}
+}
+
+@article{belkina2019automated,
+  author  = {Anna C. Belkina and Christopher O. Ciccolella and Rina Anno and Richard Halpert and Josef Spidlen and Jennifer E. Snyder-Cappione},
+  title   = {Automated optimized parameters for T-distributed stochastic neighbor embedding improve visualization and analysis of large datasets},
+  journal = {Nature Communications},
+  volume  = {10},
+  pages   = {5415},
+  year    = {2019},
+  doi     = {10.1038/s41467-019-13055-y}
+}
+
+@article{policar2024opentsne,
+  author  = {Pavlin G. Poli{\v{c}}ar and Martin Stra{\v{z}}ar and Bla{\v{z}} Zupan},
+  title   = {{openTSNE}: A Modular {Python} Library for t-{SNE} Dimensionality Reduction and Embedding},
+  journal = {Journal of Statistical Software},
+  volume  = {109},
+  number  = {3},
+  pages   = {1--30},
+  year    = {2024},
+  doi     = {10.18637/jss.v109.i03}
+}
+
+@inproceedings{vanassel2022probabilistic,
+  author    = {Van Assel, Hugues and Thibault Espinasse and Julien Chiquet and Franck Picard},
+  title     = {A Probabilistic Graph Coupling View of Dimension Reduction},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {35},
+  year      = {2022}
+}
+
+@inproceedings{vanassel2023snekhorn,
+  author    = {Van Assel, Hugues and Titouan Vayer and R{\'e}mi Flamary and Nicolas Courty},
+  title     = {{SNEkhorn}: Dimension Reduction with Symmetric Entropic Affinities},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {36},
+  year      = {2023}
+}
+
+@article{lee2015multiscale,
+  author  = {John A. Lee and Diego H. Peluffo-Ord{\'o}{\~n}ez and Michel Verleysen},
+  title   = {Multi-scale similarities in stochastic neighbour embedding: Reducing dimensionality while preserving both local and global structure},
+  journal = {Neurocomputing},
+  volume  = {169},
+  pages   = {246--261},
+  year    = {2015},
+  doi     = {10.1016/j.neucom.2014.12.095}
+}
+
+@article{debodt2022fast,
+  author  = {Cyril de Bodt and Dounia Mulders and Michel Verleysen and John A. Lee},
+  title   = {Fast Multiscale Neighbor Embedding},
+  journal = {IEEE Transactions on Neural Networks and Learning Systems},
+  volume  = {33},
+  number  = {4},
+  pages   = {1546--1560},
+  year    = {2022},
+  doi     = {10.1109/TNNLS.2020.3042807}
+}
+
+@article{venna2010nerv,
+  author  = {Jarkko Venna and Jaakko Peltonen and Kristian Nybo and Helena Aidos and Samuel Kaski},
+  title   = {Information Retrieval Perspective to Nonlinear Dimensionality Reduction for Data Visualization},
+  journal = {Journal of Machine Learning Research},
+  volume  = {11},
+  pages   = {451--490},
+  year    = {2010}
+}
+
+@article{narayan2021densmap,
+  author  = {Ashwin Narayan and Bonnie Berger and Hyunghoon Cho},
+  title   = {Assessing single-cell transcriptomic variability through density-preserving data visualization},
+  journal = {Nature Biotechnology},
+  volume  = {39},
+  number  = {6},
+  pages   = {765--774},
+  year    = {2021},
+  doi     = {10.1038/s41587-020-00801-7}
+}
+
+@article{amid2019trimap,
+  author  = {Ehsan Amid and Manfred K. Warmuth},
+  title   = {{TriMap}: Large-scale Dimensionality Reduction Using Triplets},
+  journal = {arXiv preprint arXiv:1910.00204},
+  year    = {2019}
+}
+
+@article{wang2021pacmap,
+  author  = {Yingfan Wang and Haiyang Huang and Cynthia Rudin and Yaron Shaposhnik},
+  title   = {Understanding How Dimension Reduction Tools Work: An Empirical Approach to Deciphering t-{SNE}, {UMAP}, {TriMap}, and {PaCMAP} for Data Visualization},
+  journal = {Journal of Machine Learning Research},
+  volume  = {22},
+  number  = {201},
+  pages   = {1--73},
+  year    = {2021}
+}
+
+@article{kury2026dreams,
+  author  = {No{\"e}l Kury and Dmitry Kobak and Sebastian Damrich},
+  title   = {{DREAMS}: Preserving both Local and Global Structure in Dimensionality Reduction},
+  journal = {Transactions on Machine Learning Research},
+  year    = {2026},
+  note    = {arXiv:2508.13747}
+}
+
+@misc{gildenblat2026anchormap,
+  author       = {Jacob Gildenblat and Jens Pahnke},
+  title        = {{AnchorMap}: dimensionality reduction with strong global structure preservation},
+  howpublished = {Software and benchmark, \url{https://github.com/jacobgil/anchormap}},
+  note         = {Commit df7e45e, accessed 16 December 2026},
+  year         = {2026}
+}
+
+@misc{tarashansky2026meridian,
+  author       = {Alexander Tarashansky},
+  title        = {{MERIDIAN}: Multi-Scale Particle-Mesh Manifold Embedding},
+  howpublished = {Software version 0.7.0 and manuscript (version 0.3.0), \url{https://github.com/openevidence/meridian}},
+  note         = {Commit 351828a, accessed 16 December 2026},
+  year         = {2026}
+}
+
+% --- Distances, manifolds and scaling -------------------------------------------------------
+@article{ramsay1977maximum,
+  author  = {J. O. Ramsay},
+  title   = {Maximum likelihood estimation in multidimensional scaling},
+  journal = {Psychometrika},
+  volume  = {42},
+  number  = {2},
+  pages   = {241--266},
+  year    = {1977},
+  doi     = {10.1007/BF02294052}
+}
+
+@article{kruskal1964multidimensional,
+  author  = {J. B. Kruskal},
+  title   = {Multidimensional scaling by optimizing goodness of fit to a nonmetric hypothesis},
+  journal = {Psychometrika},
+  volume  = {29},
+  number  = {1},
+  pages   = {1--27},
+  year    = {1964},
+  doi     = {10.1007/BF02289565}
+}
+
+@incollection{deleeuw1977applications,
+  author    = {Jan de Leeuw},
+  title     = {Applications of convex analysis to multidimensional scaling},
+  booktitle = {Recent Developments in Statistics},
+  editor    = {J. R. Barra and F. Brodeau and G. Romier and B. van Cutsem},
+  publisher = {North-Holland},
+  pages     = {133--145},
+  year      = {1977}
+}
+
+@inproceedings{desilva2002global,
+  author    = {Vin de Silva and Joshua B. Tenenbaum},
+  title     = {Global Versus Local Methods in Nonlinear Dimensionality Reduction},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {15},
+  year      = {2002}
+}
+
+@article{tenenbaum2000global,
+  author  = {Joshua B. Tenenbaum and Vin de Silva and John C. Langford},
+  title   = {A Global Geometric Framework for Nonlinear Dimensionality Reduction},
+  journal = {Science},
+  volume  = {290},
+  number  = {5500},
+  pages   = {2319--2323},
+  year    = {2000},
+  doi     = {10.1126/science.290.5500.2319}
+}
+
+@article{coifman2006diffusion,
+  author  = {Ronald R. Coifman and St{\'e}phane Lafon},
+  title   = {Diffusion maps},
+  journal = {Applied and Computational Harmonic Analysis},
+  volume  = {21},
+  number  = {1},
+  pages   = {5--30},
+  year    = {2006},
+  doi     = {10.1016/j.acha.2006.04.006}
+}
+
+@article{haghverdi2016diffusion,
+  author  = {Laleh Haghverdi and Maren B{\"u}ttner and F. Alexander Wolf and Florian Buettner and Fabian J. Theis},
+  title   = {Diffusion pseudotime robustly reconstructs lineage branching},
+  journal = {Nature Methods},
+  volume  = {13},
+  number  = {10},
+  pages   = {845--848},
+  year    = {2016},
+  doi     = {10.1038/nmeth.3971}
+}
+
+@article{moon2019phate,
+  author  = {Kevin R. Moon and David van Dijk and Zheng Wang and Scott Gigante and Daniel B. Burkhardt and William S. Chen and Kristina Yim and Antonia van den Elzen and Matthew J. Hirn and Ronald R. Coifman and Natalia B. Ivanova and Guy Wolf and Smita Krishnaswamy},
+  title   = {Visualizing structure and transitions in high-dimensional biological data},
+  journal = {Nature Biotechnology},
+  volume  = {37},
+  number  = {12},
+  pages   = {1482--1492},
+  year    = {2019},
+  doi     = {10.1038/s41587-019-0336-3}
+}
+
+@inproceedings{huguet2023heat,
+  author    = {Guillaume Huguet and Alexander Tong and Edward De Brouwer and Yanlei Zhang and Guy Wolf and Ian Adelstein and Smita Krishnaswamy},
+  title     = {A Heat Diffusion Perspective on Geodesic Preserving Dimensionality Reduction},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {36},
+  year      = {2023}
+}
+
+@article{landa2021doubly,
+  author  = {Boris Landa and Ronald R. Coifman and Yuval Kluger},
+  title   = {Doubly Stochastic Normalization of the {Gaussian} Kernel Is Robust to Heteroskedastic Noise},
+  journal = {SIAM Journal on Mathematics of Data Science},
+  volume  = {3},
+  number  = {1},
+  pages   = {388--413},
+  year    = {2021},
+  doi     = {10.1137/20M1342124}
+}
+
+@inproceedings{vladymyrov2012partial,
+  author    = {Max Vladymyrov and Miguel {\'A}. Carreira-Perpi{\~n}{\'a}n},
+  title     = {Partial-{Hessian} Strategies for Fast Learning of Nonlinear Embeddings},
+  booktitle = {Proceedings of the 29th International Conference on Machine Learning},
+  year      = {2012}
+}
+
+@article{jacobs1988increased,
+  author  = {Robert A. Jacobs},
+  title   = {Increased rates of convergence through learning rate adaptation},
+  journal = {Neural Networks},
+  volume  = {1},
+  number  = {4},
+  pages   = {295--307},
+  year    = {1988},
+  doi     = {10.1016/0893-6080(88)90003-2}
+}
+
+% --- Evaluation ------------------------------------------------------------------------------
+@article{lee2009quality,
+  author  = {John A. Lee and Michel Verleysen},
+  title   = {Quality assessment of dimensionality reduction: Rank-based criteria},
+  journal = {Neurocomputing},
+  volume  = {72},
+  number  = {7--9},
+  pages   = {1431--1443},
+  year    = {2009},
+  doi     = {10.1016/j.neucom.2008.12.017}
+}
+
+@article{venna2006local,
+  author  = {Jarkko Venna and Samuel Kaski},
+  title   = {Local multidimensional scaling},
+  journal = {Neural Networks},
+  volume  = {19},
+  number  = {6--7},
+  pages   = {889--899},
+  year    = {2006},
+  doi     = {10.1016/j.neunet.2006.05.014}
+}
+
+@article{demsar2006statistical,
+  author  = {Janez Dem{\v{s}}ar},
+  title   = {Statistical Comparisons of Classifiers over Multiple Data Sets},
+  journal = {Journal of Machine Learning Research},
+  volume  = {7},
+  pages   = {1--30},
+  year    = {2006}
+}
+
+@article{benavoli2017time,
+  author  = {Alessio Benavoli and Giorgio Corani and Janez Dem{\v{s}}ar and Marco Zaffalon},
+  title   = {Time for a Change: a Tutorial for Comparing Multiple Classifiers Through {Bayesian} Analysis},
+  journal = {Journal of Machine Learning Research},
+  volume  = {18},
+  number  = {77},
+  pages   = {1--36},
+  year    = {2017}
+}
+
+@article{chari2023specious,
+  author  = {Tara Chari and Lior Pachter},
+  title   = {The specious art of single-cell genomics},
+  journal = {PLOS Computational Biology},
+  volume  = {19},
+  number  = {8},
+  pages   = {e1011288},
+  year    = {2023},
+  doi     = {10.1371/journal.pcbi.1011288}
+}
+
+% --- Inference --------------------------------------------------------------------------------
+@article{bates2023testing,
+  author  = {Stephen Bates and Emmanuel Cand{\`e}s and Lihua Lei and Yaniv Romano and Matteo Sesia},
+  title   = {Testing for outliers with conformal p-values},
+  journal = {The Annals of Statistics},
+  volume  = {51},
+  number  = {1},
+  pages   = {149--178},
+  year    = {2023},
+  doi     = {10.1214/22-AOS2244}
+}
+
+@book{vovk2005algorithmic,
+  author    = {Vladimir Vovk and Alex Gammerman and Glenn Shafer},
+  title     = {Algorithmic Learning in a Random World},
+  publisher = {Springer},
+  year      = {2005},
+  doi       = {10.1007/b106715}
+}
+
+@article{benjamini1995controlling,
+  author  = {Yoav Benjamini and Yosef Hochberg},
+  title   = {Controlling the False Discovery Rate: A Practical and Powerful Approach to Multiple Testing},
+  journal = {Journal of the Royal Statistical Society: Series B (Methodological)},
+  volume  = {57},
+  number  = {1},
+  pages   = {289--300},
+  year    = {1995},
+  doi     = {10.1111/j.2517-6161.1995.tb02031.x}
+}
+
+@article{benjamini2001control,
+  author  = {Yoav Benjamini and Daniel Yekutieli},
+  title   = {The control of the false discovery rate in multiple testing under dependency},
+  journal = {The Annals of Statistics},
+  volume  = {29},
+  number  = {4},
+  pages   = {1165--1188},
+  year    = {2001},
+  doi     = {10.1214/aos/1013699998}
+}
+
+@article{bissiri2016general,
+  author  = {P. G. Bissiri and C. C. Holmes and S. G. Walker},
+  title   = {A general framework for updating belief distributions},
+  journal = {Journal of the Royal Statistical Society: Series B (Statistical Methodology)},
+  volume  = {78},
+  number  = {5},
+  pages   = {1103--1130},
+  year    = {2016},
+  doi     = {10.1111/rssb.12158}
+}
+
+@inproceedings{levina2004maximum,
+  author    = {Elizaveta Levina and Peter J. Bickel},
+  title     = {Maximum Likelihood Estimation of Intrinsic Dimension},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {17},
+  pages     = {777--784},
+  year      = {2004}
+}
+
+@article{jeffreys1946invariant,
+  author  = {Harold Jeffreys},
+  title   = {An invariant form for the prior probability in estimation problems},
+  journal = {Proceedings of the Royal Society of London. Series A. Mathematical and Physical Sciences},
+  volume  = {186},
+  number  = {1007},
+  pages   = {453--461},
+  year    = {1946},
+  doi     = {10.1098/rspa.1946.0056}
+}
+
+% --- Data ------------------------------------------------------------------------------------
+@misc{alpaydin1998digits,
+  author       = {E. Alpaydin and C. Kaynak},
+  title        = {Optical Recognition of Handwritten Digits},
+  howpublished = {UCI Machine Learning Repository},
+  year         = {1998},
+  doi          = {10.24432/C50P49}
+}

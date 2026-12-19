@@ -1,0 +1,68 @@
+\subsection{Swiss roll: targets, coarse geometry and the preconditioner}
+\label{sec:exp-roll}
+
+A Swiss roll is a flat sheet rolled up in three dimensions, so the right map is known: the sheet,
+up to a similarity. We used MERIDIAN's generator (3{,}000 points, noise 0.05, seed 0) and its two
+scores: the $R^2$ of the best linear map from the true sheet coordinates (arc length and height)
+to the map, and the largest Spearman correlation between a projection of the map and the roll
+angle. We also report 10-nearest-neighbour recall against the three-dimensional data; the true
+sheet itself scores 0.952, the ceiling for a perfectly unrolled map. All fits used $\lambda=1$ and
+700 iterations (\cref{fig:roll,tab:roll}).
+
+\begin{table}[t]
+\centering
+\caption{Swiss roll, 3{,}000 points, one seed. $r$: final correlation of the distance likelihood.
+Held-out: 300 points placed by \cref{eq:transform} into a map fitted on the other 2{,}700.
+\MeasuredTag\ \SyntheticTag}
+\label{tab:roll}
+\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\SAIMTableHead{Target} & \SAIMTableHead{$r$} & \SAIMTableHead{Sheet $R^2$} & \SAIMTableHead{Angle Spearman} & \SAIMTableHead{10-NN recall} & \SAIMTableHead{Held-out recall} \\
+\midrule
+True sheet & -- & 1 & 1 & 0.952 & -- \\
+Ambient & 0.873 & 0.205 & 0.230 & 0.800 & 0.766 \\
+Diffusion & 0.974 & 0.833 & 0.9966 & 0.802 & 0.751 \\
+Geodesic, no preconditioner & 0.9962 & 0.9987 & 0.9997 & 0.667 & -- \\
+Geodesic & \SAIMBest{0.9999} & \SAIMBest{0.9999} & \SAIMBest{0.9999} & \SAIMBest{0.891} & \SAIMBest{0.903} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig_roll.pdf}
+  \caption{Swiss roll, coloured by roll angle. (a) Data. (b--e) LIMUNE maps with $\lambda=1$ and
+  the target named; (d) and (e) differ only in the preconditioner of \cref{eq:precond}. Recall:
+  10 nearest neighbours against the three-dimensional data. Sheet $R^2$: fit of the true flat
+  sheet to the map. One seed. \MeasuredTag\ \SyntheticTag}
+  \label{fig:roll}
+\end{figure}
+
+\begin{resultbox}[What the Swiss roll shows]
+\begin{itemize}
+  \item \emph{The target decides the global layout.} With ambient targets the map folds the sheet
+        (sheet $R^2$ 0.205), as any method that matches ambient distances must. With geodesic
+        targets it unrolls it almost isometrically (sheet $R^2$ 0.9999, $r=0.9999$, fit time
+        11.6\,s).
+  \item \emph{The preconditioner decides the local structure near isometry.} With $r$ near 1, the
+        unpreconditioned fit unrolled the sheet globally (sheet $R^2$ 0.9987) yet scrambled local
+        neighbourhoods (recall 0.667, well below the folded ambient map's 0.800). The
+        preconditioner raised recall by $+0.224$ to 0.891, as \cref{prop:curv} predicts: plain
+        steps over-react along both the near-isometric curvature and the $N/L$-amplified landmark
+        blocks.
+  \item \emph{New points land where they belong.} Placed by \cref{eq:transform} into a geodesic map
+        of the other 2{,}700 points using exact Landmark-MDS coarse triangulation, held-out points
+        kept 90.3\% of their 10 nearest neighbours and preserved the roll angle (Spearman 0.99996);
+        in the ambient map they kept 76.6\%.
+  \item \emph{Commute-time diffusion preserves sheet width and places new points coherently.}
+        Weighting diffusion eigenvectors by $\sqrt{\lambda_l/(1-\lambda_l)}$ rather than
+        $\lambda_l/(1-\lambda_l)$ keeps both axes of the sheet at $[\text{length}]^1$ scale (10-NN
+        recall 0.802, angle Spearman 0.9966, gently curved with sheet $R^2$ 0.833), and the
+        Coifman--Lafon Nystr\"om extension places held-out queries onto the unrolled arc (held-out
+        recall 0.751, angle Spearman 0.9948).
+\end{itemize}
+\end{resultbox}
+Note that the true sheet's recall of 0.952 shows that even an exact unrolling does not keep every
+ambient neighbour: under additive 3-D noise, fine ambient and intrinsic neighbourhoods differ
+slightly.

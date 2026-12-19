@@ -1,0 +1,152 @@
+\section{Controlled experiments}
+\label{sec:controlled}
+
+These experiments test the claims of \cref{sec:objective,sec:properties} on data where the answer
+is known or the comparison is direct. They ran on CPU (Apple M4 Pro), seed 0, with particle-mesh
+repulsion active above the CPU threshold of 1{,}024 points. They say nothing about comparative
+performance on the benchmark suites. The script \texttt{scripts/paper\_experiments.py} reproduces
+them (\cref{app:repro}). \MeasuredTag
+
+\subsection{Checks of the derivations}
+The 28-test suite checks the KL gradient \cref{eq:klgrad} against finite differences for
+$\nu\in\{0.6,1,3\}$ (relative error below $10^{-5}$), the closed-form analytical distance gradients
+against 64-bit finite differences for both the Gaussian and log-normal models (relative error below
+$10^{-8}$), exact scale invariance across sixteen orders of magnitude and degree $-1$ gradient
+homogeneity with zero radial component (\cref{prop:direction,prop:homog}), exact affine input
+invariance of fits, placements and conformal $p$-values, Parseval identity for $Z$ and 2-D/3-D
+particle-mesh accuracy with outliers, convergence of the Newton-PCG and Schur-complement SEA solver
+across every dyadic perplexity $K\in\{2,4,8,16,32\}$ on digits, exact out-of-sample Landmark-MDS
+triangulation and Coifman--Lafon Nystr\"om extension, and rare-class validity of stratified Mondrian
+conformal splitting.
+
+\subsection{Particle-mesh repulsion}
+\label{sec:exp-fft}
+We placed 4{,}096 map points in eight Gaussian clusters with 16 far outliers, and compared the
+particle-mesh estimates of $Z$ and of the field $F$ with exact sums (\cref{fig:fft}). Ten of the
+outliers fell outside the quantised robust box and were summed directly; six fell inside it and
+stretched the box, so at $G=1{,}024$ the grid spacing was 0.37 kernel widths rather than the target
+0.1. Even so, at $G=1{,}024$ the relative error of $Z$ was between $1.1\times10^{-3}$ and
+$1.8\times10^{-3}$ (with a signed-error zero crossing near $G=256$ for $\nu=1$) and that of $F$
+between 0.028 ($\nu=2$) and 0.051 ($\nu=0.5$), with cosine similarity above 0.9988 between
+estimated and exact fields. Errors fall steadily with $G$; heavier tails ($\nu=0.5$) need finer
+grids. On one CPU thread with cached kernel spectra and Parseval $Z$, one mesh evaluation took
+9.2 to 11.9\,ms from 1{,}000 to 32{,}000 points, against 1.27\,s for exact sums at 16{,}000
+(109$\times$ faster). On CPU the mesh crosses exact sums between 1{,}000 and 2{,}000 points,
+matching the default CPU switch at 1{,}024.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig_fft.pdf}
+  \caption{Particle-mesh repulsion against exact sums. (a,b) Relative $L_2$ error of the field and
+  of the normaliser for three tail weights, on 4{,}096 points in eight clusters with 16 far
+  outliers. (c) Time per evaluation, best of three, one CPU thread, $\nu=1$, $G=512$. \MeasuredTag}
+  \label{fig:fft}
+\end{figure}
+
+\input{sections/10b-roll.tex}
+
+\subsection{The weight $\lambda$ and affinity choices on handwritten digits}
+\label{sec:exp-digits}
+On the 1{,}797 handwritten digits of \citet{alpaydin1998digits} (64 pixels each), we fitted LIMUNE
+with ambient targets for $\lambda$ from 0 to 10, alongside symmetric entropic affinities (SEA) and
+the log-normal distance model at $\lambda=1$ (\cref{fig:digits,tab:digits}). Every fit on the
+$\lambda$ path ran to the cap of 800 iterations without meeting the stopping rule, so the numbers
+are those of capped runs.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig_digits.pdf}
+  \caption{The weight $\lambda$ on digits. (a) 10-nearest-neighbour recall against the Spearman
+  correlation of data and map distances (200{,}000 random pairs), along $\lambda\in\{0,0.1,0.3,1,3,
+  10\}$ (labels), with symmetric entropic affinities (SEA), the log-normal model, a single scale
+  and scikit-learn's t-SNE for reference. (b) $\RNX$ AUC over all $K$ along the same path. (c--e)
+  Maps at $\lambda=0$, 1 and 10, coloured by digit. One seed. \MeasuredTag}
+  \label{fig:digits}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Digits, one seed. Recall and trustworthiness at $K=10$; Spearman over 200{,}000 random
+pairs; $\RNX$ AUC over all $K$ with weights $1/K$. \MeasuredTag}
+\label{tab:digits}
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\SAIMTableHead{Method} & \SAIMTableHead{10-NN recall} & \SAIMTableHead{$\RNX$ AUC} & \SAIMTableHead{Spearman} & \SAIMTableHead{Trust.} \\
+\midrule
+LIMUNE, $\lambda=0$   & 0.552 & 0.567 & 0.549 & 0.991 \\
+LIMUNE, $\lambda=0.1$ & 0.552 & 0.568 & 0.567 & 0.991 \\
+LIMUNE, $\lambda=0.3$ & 0.549 & \SAIMBest{0.569} & 0.598 & 0.991 \\
+LIMUNE, $\lambda=1$   & 0.545 & \SAIMBest{0.569} & 0.644 & 0.991 \\
+LIMUNE, $\lambda=3$   & 0.527 & 0.561 & 0.673 & 0.986 \\
+LIMUNE, $\lambda=10$  & 0.466 & 0.532 & \SAIMBest{0.708} & 0.970 \\
+LIMUNE, SEA, $\lambda=1$ & 0.526 & 0.530 & 0.643 & 0.990 \\
+LIMUNE, log-normal, $\lambda=1$ & 0.520 & 0.524 & 0.524 & 0.981 \\
+Single scale (perplexity 30), $\lambda=0$ & \SAIMBest{0.590} & 0.544 & 0.525 & \SAIMBest{0.993} \\
+t-SNE (scikit-learn, perplexity 30) & 0.584 & 0.538 & 0.506 & \SAIMBest{0.993} \\
+PCA & 0.118 & 0.233 & 0.581 & 0.830 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{resultbox}[What the $\lambda$ path shows on digits]
+\begin{itemize}
+  \item \emph{The distance term buys global fit cheaply up to $\lambda=1$.} From $\lambda=0$ to 1,
+        distance Spearman rose from 0.549 to 0.644 while 10-NN recall fell by 0.007 and $\RNX$ AUC
+        rose slightly (0.567 to 0.569). Beyond $\lambda=1$ the trade became expensive: at
+        $\lambda=10$, Spearman 0.708 cost 0.086 of recall.
+  \item \emph{Every scale counts, not only the smallest.} The single-scale objective (perplexity
+        30) had the highest 10-NN recall (0.590) but a lower $\RNX$ AUC (0.544) than the multi-scale
+        mixture (0.567 to 0.569), which spends its neighbour budget across all octaves.
+  \item \emph{SEA converges cleanly at every scale; EA remains the stronger default here.} With
+        Newton-PCG row balancing and Schur-complement temperature updates, SEA converged across all
+        five fine scales ($K=2,\dots,32$) to row error below $1.3\times10^{-4}$ and matched EA's
+        global Spearman (0.643 vs 0.644), but enforcing doubly-stochastic rows at small perplexities
+        lowered 10-NN recall (0.526 vs 0.545).
+  \item \emph{The Gaussian model fitted better than the log-normal.} At $\lambda=1$ the log-normal
+        model was worse on every score, including Spearman (0.524 against 0.644).
+\end{itemize}
+\end{resultbox}
+One dataset and one seed show a direction, not a size. Whether $\lambda=1$ is a good default
+across data is what the development suite is for (\cref{sec:protocol}).
+
+\subsection{Choosing the target by held-out fit}
+\label{sec:exp-select}
+\input{sections/10c-select.tex}
+
+\subsection{Novelty $p$-values}
+\label{sec:exp-novelty}
+We held out digits 8 and 9 as unseen classes. In each of 20 random splits, 80\% of digits 0 to 7
+formed the fitted set (300 of them for calibration, stratified across classes in the Mondrian mode)
+and 20\% served as known test points (\cref{fig:novelty}).
+\begin{itemize}
+  \item \emph{Validity.} The mean false positive rate on known digits was at or below nominal at
+        every level: 0.012, 0.047, 0.094 and 0.190 for the pooled $p$-values at $\alpha=0.01$,
+        0.05, 0.1 and 0.2, and 0.000, 0.019, 0.074 and 0.186 for the stratified class-conditional
+        ones. Single splits varied around these means (pooled, $\alpha=0.1$: up to 0.163), as
+        marginal validity allows.
+  \item \emph{Power.} The pooled $p$-values flagged 78\% of unseen digits at $\alpha=0.1$ (95\% at
+        $\alpha=0.2$), the class-conditional ones 57\% (90\% at $\alpha=0.2$). Taking the maximum
+        over classes is conservative, and with about 37 calibration points per class the smallest
+        attainable $p$-value is about $1/38$, so at $\alpha=0.01$ the class-conditional version
+        cannot reject at all.
+  \item \emph{False discovery rate.} Benjamini--Hochberg at $q=0.1$ on the pooled $p$-values gave a
+        mean false discovery proportion of 0.023 (largest 0.096) and found 11\% of the unseen
+        digits. With 300 calibration points no $p$-value falls below $1/301$, so with about 640
+        tests BH needs many tied smallest $p$-values before it rejects anything, while the more
+        conservative Benjamini--Yekutieli threshold ($q/\sum_{i=1}^{640}i^{-1}\approx0.014$) lies
+        below $640/301$ at small ranks and made zero rejections.
+\end{itemize}
+The cost of distribution-free guarantees is calibration data: power at small levels, and under
+multiplicity, grows directly with the calibration set, which in large-atlas deployments scales with
+the reference size.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig_novelty.pdf}
+  \caption{Split-conformal novelty on digits with 8 and 9 unseen. (a) False positive rate on
+  known digits against the nominal level. (b) Power on unseen digits. Points are means over 20
+  splits and bars standard deviations. Pooled: one calibration set; class-conditional: stratified
+  per-class calibration and the maximum over classes. \MeasuredTag}
+  \label{fig:novelty}
+\end{figure}

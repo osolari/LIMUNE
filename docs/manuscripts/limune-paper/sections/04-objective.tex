@@ -1,0 +1,240 @@
+\section{The objective}
+\label{sec:objective}
+
+LIMUNE returns a minimiser of
+\begin{equation}
+  \Lobj(Y)=\KL\paren{P\,\Vert\,\Qnu(Y)}+\lambda\,\lglob(Y),
+  \label{eq:objective}
+\end{equation}
+in which both terms are negative log-likelihoods per observation. The first is the neighbour
+likelihood of \cref{sec:local}, the second the distance likelihood of \cref{sec:distance}. This
+section defines both and the choices of target distance on which the second depends.
+
+\subsection{Neighbour likelihood at every scale}
+\label{sec:local}
+
+\paragraph{One scale.}
+For a neighbourhood size $K$, t-SNE's entropic affinities are
+\begin{equation}
+  p^{(K)}_{j\mid i}=\frac{\exp\paren{-\beta_i\norm{\xv_i-\xv_j}^2}}{\sum_{k\in\mathcal{N}_i}\exp\paren{-\beta_i\norm{\xv_i-\xv_k}^2}},\quad j\in\mathcal{N}_i,
+  \label{eq:entropic}
+\end{equation}
+with $\mathcal{N}_i$ the $3K$ nearest neighbours of $i$ and $\beta_i$ set by bisection so that the
+row has Shannon entropy $\log K$. By default they are symmetrised as
+$p^{(K)}_{ij}=(p^{(K)}_{j\mid i}+p^{(K)}_{i\mid j})/(2N)$. As an optional alternative at fine
+scales ($K\le k_d$), LIMUNE also computes symmetric entropic affinities (SEA;
+\citealp{vanassel2023snekhorn}) on the undirected $k_{\mathrm{fine}}$-nearest-neighbour graph by
+maximising the concave dual under the entropy inequality $-\sum_jp_{ij}\log(Np_{ij})\ge\log K$,
+alternating Schur-complement temperature steps with signless-Laplacian Newton-PCG row balancing and
+coarse-to-fine homotopy continuation across dyadic scales.
+
+\paragraph{Coarse scales by subsampling.}
+For $K>k_d$ ($k_d=32$), exact neighbourhoods of size $K$ cost $O(NK)$ memory. We draw once, with a
+fixed seed, a uniform subsample $S_K$ of size $n_K=\lceil N k_c/K\rceil$ ($k_c=8$). Point $i$'s
+affinities at scale $K$ are \cref{eq:entropic} computed at perplexity $k_c$ over its $3k_c$ nearest
+members of $S_K\setminus\{i\}$. In a uniform subsample with rate $k_c/K$, the $k_c$-th nearest
+member of $S_K$ has rank about $K$ among all points, so these affinities spread mass over a
+neighbourhood of about size $K$ at a cost of $O(Nk_c)$ per scale. The same device makes multi-scale
+SNE fast \citep{debodt2022fast}. Fixing $S_K$ makes $P$, and hence the objective, deterministic
+given the seed.
+
+\paragraph{The mixture.}
+With dyadic sizes $K_h=2^h$, $h=1,\dots,H$, $H=\lfloor\log_2(N/4)\rfloor$, we set
+\begin{equation}
+  P=\frac1H\sum_{h=1}^H\Ph{h},\qquad \Ph{h}=P^{(K_h)}.
+  \label{eq:mixture}
+\end{equation}
+Equal weight per octave is what the log-uniform density $\pi(K)\propto 1/K$ gives to the intervals
+$[2^h,2^{h+1})$. This is Jeffreys' prior for a scale parameter \citep{jeffreys1946invariant}: it
+is invariant to rescaling $K$, so it favours no neighbourhood size over another.
+\citet{lee2015multiscale} average over dyadic perplexities in the same way. Our point is what the
+weights mean for the objective.
+
+\begin{proposition}[Mixing distributions averages losses]
+\label[proposition]{prop:mixture}
+For any $Q$,
+\begin{equation*}
+  \KL(P\Vert Q)=\frac1H\sum_{h=1}^H\Bigl[-\sum_{i\neq j}p^{(h)}_{ij}\log q_{ij}\Bigr]-\mathrm{H}(P),
+\end{equation*}
+where $\mathrm{H}(P)$ does not depend on $Q$. Minimising $\KL(P\Vert Q)$ over the map is therefore
+minimising the prior expected cross-entropy over neighbourhood sizes.
+\end{proposition}
+\begin{proof}
+$\KL(P\Vert Q)=-\sum p_{ij}\log q_{ij}-\mathrm{H}(P)$, and the first sum is linear in $P$.
+\end{proof}
+
+A single map $Q$ thus has to explain neighbours at every octave from $2$ to $N/4$ at once; no
+octave can be won by sacrificing another without paying for it in the average. Following
+\citet{vanassel2022probabilistic}, the cross-entropy $-\sum p_{ij}\log q_{ij}$ is the expected
+negative log-likelihood of a neighbour pair drawn from $P$ under the map's pair model $\Qnu$, so
+$\KL(P\Vert\Qnu)$ is a negative log-likelihood per pair up to a constant. Its gradient is the
+familiar one (\cref{app:proofs}):
+\begin{equation}
+  \frac{\partial\,\KL(P\Vert\Qnu)}{\partial\yv_i}=c_\nu\sum_{j}\paren{p_{ij}-q_{ij}}u_{ij}\paren{\yv_i-\yv_j},
+  \qquad c_\nu=\frac{2(\nu+1)}{\nu}.
+  \label{eq:klgrad}
+\end{equation}
+For $\nu=1$ this is t-SNE's $4\sum_j(p_{ij}-q_{ij})(1+d_{ij}^2)^{-1}(\yv_i-\yv_j)$.
+
+\subsection{Distance likelihood}
+\label{sec:distance}
+
+The neighbour likelihood says nothing about how far apart two distant groups should be: all pairs
+beyond the largest neighbourhood carry almost no mass in $P$. The second term supplies that
+information as a measurement model for the targets $\delta_{ia}$, $(i,a)\in\Pair$.
+
+\begin{definition}[Two measurement models]
+\label[definition]{def:models}
+\begin{enumerate}[label=(\roman*)]
+  \item \emph{Affine Gaussian.} $\delta_{ia}=\alpha+\beta\,d_{ia}(Y)+\varepsilon_{ia}$, with
+        $\varepsilon_{ia}$ independent $\mathcal N(0,s^2)$, $\alpha\in\R$, $\beta\ge0$, $s>0$.
+  \item \emph{Log-normal} \citep{ramsay1977maximum}.
+        $\log\delta_{ia}=\alpha+\log d_{ia}(Y)+\varepsilon_{ia}$, with $\varepsilon_{ia}$ independent
+        $\mathcal N(0,s^2)$.
+\end{enumerate}
+\end{definition}
+
+The target is the response and the map distance the predictor, the same direction as in the
+neighbour term, where the data generate the observations and the map is the latent variable. The
+nuisance parameters are profiled out.
+
+\begin{proposition}[Profile likelihoods]
+\label[proposition]{prop:profile}
+Let $r=r(d(Y),\delta)$ over $\Pair$ and $r_+=\max(r,0)$. Up to additive constants that do not depend
+on $Y$, the profile negative log-likelihoods per pair are
+\begin{equation}
+  \lglob^{\mathrm{G}}(Y)=\tfrac12\log\paren{1-r_+^2},\qquad
+  \lglob^{\mathrm{LN}}(Y)=\tfrac12\log\Var_{\Pair}\paren{\log\delta-\log d(Y)}.
+  \label{eq:profile}
+\end{equation}
+\end{proposition}
+\begin{proof}
+For fixed $(\alpha,\beta)$ the maximising variance is $s^2=\SSres/M$, which leaves
+$\tfrac M2\log\SSres+\text{const}$. In model (i), least squares of $\delta$ on $d$ with $\beta\ge0$
+gives $\SSres=\SStot(\delta)\,(1-r_+^2)$, and $\SStot(\delta)$ does not depend on $Y$. In model
+(ii), the slope is fixed at one, so $\SSres$ is $M$ times the variance of the residual
+$\log\delta-\log d$. Dividing by $M$ gives \cref{eq:profile}.
+\end{proof}
+
+MERIDIAN rewards the correlation between data and map distances to landmarks, and AnchorMap a
+correlation with the ranks of the data distances. The Gaussian profile is a monotone transform of
+MERIDIAN's statistic. What the likelihood adds is a scale
+for its weight: $\tfrac12\log(1-r^2)$ grows without bound as $r\to1$, and is a negative
+log-likelihood per pair, as the KL term is per neighbour pair.
+
+\paragraph{Why the data are the response.}
+The direction of the regression is not a matter of taste. Regressing map distances on targets
+instead does not identify the scale of the map.
+
+\begin{proposition}[Scale identification]
+\label[proposition]{prop:direction}
+\begin{enumerate}[label=(\roman*)]
+  \item $\lglob^{\mathrm G}$ and $\lglob^{\mathrm{LN}}$ are invariant to translations, rotations and
+        reflections of $Y$ and to $Y\mapsto cY$, $c>0$.
+  \item In the reverse model $d_{ia}=a+b\,\delta_{ia}+\varepsilon_{ia}$, the profile negative
+        log-likelihood per pair is $\tfrac12\log(1-r^2)+\tfrac12\log\SStot(d(Y))+\text{const}$, and
+        $\KL(P\Vert\Qnu(cY))+\lambda\,\ell^{\mathrm{rev}}(cY)\to-\infty$ as $c\to0$ for any $\lambda>0$
+        and any $Y$ with $\SStot(d(Y))>0$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(i) Pairwise distances are invariant to isometries, and $d(cY)=c\,d(Y)$ leaves $r$ unchanged and
+shifts $\log d$ by the constant $\log c$, which leaves its variance unchanged.
+(ii) Least squares of $d$ on $\delta$ gives $\SSres=\SStot(d)(1-r^2)$, and the first claim follows
+as in \cref{prop:profile}. Under $Y\mapsto cY$, $r$ is unchanged and $\SStot(d)$ becomes
+$c^2\SStot(d)$, so the term decreases as $\log c\to-\infty$. The KL term stays bounded: as
+$c\to0$ every $w_{ij}\to1$, $\Qnu$ tends to the uniform distribution on pairs, and
+$\KL(P\Vert\Qnu(cY))\to\KL(P\Vert\mathrm{Unif})<\infty$.
+\end{proof}
+
+With the targets as the response, the distance likelihood has no opinion about the scale of the map
+and leaves it to the KL term, whose kernel has a fixed width. In the reverse direction, the global
+term would collapse the map to a point.
+
+\paragraph{The joint objective and its single weight.}
+In \cref{eq:objective} both terms are negative log-likelihoods per observation, one per pair drawn
+from $P$, one per landmark pair. The weight $\lambda$ says how many neighbour pairs one landmark pair
+is worth. It plays the role of the learning rate in a generalised-Bayes update, which tempers a loss
+whose model is known to be wrong \citep{bissiri2016general}, as both of ours are. We use
+$\lambda=1$ by default and report the trade-off it controls in \cref{sec:controlled}. There are no
+other weights, schedules or annealed terms in the objective.
+
+\subsection{Target distances and the geometry of coarse scales}
+\label{sec:targets}
+
+Three targets are available.
+\begin{itemize}
+  \item \emph{Ambient:} $\delta_{ia}=\norm{\xv_i-\xv_a}$.
+  \item \emph{Graph-geodesic:} shortest-path lengths on the symmetrised $k$-nearest-neighbour graph
+        ($k=15$), with edges weighted by distance \citep{tenenbaum2000global}. Disconnected
+        components are joined by closest-point bridges between all component pairs (or the component
+        minimum spanning tree augmented by four-nearest component bridges when more than 64
+        components exist), so every distance is finite and inter-component paths obey ambient
+        triangle geometry rather than detouring through an unrolled component.
+  \item \emph{Diffusion:} Euclidean distances between spectral coordinates
+        $\Phi_l(\xv)=\sqrt{\lambda_l/(1-\lambda_l)}\,\psi_l(\xv)$, $l=1,\dots,30$, the right
+        eigenvectors and eigenvalues of a Coifman--Lafon ($\alpha=1$) density-normalised Markov
+        operator on the connected neighbour graph with adaptive Gaussian kernel (with an edge-aware
+        bandwidth floor on inter-component bridges so bridge conductance cannot underflow in double
+        precision) \citep{coifman2006diffusion}. Because $1-\lambda_l$ scales with Laplace--Beltrami
+        eigenvalues of dimension $[\text{length}]^{-2}$, the truncated commute-time weights
+        $\sqrt{\lambda_l/(1-\lambda_l)}$ give coordinates of dimension $[\text{length}]^1$ that
+        preserve intrinsic aspect ratios on two-dimensional manifolds, whereas diffusion-pseudotime
+        weights $\lambda_l/(1-\lambda_l)$ \citep{haghverdi2016diffusion} square aspect ratios.
+\end{itemize}
+
+\paragraph{One geometry for both terms.}
+With an intrinsic target, the distance likelihood asks the map to unroll a curved manifold, while
+coarse ambient neighbourhoods tie together points that are close in space but far along the
+manifold, such as adjacent layers of a Swiss roll. The two likelihoods then describe two geometries
+and pull against each other. We therefore measure the coarse scales ($K>k_d$) in the target's
+geometry: in diffusion coordinates for the diffusion target, and for the geodesic target in the
+coordinates of a landmark MDS of the geodesic distances, keeping up to 20 dimensions with positive
+eigenvalues \citep{desilva2002global}. Fine scales stay ambient, since at $K\le32$ ambient and
+intrinsic neighbourhoods agree on any reasonably sampled manifold.
+
+\paragraph{Choosing the target.}
+The choice is made by held-out prediction, not by a detector. On a subsample of up to 8{,}000
+points we fit with each target on 90\%, place the other 10\% with the conditional minimiser of
+\cref{sec:transform}, and score each placed point by its $\RNX$ AUC over $K\le k_d$ against the
+fitted points, with data-space ranks measured in the ambient space. At these scales ambient and
+intrinsic neighbourhoods should agree, so the criterion does not favour either geometry by
+construction. Ambient is kept unless another target improves the mean score by more than two
+paired standard errors.
+
+\subsection{New points and novelty}
+\label{sec:transform}
+
+A new point $\xv$ is placed by minimising the per-point analogue of \cref{eq:objective} over its
+position $\yv$, with the fitted map held fixed:
+\begin{equation}
+  \ell(\yv\mid Y)=-2\sum_j p_{j\mid\xv}\log\frac{w(\yv,\yv_j)}{\sum_k w(\yv,\yv_k)}
+  +\lambda\sum_{a\in\Land}\frac{\rho_a(\yv)^2}{2L\hat s^2}.
+  \label{eq:transform}
+\end{equation}
+Here $p_{j\mid\xv}$ are the multi-scale affinities of $\xv$ to the fitted points (same scales and
+subsamples, averaged over scales), $w$ is the kernel of \cref{eq:kernel}, and $\rho_a$ is the
+residual of the fitted measurement model ($\hat\alpha,\hat\beta,\hat s^2$) for the target from $\xv$
+to landmark $a$. The factor 2 matches the relative weight of one point's two terms in $N\Lobj$:
+a row of the symmetrised $P$ carries mass about $1/N$ and enters $\KL$ twice, while one point's
+$L$ landmark pairs change $\lglob$ by about $\sum_a\rho_a^2/(2NL\hat s^2)$
+(\cref{app:transform}). Duplicate reference indices across fine and coarse scales are merged by
+summing their probabilities so every neighbour enters once. For intrinsic targets, query geometry is
+extended consistently to both terms: for the geodesic target, $\delta_{\xv a}=\min_{j\in\mathcal{N}_k(\xv)}(\norm{\xv-\xv_j}+\delta_{ja})$
+and coarse intrinsic coordinates are triangulated analytically by the out-of-sample landmark-MDS
+projection (exact on fitted rows); for the diffusion target, coarse intrinsic coordinates $\Phi(\xv)$
+and landmark distances $\norm{\Phi(\xv)-\Phi(\xv_a)}$ follow from the exact Coifman--Lafon
+($\alpha=1$) Nystr\"om eigenfunction extension $\psi_l(\xv)=\lambda_l^{-1}\sum_{j\in\mathcal{N}_k(\xv)}P_{\xv j}\psi_l(\xv_j)$.
+
+Whether $\xv$ belongs on the map at all is a separate question, which we answer with a
+split-conformal $p$-value \citep{vovk2005algorithmic,bates2023testing}. The fitted points are split
+into a reference set $R$ and a calibration set $C$ ($5\%$ of $N$, between 200 and 5{,}000 points).
+The score $s(\xv)$ is the distance from $\xv$ to its 10th nearest neighbour in $R$, and
+\begin{equation}
+  p(\xv)=\frac{1+\#\{c\in C: s(\xv_c)\ge s(\xv)\}}{\abs{C}+1}.
+  \label{eq:conformal}
+\end{equation}
+When class labels are known, a class-conditional (Mondrian) version stratifies the calibration split
+within each class $k$ (so every class with at least two points retains both reference and
+calibration observations), computes $p_k(\xv)$ against class-$k$ points alone, and reports
+$p(\xv)=\max_k p_k(\xv)$ (\cref{prop:conformal}).

@@ -1,0 +1,76 @@
+% SAIM paper entrypoint (pdfLaTeX).
+%
+% Layout: single-column report only. This paper does not use the two-column
+% or compact layouts of the template.
+\documentclass[10pt,onecolumn]{saim-paper}
+
+\input{shared/metadata.tex}
+\graphicspath{{figures/}{shared/figures/}{shared/brand/logos/}}
+
+\usepackage{amsmath,amsfonts,amssymb,mathtools}
+\usepackage{amsthm}
+\usepackage{needspace}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\input{shared/components/table-columns.tex}
+\input{shared/components/math.tex}
+\input{shared/figures/limune-diagrams.tex}
+
+% Contents list: sections only, so it fits on the opening page.
+\setcounter{tocdepth}{1}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{assumption}[theorem]{Assumption}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\SAIMPaperTheoremStyle{theorem}
+\SAIMPaperTheoremStyle{proposition}
+\SAIMPaperTheoremStyle{lemma}
+\SAIMPaperTheoremStyle{corollary}
+\SAIMPaperTheoremStyle{definition}
+\SAIMPaperTheoremStyle{assumption}
+
+\paperlabel{\ProjectSeriesLabel}
+\title{\ProjectTitle}
+\shorttitle{\ProjectShortTitle}
+\paperversion{\ProjectVersion}
+\DeclareProjectPaperPeople
+\ProjectMaybeAddEmailMetadata
+\metadata[Updated]{\ProjectDate}
+\metadata[Version]{\ProjectVersion}
+\keywords{\ProjectKeywords}
+\hypersetup{
+  pdftitle={\ProjectTitle},
+  pdfauthor={\ProjectAuthorsPDF},
+  pdfsubject={\ProjectSubtitle},
+  pdfkeywords={\ProjectKeywords}
+}
+\input{sections/00-abstract.tex}
+
+\begin{document}
+\maketitle
+\input{sections/01-introduction.tex}
+\input{sections/02-background.tex}
+\input{sections/03-setup.tex}
+\input{sections/04-objective.tex}
+\input{sections/05-properties.tex}
+\input{sections/06-algorithm.tex}
+\input{sections/07-relation.tex}
+\input{sections/08-protocol.tex}
+\input{sections/09-published.tex}
+\input{sections/10-controlled.tex}
+\input{sections/11-benchmarks.tex}
+\input{sections/12-discussion.tex}
+\input{sections/90-acknowledgements.tex}
+
+\bibliographystyle{shared/bibliography/iclr2026_conference}
+\bibliography{shared/bibliography/references}
+
+\beginappendix
+\input{sections/99-appendix.tex}
+\end{document}

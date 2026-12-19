@@ -1,0 +1,74 @@
+\FloatBarrier
+\section{Benchmark comparison (planned)}
+\label{sec:benchmarks}
+
+\begin{cautionbox}[Placeholders]
+Nothing in this section has been run. Each table and figure below is a placeholder that fixes what
+will be reported, in what form, under the protocol of \cref{sec:protocol}. No number here is a
+result. \PlannedTag
+\end{cautionbox}
+
+\subsection{Development suite}
+\Cref{tab:bench-dev} will report, for each of the 16 methods, the mean of each of the eight
+scores over the 71 datasets and five seeds, the overall mean rank with its bootstrap interval, and
+the local and global mean ranks. \Cref{fig:bench-cd} will show critical-difference diagrams for
+the overall rank and for $\RNX$ AUC.
+
+\begin{table}[t]
+\centering
+\caption{Development suite, 71 datasets, five seeds (placeholder). \PlannedTag}
+\label{tab:bench-dev}
+\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\SAIMTableHead{Method} & \SAIMTableHead{LCMC} & \SAIMTableHead{Spearman} & \SAIMTableHead{DEMaP} & \SAIMTableHead{$\RNX$ AUC} & \SAIMTableHead{Mean rank} & \SAIMTableHead{95\% interval} \\
+\midrule
+LIMUNE ($\lambda=1$)   & -- & -- & -- & -- & -- & -- \\
+MERIDIAN 0.7           & -- & -- & -- & -- & -- & -- \\
+AnchorMap              & -- & -- & -- & -- & -- & -- \\
+NCVis+                 & -- & -- & -- & -- & -- & -- \\
+DREAMS                 & -- & -- & -- & -- & -- & -- \\
+t-SNE (openTSNE)       & -- & -- & -- & -- & -- & -- \\
+\quad\emph{10 further methods} & -- & -- & -- & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \fbox{\parbox[c][3.2cm][c]{0.9\textwidth}{\centering\small Placeholder: critical-difference
+  diagrams, overall rank and $\RNX$ AUC, development suite. \PlannedTag}}
+  \caption{Critical-difference diagrams on the development suite (placeholder). \PlannedTag}
+  \label{fig:bench-cd}
+\end{figure}
+
+\subsection{Held-out suite and primary criteria}
+\Cref{tab:bench-primary} will report the four primary criteria of \cref{sec:protocol} on the
+held-out suite: posterior probabilities of the Bayesian signed-rank tests for (P1), the
+non-inferiority margins for (P2) and (P3) with their intervals, and the rank comparison (P4). It
+will also give each method's development-minus-held-out rank gap.
+
+\begin{table}[t]
+\centering
+\caption{Primary criteria on the held-out suite (placeholder). \PlannedTag}
+\label{tab:bench-primary}
+\small
+\begin{tabularx}{\textwidth}{@{}L{5.2cm}YY@{}}
+\toprule
+\SAIMTableHead{Criterion} & \SAIMTableHead{Against MERIDIAN 0.7} & \SAIMTableHead{Against AnchorMap} \\
+\midrule
+(P1) $\RNX$ AUC, $P(\text{LIMUNE better})$, $P(\text{ROPE})$ & -- & -- \\
+(P2) LCMC difference, 95\% interval (margin $-0.005$) & -- & n/a \\
+(P3) Mean global score difference, 95\% interval (margin $-0.01$) & n/a & -- \\
+(P4) Mean rank difference, 95\% interval & -- & -- \\
+Development minus held-out rank gap & -- & -- \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Secondary analyses}
+The unrolling battery (pass rates of held-out target selection against MERIDIAN's sheet detector,
+on 26 sheets and 24 controls), the ablation table of \cref{sec:protocol}, novelty AUROC and
+realised false discovery proportion, displacement of placed points against refits, Procrustes
+stability over eight seeds, and time and memory from $10^5$ to $10^7$ points on one A10 will be
+reported in the same form as \cref{sec:controlled}.

@@ -1,7 +1,7 @@
 PY ?= python3
 export PYTHONPATH := $(CURDIR)/src
 
-.PHONY: test lint data jobs ranks logo clean
+.PHONY: test lint data jobs ranks experiments figures paper logo clean
 
 test:
 	$(PY) -m pytest
@@ -17,6 +17,16 @@ jobs:
 
 ranks:
 	$(PY) bench/stats.py
+
+experiments:
+	$(PY) scripts/paper_experiments.py fft roll digits novelty select --out results/paper
+
+figures:
+	$(PY) scripts/paper_figures.py --results results/paper --ranks results/phase1/ranks71_published \
+		--out docs/manuscripts/limune-paper/figures
+
+paper:
+	$(MAKE) -C docs/manuscripts paper
 
 logo:
 	$(PY) docs/assets/make_logo.py

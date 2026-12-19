@@ -1,0 +1,85 @@
+\section{Relation to MERIDIAN, AnchorMap and DREAMS}
+\label{sec:relation}
+
+\Cref{tab:components} sets LIMUNE beside the three methods it is closest to. The descriptions of
+MERIDIAN come from its version 0.7.0 source and design notes \citep{tarashansky2026meridian}, those
+of AnchorMap from its source and default preset at commit df7e45e \citep{gildenblat2026anchormap},
+and those of DREAMS from its paper \citep{kury2026dreams}.
+
+\begin{table}[t]
+\centering
+\caption{Components of four methods that aim at local and global structure. ``Schedule'' lists
+the terms that are switched on, ramped or re-weighted during optimisation. \ExternalTag}
+\label{tab:components}
+\small
+\begin{tabularx}{\textwidth}{@{}L{2.7cm}YYYY@{}}
+\toprule
+ & \SAIMTableHead{LIMUNE} & \SAIMTableHead{MERIDIAN 0.7} & \SAIMTableHead{AnchorMap} & \SAIMTableHead{DREAMS} \\
+\midrule
+Neighbour term & KL to Student-$t$, $P$ mixed over all dyadic sizes with Jeffreys weights
+  & KL with a 50/50 blend of an entropic kernel (perplexity 30) and a sharp kernel on 15 neighbours
+  & KL with a 50/50 blend of an entropic kernel (perplexity 30) and fuzzy weights on 15 neighbours
+  & t-SNE KL \\
+Global term & Profile likelihood of a measurement model, point to 64 landmarks
+  & Pearson correlations, point to 64 landmarks and between patch centroids
+  & Correlation of map distances with ranks of data distances, point to 64 landmarks and between cluster centres
+  & Quadratic penalty towards scaled PCA \\
+Weights & One, $\lambda$
+  & Several, scaled by a macro-scale factor
+  & Two (6 and 0.5)
+  & One \\
+Schedule & None & Early exaggeration, two phases, chart polish & Early exaggeration, global terms ramped in after it & Early exaggeration \\
+Curved manifolds & Target chosen by held-out fit; coarse scales in its geometry
+  & Sheet detector blends ambient and geodesic targets
+  & Euclidean by default; geodesic and automatic options
+  & None \\
+Repulsion & Particle mesh, self-term removed, exact sums for outliers
+  & Particle mesh, outliers outside the box damped
+  & Grid interpolation by FFT & As in t-SNE \\
+New points & Conditional minimiser of the same objective
+  & Weiszfeld placement
+  & None
+  & Not examined \\
+Novelty & Split-conformal $p$-values, pooled or class-conditional
+  & Rank score against a leave-one-out reference null
+  & None
+  & None \\
+Fixed constants & Numerical settings only (\cref{sec:algorithm}) & About forty, listed in its design notes & Several dozen internal settings & Few \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{What the likelihood changes.}
+MERIDIAN rewards the statistic that our Gaussian model profiles to, the Pearson correlation
+between data and map distances to landmarks; AnchorMap rewards its analogue with ranks of the data
+distances. The differences are three.
+\begin{itemize}
+  \item \emph{The weight has a meaning.} $\tfrac12\log(1-r^2)$ is a negative log-likelihood per
+        pair, on the same footing as the KL term, so $\lambda=1$ is a statement (one landmark pair
+        counts as one neighbour pair) rather than a constant tuned on a suite.
+  \item \emph{The curvature is visible.} A correlation reward has a bounded gradient as $r\to1$. The
+        profile likelihood does not, and that exposes the step-size problem of \cref{prop:curv},
+        which we solve with a preconditioner rather than with a schedule.
+  \item \emph{Nothing is switched off.} The final map is a stationary point of
+        \cref{eq:objective}, so its properties can be read off the objective: for example, by
+        \cref{prop:homog} the global term cannot change the map's size.
+\end{itemize}
+
+\paragraph{Curved manifolds.}
+MERIDIAN detects developable sheets from four geometric ratios and blends ambient and geodesic
+targets by a closed-form weight. AnchorMap offers a geodesic target and an automatic test between
+targets. LIMUNE asks a different question: which target lets the fitted map
+predict the neighbours of points it has not seen? The answer is a held-out test with a stated error
+margin (\cref{sec:targets}), and it applies to any target, not only to sheets.
+
+\paragraph{DREAMS.}
+DREAMS' penalty $\norm{Y-\gamma Y_{\mathrm{PCA}}}^2$ is a Gaussian prior centred at a fixed layout.
+It anchors the global layout to PCA's, which is a linear map. On AnchorMap's suite DREAMS'
+mean distance Spearman correlation (0.617) is below that of PCA itself (0.695). The distance
+likelihood has no fixed layout: it scores the map's distances against the targets at every
+iteration, and its targets may be non-linear.
+
+\paragraph{Multi-scale SNE.}
+Without the distance term ($\lambda=0$), LIMUNE is a multi-scale SNE in the sense of
+\citet{lee2015multiscale} and \citet{debodt2022fast}, with a Student-$t$ kernel and fixed
+subsamples. The ablation $\lambda=0$ in \cref{sec:controlled} measures this baseline.

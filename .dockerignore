@@ -1,0 +1,14 @@
+.git/
+.overleaf/
+.venv/
+.pytest_cache/
+.ruff_cache/
+__pycache__/
+*.pyc
+*.egg-info/
+.DS_Store
+data/
+runs/
+jobs/*.claims/
+jobs/*.logs/
+docs/manuscripts/build/

@@ -1,0 +1,70 @@
+\section{Algorithm}
+\label{sec:algorithm}
+
+\Cref{alg:limune} lists the fit. The optimiser is openTSNE's: momentum $0.5$ for the first 250
+iterations and $0.8$ after, per-coordinate delta-bar-delta gains (increase by $0.2$ when the
+negative gradient and previous update share the same sign, multiply by $0.8$ when the sign flips,
+floor $0.01$; \citealp{jacobs1988increased}) and learning rate $\eta=\max(N/\rho,50)$ with $\rho$
+the exaggeration \citep{belkina2019automated,policar2024opentsne}. LIMUNE uses no early exaggeration
+by default ($\rho=1$): the landmark-MDS start already gives a global layout, and exaggeration would
+change the weight of the attraction relative to the distance term in a way the objective does not
+state. Both the distance gradient \cref{eq:globgrad} and its curvature \cref{eq:curv} are evaluated
+analytically in a single pass. The fit stops when the objective changes by less than a relative
+$10^{-4}$ over 50 iterations, after at least 300 iterations, or at 1{,}500 iterations.
+
+\begin{algorithm}[t]
+\caption{LIMUNE fit}
+\label{alg:limune}
+\begin{algorithmic}[1]
+\Require data $X$, weight $\lambda$, degrees of freedom $\nu$, target type, seed
+\State Standardise $X$ in double precision and store $(\mu,s)$ \Comment{\cref{sec:setup}}
+\State Draw landmarks $\Land$ ($L=64$) and compute targets $\delta_{ia}$ \Comment{\cref{sec:targets}}
+\State If the target is intrinsic, compute coarse coordinates and out-of-sample projection state
+\State Build $P$: fine scales on the exact kNN graph, coarse scales on fixed subsamples \Comment{\cref{eq:mixture}}
+\State $Y\gets$ landmark MDS of the targets, centred, first coordinate scaled to unit s.d.
+\State $U\gets0$, gains $\gets1$
+\For{$t=1,\dots,T$}
+  \State $A_i\gets\sum_j p_{ij}u_{ij}(\yv_i-\yv_j)$, \quad $k_i\gets c_\nu\sum_jp_{ij}u_{ij}$ \Comment{sparse}
+  \State $(Z,F)\gets$ exact sums below device threshold, else Parseval particle mesh \Comment{\cref{prop:self}}
+  \State Evaluate $\lglob(Y)$, $\nabla\lglob(Y)$ and $h_i$ analytically in one pass \Comment{\cref{eq:globgrad,eq:curv}}
+  \State $g\gets c_\nu(A-F/Z)+\lambda\,\nabla\lglob(Y)$; \quad $g_i\gets g_i\,k_i/(k_i+\lambda h_i)$ \Comment{\cref{eq:precond}}
+  \State update gains; \quad $U\gets\mu_tU-\eta\,\mathrm{gains}\odot g$
+  \State cap each $\norm{U_i}$ at $\max\paren{0.1\cdot\mathrm{RMS}(Y),\,0.1}$; \quad $Y\gets Y+U$; centre $Y$
+  \State stop if the relative change of $\Lobj$ over 50 iterations is below $10^{-4}$
+\EndFor
+\State Fit $(\hat\alpha,\hat\beta,\hat s^2)$; split $R$, $C$ (stratified if labelled) for novelty \Comment{\cref{sec:transform}}
+\State \Return $Y$
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Cost.}
+Per iteration, the attraction costs $O(\mathrm{nnz}(P))$. Fine scales contribute at most
+$\sum_{K\le32}3K\approx190$ entries per row, before symmetrisation, and each coarse scale $3k_c=24$,
+so $\mathrm{nnz}(P)=O(N(190+24\log_2N))$. The distance term costs $O(NL)$, and repulsion
+$O(N+G^m\log G)$ in $m\in\{2,3\}$ dimensions. Building $P$ needs exact $k$-nearest-neighbour search
+with $k=96$ and one nearest-neighbour query per coarse scale against a subsample; geodesic targets
+need $L$ runs of Dijkstra's algorithm on the kNN graph, and diffusion targets 30 eigenvectors of a
+sparse operator. With fine-scale duplicates merged into $k_{\mathrm{fine}}=96$ unique neighbours per
+query, placing new points costs $O(m_{\mathrm{q}}(96+24\log_2N+L))$ per Newton step for
+$m_{\mathrm{q}}$ queries.
+
+\paragraph{Placing new points.}
+\Cref{eq:transform} is minimised by a damped diagonal Newton method: each point moves by
+$-\tfrac12 g/(k+\lambda h)$ with the two curvatures of \cref{prop:curv} computed for the point
+alone, its step capped at $0.05$ times the reference map's RMS radius, stopping early once the
+largest step falls below $10^{-4}$ of the reference RMS radius (at most 200 steps). The start is
+the coordinatewise median of the point's ten highest-affinity distinct reference points. Fixed-rate
+gradient steps oscillated when $h$ was large; Newton steps do not, for the reason given in
+\cref{prop:curv}.
+
+\paragraph{What is fixed and what is chosen.}
+The method has three knobs: $\lambda$, $\nu$ and the target, which held-out selection can choose.
+The remaining settings are numerical: $k_d=32$ and $k_c=8$ (where exact neighbourhoods stop and how
+many subsample neighbours stand for a coarse one), $L=64$, the graph's $k=15$, the grid spacing, the
+step cap and the stopping rule. None of them was tuned on the benchmark suite, which has not yet
+been run (\cref{sec:protocol}).
+
+\paragraph{Implementation.}
+LIMUNE is written in PyTorch and runs on CPU or GPU. The repository vendors AnchorMap's benchmark
+harness and MERIDIAN's code, with their licences, so that all methods are scored by the same code
+(\cref{app:repro}).

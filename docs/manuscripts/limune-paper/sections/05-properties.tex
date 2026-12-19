@@ -1,0 +1,179 @@
+\section{Properties of the objective}
+\label{sec:properties}
+
+This section states what follows from \cref{eq:objective} and what it implies for optimisation.
+Proofs not given here are in \cref{app:proofs}.
+
+\subsection{Gradient and invariances of the distance term}
+
+Write $e=(\tilde\delta-r\tilde d)$ for the residual of the standardised regression, where
+$\tilde\delta=(\delta-\bar\delta)/\SStot(\delta)^{1/2}$ and $\tilde d=(d-\bar d)/\SStot(d)^{1/2}$,
+so that $\sum_\Pair e^2=1-r^2$.
+
+\begin{proposition}[Gradient]
+\label[proposition]{prop:globgrad}
+For $r>0$,
+\begin{equation}
+  \frac{\partial\lglob^{\mathrm G}}{\partial d_{ia}}=-\frac{r}{1-r^2}\,\frac{e_{ia}}{\SStot(d)^{1/2}},
+  \qquad
+  \frac{\partial\lglob^{\mathrm G}}{\partial\yv_i}=\sum_{(k,a)\ni i}\frac{\partial\lglob^{\mathrm G}}{\partial d_{ka}}\,\frac{\yv_i-\yv_{\bar\imath}}{d_{ka}},
+  \label{eq:globgrad}
+\end{equation}
+where the second sum runs over the pairs that contain $i$ and $\bar\imath$ is the other member of
+the pair. For $r\le0$ the gradient is zero.
+\end{proposition}
+
+A pair whose target exceeds what the regression predicts from its map distance ($e_{ia}>0$) is
+pushed apart, and one whose target falls short is pulled together. The factor $r/(1-r^2)$ grows
+without bound as the fit becomes exact.
+
+\begin{proposition}[Invariances and homogeneity]
+\label[proposition]{prop:homog}
+Let $g_i=\partial\lglob/\partial\yv_i$ for either model. Then
+\begin{equation}
+  \sum_i g_i=0,\qquad \sum_i\ip{g_i}{\yv_i}=0,\qquad \sum_i g_i\wedge\yv_i=0,\qquad
+  g_i(cY)=c^{-1}g_i(Y)\ \ (c>0).
+  \label{eq:homog}
+\end{equation}
+\end{proposition}
+\begin{proof}
+Differentiate $\lglob(Y+t\mathbf{1}v^\top)$, $\lglob((1+t)Y)$ and $\lglob(YR_t)$ at $t=0$, where
+$R_t$ is a rotation, and use the invariances of \cref{prop:direction}. Homogeneity follows from
+$\lglob(cY)=\lglob(Y)$ by the chain rule.
+\end{proof}
+
+The distance term exerts no net force, no net torque and no radial force: it moves points relative
+to each other and never changes the size of the map. Its gradient, however, scales as the inverse
+of the map's size. openTSNE starts from coordinates with standard deviation $10^{-4}$
+\citep{policar2024opentsne}. There the distance term's gradient is $10^{4}$ times larger than at
+unit scale, and the first steps at learning rate $N$ scatter the map. LIMUNE therefore starts from
+a landmark MDS of the targets scaled to unit standard deviation, the width of the Student-$t$
+kernel.
+
+\subsection{Curvature, and why plain gradient steps fail near isometry}
+
+t-SNE's learning rate $\eta=N$ \citep{belkina2019automated} is matched to the attraction curvature
+of the KL term, $k_i=c_\nu\sum_j p_{ij}u_{ij}$, which is of order $1/N$ because a row of $P$
+carries mass about $1/N$. The distance term has its own curvature, and it does not stay of that
+order.
+
+\begin{proposition}[Curvature of the distance term]
+\label[proposition]{prop:curv}
+The Gauss--Newton approximation of the Hessian of $\lglob^{\mathrm G}$ with respect to $\yv_i$ has
+trace
+\begin{equation}
+  h_i=\frac{n_i\,r^2}{(1-r^2)\,\SStot(d)},
+  \label{eq:curv}
+\end{equation}
+with $n_i$ the pair degree of $i$ in $\Pair$: $n_i=L$ for a non-landmark ($i\notin\Land$) and
+$n_a=N+L-2$ for a landmark ($a\in\Land$, since landmark-to-landmark pairs enter $\Pair$ in both
+orders). For $m=2$, gradient descent on the quadratic model of $\lambda\lglob^{\mathrm G}$ with step
+$\eta$ diverges along some direction of $\yv_i$ whenever $\eta\lambda h_i>4$. With $\eta=N$ and
+$\SStot(d)=M\,\Var_\Pair(d)\approx NL\Var_\Pair(d)$, this occurs for non-landmarks once
+\begin{equation}
+  \frac{1-r^2}{r^2}<\frac{\lambda}{4\Var_\Pair(d)},
+  \label{eq:instab}
+\end{equation}
+and on landmarks at an $(N+L-2)/L\approx N/L$ times weaker correlation threshold,
+$(1-r^2)/r^2<(N/L)\,\lambda/(4\Var_\Pair(d))$.
+\end{proposition}
+\begin{proof}
+At the profiled $(\hat\alpha,\hat\beta)$, the envelope theorem gives
+$\partial\lglob^{\mathrm G}/\partial d_p=-\hat\beta\,\rho_p/\SSres$ with $\rho_p$ the residual.
+Dropping second derivatives of the residuals and the rank-one term from the derivative of
+$1/\SSres$ leaves the Gauss--Newton matrix $\hat\beta^2J^\top J/\SSres$, with $J$ the Jacobian of
+$d$. For $i\notin\Land$ the block is $(\hat\beta^2/\SSres)\sum_{a\in\Land}\mathbf e_{ia}\mathbf e_{ia}^\top$
+with unit vectors $\mathbf e_{ia}$, whose trace is $\hat\beta^2L/\SSres$. For $a\in\Land$, the
+$N-L$ non-landmark pairs contribute trace $(N-L)\hat\beta^2/\SSres$, while each of the $L-1$ other
+landmarks $b\in\Land\setminus\{a\}$ contributes $\rho_{ab}^2+\rho_{ba}^2=2\rho_{ab}^2$ to $\SSres$
+and hence $2\hat\beta^2/\SSres$ to the trace, giving $n_a=(N-L)+2(L-1)=N+L-2$. Substituting
+$\hat\beta^2=r^2\SStot(\delta)/\SStot(d)$ and $\SSres=\SStot(\delta)(1-r^2)$ gives
+\cref{eq:curv}. The largest eigenvalue of a positive semidefinite $2\times2$ block is at least half
+its trace, and the largest eigenvalue of the whole matrix is at least that of any diagonal block.
+Gradient descent on a quadratic with curvature $\kappa$ diverges when $\eta\kappa>2$.
+\end{proof}
+
+Two distinct failure modes appear in \cref{prop:curv}: near isometry ($r\to1$), every point becomes
+unstable under $\eta=N$; and whenever $N\gg L$, the $L$ landmarks become unstable even at moderate
+$r$ because moving one landmark alters $N-1$ distances at once. Momentum and
+per-coordinate gains change the constant but not the conclusion. In development, with neither the
+preconditioner nor the step cap below, the first iterations on a Swiss roll with geodesic targets
+threw the map apart; \cref{sec:controlled} reports the fit with the step cap but no preconditioner.
+
+\paragraph{A preconditioner that keeps every stationary point.}
+We scale the gradient of the whole objective point by point,
+\begin{equation}
+  \tilde g_i=\frac{k_i}{k_i+\lambda h_i}\,g_i,
+  \label{eq:precond}
+\end{equation}
+before the momentum update. This is Jacobi preconditioning with the two curvatures. Where the KL
+term dominates, $\tilde g_i\approx g_i$ and the optimiser behaves as openTSNE. Where the distance
+term dominates, the step becomes $\eta k_i/(\lambda h_i)$ times the gradient, a Newton-sized step
+for the combined objective at t-SNE's calibration $\eta k_i=O(1)$. Because the scaling is a positive
+diagonal matrix, $\tilde g=0$ exactly when $g=0$, and $\ip{\tilde g}{g}>0$ otherwise: the
+stationary points of $\Lobj$ and the descent property are unchanged. Using a fixed part of the
+Hessian as a preconditioner follows the partial-Hessian strategies of
+\citet{vladymyrov2012partial}. As a numerical safeguard we also cap each point's step at $0.1$
+times the map's root-mean-square radius (at least 0.1 kernel widths), which likewise leaves the
+stationary points unchanged.
+
+\subsection{Repulsion by particle mesh without self-interaction}
+
+The normaliser $Z$ and the repulsive field $F_i=\sum_{j\neq i}w_{ij}u_{ij}(\yv_i-\yv_j)$ cost
+$O(N^2)$ directly. Above a device threshold ($N>1{,}024$ on CPU, $N>4{,}096$ on GPU in $m=2$ and
+$N>2{,}048$ in $m=3$) we compute them on a regular grid of $G^m$ nodes over the deterministic box
+spanned by the $0.1\%$ and $99.9\%$ quantiles of each coordinate, with spacing $0.1\sqrt\nu$
+kernel widths in $m=2$ ($64\le G\le1{,}024$) and $0.22\sqrt\nu$ in $m=3$ ($32\le G\le128$),
+quantising the box span at 16 steps per octave so stateless kernel spectra are cached across
+iterations. Points are deposited by $m$-linear cloud-in-cell interpolation onto $2^m$ cell corners,
+convolved with $w$ and with $w\,u\,\yv$ by zero-padded real FFT, and gathered back, as in FIt-SNE
+and MERIDIAN \citep{linderman2019fitsne,tarashansky2026meridian}. During fitting, the raw grid sum
+$\langle\rho,\rho*w\rangle$ is evaluated directly in Fourier space by Parseval's theorem, omitting
+an inverse FFT on every iteration. Two further details make the result the gradient of the stated
+objective up to grid error.
+
+\begin{proposition}[Self-interaction]
+\label[proposition]{prop:self}
+Let $W_i\in\R^{2^m}$ be point $i$'s cloud-in-cell weights on the corners $c_1,\dots,c_{2^m}$ of its
+cell, and $\mathsf M_{cd}=w(c-c')$ for corners $c,c'$. With the kernel sampled on the grid, the
+gathered estimate of $\sum_j w_{ij}$ contains the self-contribution $W_i^\top\mathsf M W_i$ exactly,
+and the gathered self-contribution to the force is zero.
+\end{proposition}
+\begin{proof}
+Point $i$ deposits $W_{ic}$ at corner $c$. Convolution and gathering with the same weights add
+$\sum_{c,c'}W_{ic}W_{ic'}w(c-c')$ to $i$'s sum. For the force the kernel $w(\mathbf z)u(\mathbf
+z)\mathbf z$ is odd, so the double sum over $(c,c')$ cancels in pairs.
+\end{proof}
+
+We subtract $W_i^\top\mathsf MW_i$ for each point, a $2^m\times2^m$ quadratic form, so $Z$ excludes
+the diagonal $i=j$ as \cref{eq:kernel} requires. Points outside the box are not clipped or damped:
+their fields, and their contributions to the points inside, are summed by blocked matrix products.
+The cost is $O(N+G^m\log G)$ plus $O(N_{\mathrm{out}}N)$ for the $N_{\mathrm{out}}$ points outside
+the box.
+
+\subsection{Validity of the novelty $p$-values}
+
+\begin{proposition}[Conformal validity]
+\label[proposition]{prop:conformal}
+Condition on the reference set $R$.
+\begin{enumerate}[label=(\roman*)]
+  \item If $\xv$ and the calibration points are exchangeable, then
+        $\Prob\{p(\xv)\le\alpha\}\le\alpha$ for every $\alpha\in[0,1]$.
+  \item In the Mondrian version, if $\xv$ is drawn from class $k$ and is exchangeable with the
+        class-$k$ calibration points, then $\Prob\{\max_{k'}p_{k'}(\xv)\le\alpha\}\le\alpha$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(i) Given $R$, the scores of $\xv$ and of the calibration points are exchangeable, so the rank of
+$s(\xv)$ among them is uniform up to ties, which gives super-uniformity of \cref{eq:conformal}
+\citep{vovk2005algorithmic}. (ii) $p_k$ is valid by (i) applied within class $k$, and
+$\max_{k'}p_{k'}\ge p_k$.
+\end{proof}
+
+Part (ii) holds whatever class $\xv$ belongs to, so rare classes, whose scores differ from the
+pooled distribution, are not flagged as novel more often than $\alpha$. For a batch of new points,
+\citet{bates2023testing} show that pooled conformal $p$-values sharing one calibration set are
+positively regression dependent, so Benjamini--Hochberg controls the false discovery rate. We do
+not have such a result for the maximum over classes. For the Mondrian version, guaranteed control needs the Benjamini--Yekutieli correction
+\citep{benjamini2001control}, which the package also provides; we report both BH and BY in
+\cref{sec:controlled}.

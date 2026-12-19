@@ -4,8 +4,8 @@ Objective (one function of the map Y):
 
     L(Y) = KL(P || Q(Y)) + lambda * l_glob(Y)
 
-P   : log-uniform mixture over dyadic neighbourhood sizes (``affinities.py``).
-Q   : normalised Student-t kernel with nu degrees of freedom.
+P      : log-uniform mixture over dyadic neighbourhood sizes (``affinities.py``).
+Q      : normalised Student-t kernel with nu degrees of freedom.
 l_glob : profile negative log-likelihood per pair of a measurement model for point-to-landmark
          distances (``globalterm.py``).
 
@@ -14,23 +14,33 @@ Gradient (nu = 1 gives t-SNE's 4 sum (p - q) (1 + d^2)^-1 (y_i - y_j)):
     dKL/dy_i = c sum_j (p_ij - q_ij) u_ij (y_i - y_j),  c = 2 (nu + 1) / nu,  u = (1 + d^2 / nu)^-1.
 
 Optimiser: gradient descent with momentum and per-coordinate gains (openTSNE's schedule), learning
-rate N / exaggeration. Stopping: relative change of L over 50 iterations below ``tol``.
+rate N / exaggeration, Jacobi preconditioning with the two likelihood curvatures, and a per-point
+step cap. Stopping: relative change of L over 50 iterations below ``tol``.
 """
 from __future__ import annotations
 
+import inspect
 import math
 import time
 
 import numpy as np
 import torch
 
-from ._utils import as_float_tensor, get_device, preprocess
+from ._utils import InputScaler, as_float_tensor, get_device
 from .affinities import conditional_affinities, multiscale_affinities
 from .globalterm import DistanceLikelihood, point_loss_grad
 from .knn import knn
 from .novelty import ConformalNovelty
 from .repulsion import FrozenReference, repulsion
-from .targets import ambient_targets, diffusion_targets, geodesic_targets, intrinsic_coordinates, landmark_mds
+from .targets import (
+    DiffusionState,
+    LMDSState,
+    ambient_targets,
+    diffusion_targets,
+    geodesic_targets,
+    intrinsic_coordinates,
+    landmark_mds,
+)
 
 
 class LIMUNE:
@@ -40,16 +50,17 @@ class LIMUNE:
     ----------
     nu : Student-t degrees of freedom (tail heaviness; 1 = t-SNE / Cauchy).
     lam : weight of the global distance likelihood (generalised-Bayes learning rate). 0 disables it.
-    global_model : 'gauss' (affine Gaussian, profile = log(1 - r^2)) or 'lognormal' (Ramsay 1977).
+    global_model : 'gauss' (affine Gaussian, profile = (1/2) log(1 - r_+^2)) or 'lognormal' (Ramsay 1977).
     target : 'ambient', 'geodesic', 'diffusion', or 'auto' (held-out cross-validation, see
         ``select_target``).
     affinity : 'ea' (t-SNE's entropic affinities, symmetrised by averaging; default) or 'sea'
-        (symmetric entropic affinities at fine scales; experimental: the dual solver does not yet
-        converge at perplexity 2 to 4, see docs/dev/PLANS_01.md).
+        (symmetric entropic affinities at fine scales; Van Assel et al. 2023).
     init_scale : standard deviation of the first initial coordinate. 1 = the Student-t kernel's
         width. The distance likelihood is scale-invariant, so its gradient grows as 1/scale; from
         openTSNE's 1e-4 the first steps at learning rate N blow the map up.
     max_scale : largest neighbourhood size K_H: 'n/4', 'sqrt' or an int; a list gives explicit scales.
+    exact_threshold : 'auto' (1024 on CPU, 4096 on CUDA; 2048 in 3-D on CUDA) or an integer cutoff
+        below which repulsion uses exact blocked sums instead of the particle-mesh FFT.
     lam, nu and the target are the method's knobs; the rest are numerical settings.
     """
 
@@ -76,7 +87,8 @@ class LIMUNE:
         min_iter: int = 250,
         tol: float = 1e-4,
         step_cap: float = 0.1,
-        exact_threshold: int = 4096,
+        precondition: bool = True,
+        exact_threshold: int | str = "auto",
         novelty: bool = True,
         device: str = "auto",
         seed: int = 0,
@@ -95,44 +107,92 @@ class LIMUNE:
         self.graph_k = graph_k
         self.metric = metric
         self.init = init
-        self.init_scale = init_scale
+        self.init_scale = float(init_scale)
         self.exaggeration = float(exaggeration)
         self.n_early = n_early
         self.learning_rate = learning_rate
         self.max_iter = max_iter
         self.min_iter = min_iter
-        self.tol = tol
-        self.step_cap = step_cap
+        self.tol = float(tol)
+        self.step_cap = float(step_cap)
+        self.precondition = precondition
         self.exact_threshold = exact_threshold
         self.novelty = novelty
         self.device = device
         self.seed = seed
         self.verbose = verbose
+        self._validate_params()
 
     # ------------------------------------------------------------------------------------------
+    def _validate_params(self) -> None:
+        if self.n_components < 1:
+            raise ValueError(f"n_components must be >= 1, got {self.n_components}")
+        if not math.isfinite(self.nu) or self.nu <= 0.0:
+            raise ValueError(f"nu must be > 0, got {self.nu}")
+        if not math.isfinite(self.lam) or self.lam < 0.0:
+            raise ValueError(f"lam must be >= 0, got {self.lam}")
+        if self.global_model not in ("gauss", "lognormal"):
+            raise ValueError(f"global_model must be 'gauss' or 'lognormal', got {self.global_model!r}")
+        if self.target not in ("ambient", "geodesic", "diffusion", "auto"):
+            raise ValueError(f"target must be 'ambient', 'geodesic', 'diffusion' or 'auto', got {self.target!r}")
+        if self.affinity not in ("ea", "sea"):
+            raise ValueError(f"affinity must be 'ea' or 'sea', got {self.affinity!r}")
+        if self.n_landmarks < 2:
+            raise ValueError(f"n_landmarks must be >= 2, got {self.n_landmarks}")
+        if self.k_dense < 2 or self.k_coarse < 2 or self.graph_k < 2:
+            raise ValueError("k_dense, k_coarse and graph_k must all be >= 2")
+        if self.metric not in ("euclidean", "cosine", "correlation"):
+            raise ValueError(f"unknown metric {self.metric!r}; use 'euclidean', 'cosine' or 'correlation'")
+        if self.init not in ("lmds", "pca", "random"):
+            raise ValueError(f"init must be 'lmds', 'pca' or 'random', got {self.init!r}")
+        if self.init_scale <= 0.0 or self.exaggeration <= 0.0 or self.step_cap <= 0.0:
+            raise ValueError("init_scale, exaggeration and step_cap must be > 0")
+        if self.max_iter < 1:
+            raise ValueError(f"max_iter must be >= 1, got {self.max_iter}")
+
+    def get_params(self, deep: bool = True) -> dict:
+        sig = inspect.signature(self.__init__)
+        return {name: getattr(self, name) for name in sig.parameters}
+
+    def set_params(self, **params) -> "LIMUNE":
+        valid = set(inspect.signature(self.__init__).parameters)
+        for k, v in params.items():
+            if k not in valid:
+                raise ValueError(f"invalid parameter {k!r} for LIMUNE")
+            setattr(self, k, v)
+        self._validate_params()
+        return self
+
+    def _check_is_fitted(self) -> None:
+        if not hasattr(self, "embedding_"):
+            raise RuntimeError("This LIMUNE instance is not fitted yet. Call fit() before using this method.")
+
     def _log(self, *a):
         if self.verbose:
             print("[limune]", *a, flush=True)
 
-    def _targets(self, X: torch.Tensor, landmarks: torch.Tensor, target: str) -> torch.Tensor:
+    def _targets(
+        self, X: torch.Tensor, landmarks: torch.Tensor, target: str
+    ) -> tuple[torch.Tensor, DiffusionState | None]:
         if target == "ambient":
-            return ambient_targets(X, landmarks)
+            return ambient_targets(X, landmarks), None
         if target == "geodesic":
-            return geodesic_targets(X, landmarks, k=self.graph_k, seed=self.seed)
+            return geodesic_targets(X, landmarks, k=self.graph_k, seed=self.seed), None
         if target == "diffusion":
-            T, self._phi = diffusion_targets(X, landmarks, k=self.graph_k, seed=self.seed)
-            return T
+            T, _, diff_st = diffusion_targets(X, landmarks, k=self.graph_k, seed=self.seed, return_state=True)
+            return T, diff_st
         raise ValueError(f"unknown target {target!r}")
 
     # ------------------------------------------------------------------------------------------
     def fit(self, X, y=None, labels=None) -> "LIMUNE":
+        self._validate_params()
         t0 = time.perf_counter()
         dev = get_device(self.device)
         torch.manual_seed(self.seed)
-        Xt = preprocess(as_float_tensor(X, dev), self.metric)
+        self.scaler_ = InputScaler(self.metric)
+        Xt = self.scaler_.fit_transform(X, dev, min_samples=8)
+        self.n_features_in_ = self.scaler_.n_features_in_
         n = Xt.shape[0]
-        if n < 8:
-            raise ValueError("LIMUNE needs at least 8 points")
         target = self.target
         if target == "auto":
             target = select_target(self, X)["choice"]
@@ -143,20 +203,23 @@ class LIMUNE:
         gen = torch.Generator(device="cpu").manual_seed(self.seed + 1)
         L = min(self.n_landmarks, n)
         landmarks = torch.randperm(n, generator=gen)[:L].sort().values.to(dev)
-        T = self._targets(Xt, landmarks, target)
+        T, self._diff_state = self._targets(Xt, landmarks, target)
         glob = DistanceLikelihood(T, landmarks, self.global_model) if self.lam > 0 else None
         # coarse-scale neighbourhoods in the target's geometry (see affinities.multiscale_affinities)
+        self._lmds_state: LMDSState | None = None
         if target == "diffusion":
-            self._Xcoarse = self._phi
+            assert self._diff_state is not None
+            self._Xcoarse = self._diff_state.coords
         elif target == "geodesic":
-            self._Xcoarse = intrinsic_coordinates(T, landmarks)
+            self._Xcoarse, self._lmds_state = intrinsic_coordinates(T, landmarks, return_state=True)
         else:
             self._Xcoarse = None
         timings["targets"] = time.perf_counter() - t
 
         t = time.perf_counter()
-        self.msa_ = multiscale_affinities(Xt, self.max_scale, self.k_dense, self.k_coarse, self.affinity, self.seed,
-                                          X_coarse=self._Xcoarse)
+        self.msa_ = multiscale_affinities(
+            Xt, self.max_scale, self.k_dense, self.k_coarse, self.affinity, self.seed, X_coarse=self._Xcoarse
+        )
         timings["affinities"] = time.perf_counter() - t
         rows, cols, P = self.msa_.rows, self.msa_.cols, self.msa_.vals
         plogp = self.msa_.plogp
@@ -197,24 +260,23 @@ class LIMUNE:
             kl = plogp - float((P.double() * logw).sum()) + float(torch.log(Z))
             loss = kl
             if glob is not None:
-                gval, ggrad = glob.loss_grad(Y)
+                gval, ggrad, gcurv = glob.loss_grad_curv(Y, need_curvature=self.precondition)
                 grad = grad + self.lam * ggrad
                 loss = kl + self.lam * gval
                 glob_hist.append(gval)
                 # Jacobi preconditioning: the learning rate N is calibrated to the KL curvature k_i; where the
-                # distance likelihood's curvature lam * h_i dominates (r near 1), scale the step by
-                # k_i / (k_i + lam h_i) so that each point takes a Newton-sized step for the combined objective.
-                h = self.lam * glob.curvature(Y)
-                grad = grad * (k_att / (k_att + h).clamp_min(1e-30))[:, None]
+                # distance likelihood's curvature lam * h_i dominates (r near 1, or on landmarks where n_a ~ N),
+                # scale the step by k_i / (k_i + lam h_i) so every point takes a Newton-sized step.
+                if self.precondition and gcurv is not None:
+                    h = self.lam * gcurv
+                    grad = grad * (k_att / (k_att + h).clamp_min(1e-30))[:, None]
             hist.append(loss)
 
-            same = torch.sign(grad) == torch.sign(upd)
-            gains = torch.where(same, gains * 0.8, gains + 0.2).clamp_(min=0.01)
+            # Delta-bar-delta per-coordinate gains (Jacobs 1988; openTSNE): upd has the sign of -grad
+            # during consistent descent (grad * upd < 0 -> +0.2) and matches grad on oscillation (* 0.8).
+            oscillating = (grad * upd) > 0
+            gains = torch.where(oscillating, gains * 0.8, gains + 0.2).clamp_(min=0.01)
             upd = mom * upd - lr * gains * grad
-            # trust region: no point moves more than ``step_cap`` x the map's RMS radius per iteration
-            # (floor: 0.1 kernel widths). A numerical safeguard only; the objective is unchanged. Needed
-            # because the profile likelihood's curvature grows as 1 / (1 - r^2) when the target is nearly
-            # representable in 2-D (e.g. a flat sheet), where gradient steps at lr = N would diverge.
             cap = max(self.step_cap * float(Y.pow(2).sum(1).mean().sqrt()), 0.1)
             norm = upd.norm(dim=1, keepdim=True)
             capped = norm > cap
@@ -258,93 +320,122 @@ class LIMUNE:
 
     # ------------------------------------------------------------------------------------------
     @torch.no_grad()
-    def _query_targets(self, Xq: torch.Tensor, cols: torch.Tensor, probs: torch.Tensor) -> torch.Tensor:
+    def _query_geometry(self, Xq: torch.Tensor, need_targets: bool) -> tuple[torch.Tensor | None, torch.Tensor | None]:
+        """Compute out-of-sample coarse intrinsic coordinates and landmark target distances consistently."""
         if self.target_ == "ambient":
-            return torch.cdist(Xq, self._X[self.landmarks_])
-        # graph extension: a new point reaches a landmark through its nearest reference neighbours
-        k = min(self.graph_k, self._X.shape[0])
-        d2, idx = knn(self._X, k, query=Xq)
-        d = d2.clamp_min(0).sqrt()
-        if self.target_ == "geodesic":
-            return (d[:, :, None] + self.targets_[idx]).min(1).values
-        w = torch.softmax(-d / d[:, -1:].clamp_min(1e-12), dim=1)       # diffusion: neighbour average
-        return (w[:, :, None] * self.targets_[idx]).sum(1)
+            Tq = torch.cdist(Xq, self._X[self.landmarks_]) if need_targets else None
+            return None, Tq
 
-    def transform(self, X, n_iter: int = 200, damping: float = 0.5) -> np.ndarray:
+        if self.target_ == "geodesic":
+            k = min(self.graph_k, self._X.shape[0])
+            d2, idx = knn(self._X, k, query=Xq)
+            d = d2.clamp_min(0.0).sqrt()
+            Tq = (d[:, :, None] + self.targets_[idx]).min(1).values
+            assert self._lmds_state is not None
+            qc = self._lmds_state.transform(Tq) if self._Xcoarse is not None else None
+            return qc, (Tq if need_targets else None)
+
+        if self.target_ == "diffusion":
+            assert self._diff_state is not None and self._Xcoarse is not None
+            qc = self._diff_state.transform(Xq, self._X)
+            Tq = torch.cdist(qc, self._Xcoarse[self.landmarks_]) if need_targets else None
+            return qc, Tq
+
+        raise ValueError(f"unknown target {self.target_!r}")
+
+    def transform(self, X, n_iter: int = 200, damping: float = 0.5, tol: float = 1e-4) -> np.ndarray:
         """Place new points by the conditional MAP of the same objective, reference held fixed."""
+        self._check_is_fitted()
         dev = self.embedding_.device
-        Xq = preprocess(as_float_tensor(X, dev), self.metric)
+        Xq = self.scaler_.transform(X, dev)
         Yref = self.embedding_
-        qc = None
-        if self._Xcoarse is not None:      # query intrinsic coordinates: neighbour average of the reference's
-            d2, idx = knn(self._X, min(self.graph_k, self._X.shape[0]), query=Xq)
-            d = d2.clamp_min(0).sqrt()
-            w = torch.softmax(-d / d[:, -1:].clamp_min(1e-12), dim=1)
-            qc = (w[:, :, None] * self._Xcoarse[idx]).sum(1)
+        use_glob = self.global_params_ is not None and self.lam > 0
+        qc, Tq = self._query_geometry(Xq, need_targets=use_glob)
         cols, probs = conditional_affinities(Xq, self._X, self.msa_, qc, self._Xcoarse)
         if self._frozen is None:
             self._frozen = FrozenReference(Yref, self.nu, self.exact_threshold)
         top = torch.topk(probs, min(10, probs.shape[1]), dim=1).indices
         y = Yref[torch.gather(cols, 1, top)].median(dim=1).values
-        use_glob = self.global_params_ is not None and self.lam > 0
         if use_glob:
-            Tq = self._query_targets(Xq, cols, probs)
             Yl = Yref[self.landmarks_]
         nu, c = self.nu, 2.0 * (self.nu + 1.0) / self.nu
-        cap = max(0.05 * float(Yref.pow(2).sum(1).mean().sqrt()), 0.5)
+        rms_ref = max(float(Yref.pow(2).sum(1).mean().sqrt()), 1e-6)
+        cap = max(0.05 * rms_ref, 0.5)
+        stop_thresh = tol * rms_ref
         # damped diagonal Newton on the per-point conditional objective (reference fixed): step =
-        # -grad / (k + h), k the KL attraction curvature, h the distance-likelihood curvature. Gradient
-        # steps with a fixed rate oscillate when h is large (r near 1); Newton steps do not.
-        for it in range(n_iter):
-            diff = y[:, None, :] - Yref[cols]
-            u = 1.0 / (1.0 + (diff * diff).sum(-1) / nu)
-            A = ((probs * u)[..., None] * diff).sum(1)
-            z, F = self._frozen.at(y)
-            grad = c * (A - F / z[:, None].to(y.dtype))
-            curv = c * (probs * u).sum(1)
-            if use_glob:
-                gg, hh = point_loss_grad(y, Yl, Tq, self.global_params_, return_curvature=True)
-                grad = grad + self.lam * gg
-                curv = curv + self.lam * hh
-            step = -damping * grad / curv.clamp_min(1e-12)[:, None]
-            norm = step.norm(dim=1, keepdim=True)
-            step = torch.where(norm > cap, step * (cap / norm.clamp_min(1e-30)), step)
-            y = y + step
+        # -damping * grad / (k + lam * h). Gradient steps oscillate when h is large (r near 1).
+        with torch.no_grad():
+            for it in range(n_iter):
+                diff = y[:, None, :] - Yref[cols]
+                u = 1.0 / (1.0 + (diff * diff).sum(-1) / nu)
+                A = ((probs * u)[..., None] * diff).sum(1)
+                z, F = self._frozen.at(y)
+                grad = c * (A - F / z.clamp_min(1e-30)[:, None].to(y.dtype))
+                curv = c * (probs * u).sum(1)
+                if use_glob:
+                    assert Tq is not None
+                    gg, hh = point_loss_grad(y, Yl, Tq, self.global_params_, return_curvature=True)
+                    grad = grad + self.lam * gg
+                    curv = curv + self.lam * hh
+                step = -damping * grad / curv.clamp_min(1e-12)[:, None]
+                norm = step.norm(dim=1, keepdim=True)
+                step = torch.where(norm > cap, step * (cap / norm.clamp_min(1e-30)), step)
+                y = y + step
+                if it >= 15 and tol > 0.0 and float(norm.max()) <= stop_thresh:
+                    break
         return y.cpu().numpy()
 
     def novelty_pvalues(self, X) -> np.ndarray:
         """Split-conformal p-values for 'X comes from the reference distribution' (small = novel)."""
+        self._check_is_fitted()
         if not getattr(self, "novelty_", None):
             raise RuntimeError("fit with novelty=True first")
         dev = self.embedding_.device
-        return self.novelty_.pvalues(preprocess(as_float_tensor(X, dev), self.metric))
+        return self.novelty_.pvalues(self.scaler_.transform(X, dev))
 
 
 # ----------------------------------------------------------------------------------------------
 @torch.no_grad()
-def rnx_auc_cross(Xq: torch.Tensor, Xr: torch.Tensor, Yq: torch.Tensor, Yr: torch.Tensor,
-                  k_max: int | None = None, per_query: bool = False):
+def rnx_auc_cross(
+    Xq: torch.Tensor,
+    Xr: torch.Tensor,
+    Yq: torch.Tensor,
+    Yr: torch.Tensor,
+    k_max: int | None = None,
+    per_query: bool = False,
+    block: int = 1024,
+):
     """R_NX AUC with log-K weights (Lee, Peluffo-Ordonez and Verleysen 2015) of queries against a
     reference: co-ranking of the reference points by distance from each query, in data space and in the
     map, over K = 1..k_max (default all). ``per_query`` returns one AUC per query."""
     m, n = Xq.shape[0], Xr.shape[0]
     k_max = n - 1 if k_max is None else min(k_max, n - 1)
-    rx = torch.cdist(Xq, Xr).argsort(1).argsort(1)
-    ry = torch.cdist(Yq, Yr).argsort(1).argsort(1)
-    mx = torch.maximum(rx, ry)
-    hits = torch.zeros(m, k_max + 1, device=Xq.device, dtype=torch.float64)
-    keep = mx < k_max
-    hits.scatter_add_(1, torch.where(keep, mx, torch.full_like(mx, k_max)), keep.double())
-    q = hits[:, :k_max].cumsum(1)                                     # (m, k_max): |both ranks < K|
     K = torch.arange(1, k_max + 1, device=Xq.device, dtype=torch.float64)
-    rnx = (n * q / K - K) / (n - K).clamp_min(1)
     w = 1.0 / K
-    auc = (rnx * w).sum(1) / w.sum()
-    return auc if per_query else float(auc.mean())
+    w_sum = w.sum()
+    aucs = torch.empty(m, device=Xq.device, dtype=torch.float64)
+    for s in range(0, m, block):
+        e = min(s + block, m)
+        rx = torch.cdist(Xq[s:e], Xr).argsort(1).argsort(1)
+        ry = torch.cdist(Yq[s:e], Yr).argsort(1).argsort(1)
+        mx = torch.maximum(rx, ry)
+        hits = torch.zeros(e - s, k_max + 1, device=Xq.device, dtype=torch.float64)
+        keep = mx < k_max
+        hits.scatter_add_(1, torch.where(keep, mx, torch.full_like(mx, k_max)), keep.double())
+        q = hits[:, :k_max].cumsum(1)
+        rnx = (n * q / K - K) / (n - K).clamp_min(1)
+        aucs[s:e] = (rnx * w).sum(1) / w_sum
+    return aucs if per_query else float(aucs.mean())
 
 
-def select_target(model: LIMUNE, X, candidates=("ambient", "geodesic", "diffusion"), n_sub: int = 8000,
-                  holdout: float = 0.1, k_local: int | None = None) -> dict:
+def select_target(
+    model: LIMUNE,
+    X,
+    candidates=("ambient", "geodesic", "diffusion"),
+    n_sub: int = 8000,
+    holdout: float = 0.1,
+    k_local: int | None = None,
+) -> dict:
     """Choose the global target by held-out predictive fit of local neighbourhoods.
 
     Fit on 90% of a subsample with each candidate, place the held-out 10% with ``transform``, and score
@@ -352,20 +443,20 @@ def select_target(model: LIMUNE, X, candidates=("ambient", "geodesic", "diffusio
     intrinsic neighbourhoods agree, so the criterion does not favour either geometry by construction.
     Ambient is kept unless another candidate beats it by more than two paired standard errors.
     """
+    dev = get_device(model.device)
+    X_valid = as_float_tensor(X, torch.device("cpu"), dtype=torch.float32).numpy()
     rng = np.random.default_rng(model.seed + 7)
-    Xn = np.asarray(X, dtype=np.float32)
-    idx = rng.permutation(len(Xn))[: min(n_sub, len(Xn))]
+    idx = rng.permutation(len(X_valid))[: min(n_sub, len(X_valid))]
     n_ho = max(10, int(holdout * len(idx)))
     ho, tr = idx[:n_ho], idx[n_ho:]
     k_local = k_local or model.k_dense
     per_q, scores = {}, {}
     for cand in candidates:
-        params = {k: v for k, v in vars(model).items() if not k.endswith("_") and not k.startswith("_")}
+        params = model.get_params()
         params.update(target=cand, novelty=False, verbose=False)
-        sub = LIMUNE(**params).fit(Xn[tr])
-        dev = sub.embedding_.device
-        Yho = torch.as_tensor(sub.transform(Xn[ho]), device=dev)
-        Xq = preprocess(as_float_tensor(Xn[ho], dev), model.metric)
+        sub = LIMUNE(**params).fit(X_valid[tr])
+        Yho = torch.as_tensor(sub.transform(X_valid[ho]), device=dev)
+        Xq = sub.scaler_.transform(X_valid[ho], dev)
         per_q[cand] = rnx_auc_cross(Xq, sub._X, Yho, sub.embedding_, k_max=k_local, per_query=True)
         scores[cand] = float(per_q[cand].mean())
     choice, margins = "ambient" if "ambient" in candidates else max(scores, key=scores.get), {}

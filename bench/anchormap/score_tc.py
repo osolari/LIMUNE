@@ -5,7 +5,7 @@ as bench/score_final.py (two subsamples, averaged, when n > 10k). Reads <runs>/<
     python bench/score_tc.py METHOD [METHOD ...]        (or TC_METHODS="m1 m2"; datasets: bench/datasets71.txt)
     BENCH_RUNS=/path/to/runs  sets the folder of maps and scores (default: runs/ next to bench/).
 """
-import os, sys
+import fnmatch, glob, os, sys  # LIMUNE: support multi-seed _s<seed>.npy files and method globs
 import numpy as np, pandas as pd, torch
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -16,9 +16,16 @@ if not METHODS:
     sys.exit(__doc__)
 OUT = os.path.join(RUNS, 'tc_scores.csv')
 DATA = open(os.path.join(HERE, 'datasets71.txt')).read().split()
-done = set(map(tuple, pd.read_csv(OUT)[['data', 'method']].values)) if os.path.exists(OUT) else set()
-if not os.path.exists(OUT):
-    open(OUT, 'w').write('data,method,trust,cont\n')
+if os.path.exists(OUT):  # LIMUNE: preserve backward compatibility with 4-col or 5-col tc_scores.csv
+    _existing = pd.read_csv(OUT)
+    _has_seed = 'seed' in _existing.columns
+    if not _has_seed:
+        _existing.insert(2, 'seed', 0)
+        _existing.to_csv(OUT, index=False)
+    done = set(map(tuple, _existing[['data', 'method', 'seed']].astype(str).values))
+else:
+    open(OUT, 'w').write('data,method,seed,trust,cont\n')
+    done = set()
 
 
 def tw(d_other, nn, k=10):
@@ -29,7 +36,12 @@ def tw(d_other, nn, k=10):
 
 
 for d in DATA:
-    todo = [m for m in METHODS if (d, m) not in done and os.path.exists(os.path.join(RUNS, f'{d}_{m}.npy'))]
+    todo = []  # LIMUNE: parse <data>_<method>[_s<seed>].npy matching score_final.py
+    for f in sorted(glob.glob(os.path.join(RUNS, f'{d}_*.npy'))):
+        stem = os.path.basename(f)[len(d) + 1:-4]
+        m, seed = (stem.rsplit('_s', 1) if '_s' in stem and stem.rsplit('_s', 1)[1].isdigit() else (stem, '0'))
+        if any(fnmatch.fnmatch(m, p) for p in METHODS) and (d, m, str(seed)) not in done:
+            todo.append((m, str(seed), f))
     if not todo:
         continue
     Xn, _ = load(d)
@@ -37,8 +49,8 @@ for d in DATA:
     rows = []
     with torch.no_grad():
         idxs = [np.random.default_rng(s).choice(n, min(10000, n), replace=False) for s in ((0, 1) if n > 10000 else (0,))]
-        for m in todo:
-            Y = torch.as_tensor(np.load(os.path.join(RUNS, f'{d}_{m}.npy')).astype(np.float32), device=DEV)
+        for m, seed, f in todo:
+            Y = torch.as_tensor(np.load(f).astype(np.float32), device=DEV)
             t, c = [], []
             for idx in idxs:
                 it = torch.as_tensor(idx, device=DEV)
@@ -47,6 +59,6 @@ for d in DATA:
                 nn_h = dh.topk(10, largest=False).indices; nn_l = dl.topk(10, largest=False).indices
                 t.append(tw(dh, nn_l)); c.append(tw(dl, nn_h))
                 del dh, dl
-            rows.append(f'{d},{m},{np.mean(t):.5f},{np.mean(c):.5f}')
+            rows.append(f'{d},{m},{seed},{np.mean(t):.5f},{np.mean(c):.5f}')
     open(OUT, 'a').write('\n'.join(rows) + '\n')
     print(d, len(rows), flush=True)

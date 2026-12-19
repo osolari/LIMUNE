@@ -1,0 +1,78 @@
+\section{Related work}
+\label{sec:background}
+
+\paragraph{Neighbour embedding.}
+t-SNE matches symmetrised entropic affinities in the data with a Cauchy kernel on the map
+\citep{vandermaaten2008tsne}. Each point's affinities are calibrated to a fixed entropy, the
+perplexity. Its repulsive term was made tractable by Barnes--Hut trees
+\citep{vandermaaten2014bhtsne} and by interpolation on a grid with fast Fourier transforms
+(FIt-SNE; \citealp{linderman2019fitsne}), which openTSNE also implements
+\citep{policar2024opentsne}.
+\begin{itemize}
+  \item \emph{Theory.} With early exaggeration, t-SNE provably recovers well-separated clusters
+        \citep{linderman2019clustering,arora2018analysis,cai2022theoretical}.
+  \item \emph{Tails.} Student-$t$ kernels with fewer than one degree of freedom resolve finer
+        clusters \citep{kobak2020heavy}.
+  \item \emph{Practice.} The learning rate should grow with $N$ \citep{belkina2019automated}, and
+        the global layout depends mostly on the initialisation \citep{kobak2019art,kobak2021initialization}.
+  \item \emph{Relatives.} UMAP \citep{mcinnes2018umap}, TriMap \citep{amid2019trimap} and PaCMAP
+        \citep{wang2021pacmap} change the loss or the sampled pairs. Attraction strength places
+        t-SNE and UMAP on one spectrum \citep{bohm2022attraction}, and UMAP's effective loss differs
+        from its stated one \citep{damrich2021umap,damrich2023contrastive}.
+\end{itemize}
+
+\paragraph{Probabilistic readings.}
+\citet{vanassel2022probabilistic} derive t-SNE and UMAP as couplings, by cross-entropy, of random
+graphs on the data and on the map. They show that this view explains why these methods keep
+coarse dependencies poorly. We take from them the reading of the KL term as a negative
+log-likelihood, and add a second likelihood for what it misses. SNEkhorn replaces t-SNE's row-wise
+calibration by symmetric entropic affinities, computed by a dual ascent
+\citep{vanassel2023snekhorn}. NeRV reads neighbour embedding as information retrieval and
+trades precision against recall \citep{venna2010nerv}.
+
+\paragraph{Several neighbourhood sizes.}
+Multi-scale SNE averages entropic affinities over dyadic perplexities, which removes the
+perplexity as a parameter \citep{lee2015multiscale}. \citet{debodt2022fast} make it fast by
+subsampling the data at each scale. Our neighbour term is this construction, with a Student-$t$
+map kernel and fixed subsamples so that the objective is deterministic. What we add is the reading
+of the equal weights as a scale prior, the measurement of coarse scales in an intrinsic geometry,
+and the second likelihood.
+
+\paragraph{Distances.}
+Metric and non-metric multidimensional scaling fit map distances to data distances
+\citep{kruskal1964multidimensional,deleeuw1977applications}. \citet{ramsay1977maximum} wrote MDS as
+maximum likelihood under log-normal error, which is one of our two models. Isomap uses
+graph-geodesic distances \citep{tenenbaum2000global}, and landmark MDS makes them affordable
+\citep{desilva2002global}. Diffusion maps \citep{coifman2006diffusion}, diffusion pseudotime
+\citep{haghverdi2016diffusion}, PHATE \citep{moon2019phate} and heat-geodesic embeddings
+\citep{huguet2023heat} use distances built from random walks on a neighbour graph.
+
+\paragraph{Methods that combine both.}
+\begin{itemize}
+  \item \emph{DREAMS} adds to t-SNE a quadratic penalty towards a scaled PCA layout
+        \citep{kury2026dreams}, so its global layout is anchored to the one PCA gives.
+  \item \emph{AnchorMap} adds to a t-SNE core a term that correlates map distances to 64 random
+        landmarks with the ranks of the data distances, and the same term between the centres of a
+        pool of clusterings. Both are off during early exaggeration and ramp in after it
+        \citep{gildenblat2026anchormap}.
+  \item \emph{MERIDIAN} adds a hybrid of two affinity kernels, particle-mesh repulsion,
+        landmark and patch-centroid correlation terms, a detector for sheet-like data that switches
+        to geodesic targets, and a final local polish \citep{tarashansky2026meridian}.
+\end{itemize}
+\Cref{sec:relation} compares them component by component.
+
+\paragraph{Evaluation.}
+The co-ranking framework measures neighbourhood preservation at every size $K$
+\citep{lee2009quality}. Trustworthiness and continuity separate false from missed neighbours
+\citep{venna2006local}. The area under the $\RNX(K)$ curve, with weights $1/K$, summarises all
+sizes in one number \citep{lee2015multiscale}. Comparisons over many datasets should use ranks with
+Friedman and Nemenyi tests \citep{demsar2006statistical}, or Bayesian signed-rank tests with a
+region of practical equivalence \citep{benavoli2017time}. \citet{chari2023specious} argue that
+two-dimensional maps of single-cell data distort distances badly and should not be read
+quantitatively. We return to this in \cref{sec:discussion}.
+
+\paragraph{Conformal inference.}
+Split-conformal $p$-values are valid in finite samples under exchangeability
+\citep{vovk2005algorithmic}. \citet{bates2023testing} show that such $p$-values for outlier
+detection are positively dependent, so that Benjamini--Hochberg \citep{benjamini1995controlling}
+controls the false discovery rate. We use their construction for novelty detection on new points.

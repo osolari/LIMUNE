@@ -1,0 +1,53 @@
+% LIMUNE schematics: reusable TikZ diagrams with no surrounding figure environment.
+% Each macro draws one picture; scale it at the call site with \resizebox.
+
+\tikzset{
+  lim/base/.style={rounded corners=2pt,align=center,line width=0.7pt,
+    font=\rmfamily\small,inner sep=4pt,execute at begin node={\hyphenpenalty=10000\relax}},
+  lim/data/.style={lim/base,draw=RuleDark,fill=white,text width=24mm},
+  lim/local/.style={lim/base,draw=Secondary,fill=SecondaryPale,text width=44mm},
+  lim/global/.style={lim/base,draw=Warning,fill=WarningPale,text width=44mm},
+  lim/core/.style={lim/base,draw=Primary,fill=white,line width=1.0pt,text width=34mm},
+  lim/out/.style={lim/base,draw=Positive,fill=PositivePale,text width=30mm},
+  lim/flow/.style={-{Stealth[length=2.2mm]},draw=Ink,line width=0.75pt},
+  lim/dashflow/.style={-{Stealth[length=2.2mm]},draw=Muted,line width=0.7pt,dashed},
+  lim/note/.style={font=\rmfamily\scriptsize,text=Muted,align=center},
+}
+
+% ---------------------------------------------------------------------------
+% Figure 1: the objective and what is built from it
+% ---------------------------------------------------------------------------
+\newcommand{\LIMUNEOverviewDiagram}{%
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \node[lim/data] (X) at (0,0) {\textbf{Data}\\ $X\in\R^{N\times D}$};
+
+  \node[lim/local] (P) at (44,14) {\textbf{Neighbourhoods at every octave}\\
+    $P=\frac1H\sum_{h=1}^{H}P^{(h)}$, \ $K_h=2^h\le N/4$\\
+    {\footnotesize log-uniform (Jeffreys) prior on the scale $K$}};
+  \node[lim/global] (D) at (44,-14) {\textbf{Landmark distances} $\delta_{ia}$\\
+    ambient, graph-geodesic or diffusion\\
+    {\footnotesize chosen by held-out local fit}};
+
+  \node[lim/local,text width=40mm] (KL) at (96,14) {\textbf{Neighbour likelihood}\\
+    $\KL\big(P\,\Vert\,Q_\nu(Y)\big)$, Student-$t$ $Q_\nu$};
+  \node[lim/global,text width=40mm] (G) at (96,-14) {\textbf{Distance likelihood}\\
+    $\delta=\alpha+\beta\,d(Y)+\varepsilon$\\ profile: $\tfrac12\log(1-r^2)$};
+
+  \node[lim/core] (L) at (143,0) {\textbf{One objective}\\[1pt]
+    $\Lobj(Y)=\KL+\lambda\,\lglob$\\[1pt]
+    {\footnotesize $\lambda$: weight of the distance model}};
+
+  \node[lim/out] (Y) at (184,8) {\textbf{Map} $Y$\\ {\footnotesize preconditioned descent,\\ FFT repulsion}};
+  \node[lim/out] (T) at (184,-10) {\textbf{New points}\\ {\footnotesize conditional minimiser of $\Lobj$;\\ conformal novelty $p$-values}};
+
+  \draw[lim/flow] (X.east) -- ++(4,0) |- (P.west);
+  \draw[lim/flow] (X.east) -- ++(4,0) |- (D.west);
+  \draw[lim/flow] (P) -- (KL);
+  \draw[lim/flow] (D) -- (G);
+  \draw[lim/flow] (KL.east) -- ++(3,0) |- ([yshift=3mm]L.west);
+  \draw[lim/flow] (G.east) -- ++(3,0) |- ([yshift=-3mm]L.west);
+  \draw[lim/flow] (L.east) -- ++(3,0) |- (Y.west);
+  \draw[lim/flow] (L.east) -- ++(3,0) |- (T.west);
+  \draw[lim/dashflow] (D.north) -- (P.south)
+    node[midway,right,lim/note,xshift=1mm] {coarse scales measured\\ in the target's geometry};
+\end{tikzpicture}}

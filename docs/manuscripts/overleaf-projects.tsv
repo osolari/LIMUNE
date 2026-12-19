@@ -1,0 +1,23 @@
+# Manuscript -> Overleaf project registry, consumed by scripts/overleaf_sync.sh
+#
+# One TAB-separated line per manuscript:
+#   <dir name under your docs dir>	<overleaf project id>	[subpath]
+#
+# The project id is the last path segment of the Overleaf project URL:
+#   https://www.overleaf.com/project/<PROJECT-ID>
+#   git clone https://git@git.overleaf.com/<PROJECT-ID>
+#
+# The optional 3rd column is the subdirectory that maps to the Overleaf project
+# ROOT. Omit it (or use ".") when the manuscript dir itself is the project root.
+# Use it when your repo nests the sources one or more levels deeper than what
+# Overleaf shows at its top level.
+#
+# Project ids are not credentials - they are useless without an authenticated
+# Overleaf account - so this file is safe to track. Auth comes from the git
+# credential helper configured for git.overleaf.com; NEVER put a token here.
+#
+# To connect a new manuscript: create the project on Overleaf, add its line here,
+# then run  scripts/overleaf_sync.sh init <name>
+#
+# name			project id				subpath
+limune-paper		<fill-me>		.

@@ -1,0 +1,47 @@
+\section{Setting and notation}
+\label{sec:setup}
+
+We observe $N$ points $\xv_1,\dots,\xv_N$ in $\R^D$, or more generally in a space with a
+dissimilarity. For Euclidean inputs, LIMUNE centres the coordinates in double precision by their
+mean $\mu=\frac1N\sum_i\xv_i$ and divides by the isotropic root-mean-square coordinate deviation
+$s=(ND)^{-1/2}(\sum_i\norm{\xv_i-\mu}^2)^{1/2}$ (with $s=1$ when $s=0$), storing $(\mu,s)$ for
+subsequent queries so that every downstream quantity is invariant to translation and uniform
+scaling; for cosine and correlation dissimilarities, rows are mapped to unit Euclidean norm (after
+row centring for correlation) in double precision. A map is a matrix $Y\in\R^{N\times m}$ whose rows
+$\yv_i$ are the map positions; $m=2$ by default ($m=3$ is also supported with particle-mesh
+repulsion). Map distances are $d_{ij}=\norm{\yv_i-\yv_j}$.
+
+\begin{itemize}
+  \item \emph{Neighbour distributions.} $P=(p_{ij})$ is a symmetric probability distribution over
+        ordered pairs $i\neq j$, built from the data (\cref{sec:local}).
+  \item \emph{Map kernel.} For $\nu>0$ degrees of freedom,
+        \begin{equation}
+          w_{ij}=\Bigl(1+\frac{d_{ij}^2}{\nu}\Bigr)^{-\frac{\nu+1}{2}},\qquad
+          q_{ij}=\frac{w_{ij}}{Z},\qquad Z=\sum_{k\neq l}w_{kl},
+          \label{eq:kernel}
+        \end{equation}
+        so that $\nu=1$ gives t-SNE's Cauchy kernel. We write $u_{ij}=(1+d_{ij}^2/\nu)^{-1}$.
+  \item \emph{Landmarks and targets.} $\Land\subset\{1,\dots,N\}$ is a set of $L$ landmarks drawn
+        uniformly at random ($L=64$ by default). $\Pair=\{(i,a): a\in\Land,\ i\neq a\}$ is the set of
+        point-to-landmark pairs, $M=\abs{\Pair}$. A target $\delta_{ia}>0$ is a data distance from point
+        $i$ to landmark $a$: ambient, graph-geodesic or diffusion (\cref{sec:targets}).
+  \item \emph{Pair statistics.} For vectors $a,b$ indexed by $\Pair$, $\bar a$ is the mean,
+        $\SStot(a)=\sum_{\Pair}(a-\bar a)^2$, and $r(a,b)$ is the Pearson correlation. We write
+        $r=r(d,\delta)$ for the correlation between map distances and targets over $\Pair$.
+\end{itemize}
+
+\paragraph{Evaluation quantities.}
+Let $\nu_i^K$ and $n_i^K$ be the $K$ nearest neighbours of $i$ in the data and in the map. The
+co-ranking quality \citep{lee2009quality} and its rescaled form are
+\begin{equation}
+  \QNX(K)=\frac{1}{KN}\sum_i\abs{\nu_i^K\cap n_i^K},\qquad
+  \RNX(K)=\frac{(N-1)\QNX(K)-K}{N-1-K},
+  \label{eq:rnx}
+\end{equation}
+so that $\RNX=0$ for a random map and $1$ for a perfect one. The summary
+\begin{equation}
+  \AUClog=\frac{\sum_K\RNX(K)/K}{\sum_K1/K}
+  \label{eq:auc}
+\end{equation}
+weights each octave of $K$ equally \citep{lee2015multiscale}. We also use the seven scores of
+AnchorMap's benchmark (\cref{sec:protocol}).

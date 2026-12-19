@@ -1,0 +1,54 @@
+\section{Discussion and limitations}
+\label{sec:discussion}
+
+\paragraph{What the objective gives.}
+Writing the method as two likelihoods and one weight made four things visible that a schedule of
+tuned terms hides. The equal weights over scales are a prior, and averaging distributions is
+averaging losses (\cref{prop:mixture}). The direction of the distance regression decides whether
+the map's scale is identified (\cref{prop:direction}). The distance term cannot change the map's
+size (\cref{prop:homog}). And its curvature explains why a correlation-like likelihood becomes stiff
+both near isometry and on landmarks when $N\gg L$, and how Jacobi preconditioning resolves both
+without changing what is optimised (\cref{prop:curv}).
+
+\paragraph{What is not shown.}
+\begin{itemize}
+  \item \emph{No comparative benchmark result.} The large-scale comparison with MERIDIAN and
+        AnchorMap has not been run yet. Our controlled experiments used up to 32{,}000 points for
+        repulsion tests and up to 3{,}000 points per end-to-end fit with one seed; they verify
+        mechanisms, invariances and selection behaviour, not overall benchmark rank.
+  \item \emph{One weight is still a weight.} $\lambda$ has a meaning (one landmark pair against
+        one neighbour pair), but its best value may vary between datasets. On digits the trade
+        was cheap up to $\lambda=1$ and expensive after; the development suite will show whether
+        that holds across 71 diverse sets.
+  \item \emph{Both measurement models are wrong.} Errors of graph distances are neither Gaussian
+        nor independent across pairs that share a landmark. We treat the likelihood as a loss with
+        a learning rate, as generalised Bayes does \citep{bissiri2016general}, and do not claim
+        calibrated posterior uncertainty for the map coordinates.
+  \item \emph{Non-convex holes and noisy shortcuts in graph geodesics.} Shortest paths on a
+        Euclidean $k$-nearest-neighbour graph lengthen around interior holes (leaving the 3{,}000-point
+        holed Swiss roll at $+1.86$ standard errors, just below the $2$-SE selection margin) and can
+        short-circuit across adjacent turns under heavy noise. The full 50-case unrolling battery
+        will quantify these failure modes directly against MERIDIAN's flat-chart detector.
+  \item \emph{Fixed numerical settings.} The scale cut-off $k_d=32$, the subsample neighbour
+        count $k_c=8$ and $L=64$ landmarks were fixed before any benchmark run rather than chosen
+        by an adaptive criterion. The ablations of \cref{sec:protocol} will report sensitivity to
+        the largest scale, to $L$, and to symmetric versus row-symmetrised entropic affinities.
+  \item \emph{Novelty power under multiplicity at small calibration sizes.} BH is guaranteed for
+        pooled conformal $p$-values and BY for the stratified class-conditional maximum, but finite
+        calibration sets bound the smallest attainable $p$-value by $1/(\abs{C}+1)$, limiting
+        multiplicity-corrected power when $\abs{C}$ is only a few hundred points.
+\end{itemize}
+
+\paragraph{Reading two-dimensional maps.}
+\citet{chari2023specious} argue that two-dimensional embeddings of single-cell data distort
+distances so much that they should not support quantitative conclusions. Nothing here refutes that.
+A map with distance Spearman 0.7 still misplaces many pairs, and two dimensions cannot hold most
+data isometrically. What the distance likelihood offers is narrower: a stated criterion for the
+global layout, a measured value of how well the map meets it ($r$, or $\hat s^2$), and a calibrated
+finite-sample statement about which new points the reference does not cover.
+
+\paragraph{Next steps.}
+Execute Phases 1 to 4 of the pre-registered protocol (\cref{sec:protocol}) on A10 GPUs; add an
+approximate nearest-neighbour index for $N>10^6$ in Phase 4; and test whether the Student-$t$
+degrees of freedom $\nu$ can be estimated jointly under the same neighbour likelihood, as van der
+Maaten's degrees-of-freedom argument suggests \citep{vandermaaten2009parametric}.

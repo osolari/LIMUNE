@@ -83,6 +83,8 @@ Each was forced by a failure seen in the smoke tests. D1 to D4 and D7 leave the 
 - **D7. `transform` by damped diagonal Newton** (MERIDIAN's placement also uses damped Newton steps). Gradient steps oscillated when the per-point likelihood was sharp.
 - **D8. Diffusion distance added as a third candidate target** (from the CPR-UOT note, §6). Heat-geodesics (Huguet et al. 2023) are not implemented yet; graph geodesics (the DEMaP construction) and diffusion distances stand in.
 - **D9. Class-conditional (Mondrian) conformal mode** (also from §6): p = max over classes of the within-class p-value, valid for "x comes from one of the reference classes".
+- **D10. Direction of the measurement model made consistent (16 Dec 2026).** The objective's value, (1/2) log(1 - r^2), was already the profile of the targets-on-map regression and is symmetric in r. But `curvature`, `fit_params` and `point_loss_grad` had been written for the reverse regression (map distances on targets), whose profile adds (1/2) log SS_tot(d) and does not identify the map's scale. All three now follow delta = alpha + beta d + eps. This changes the preconditioner and the placement of new points, not the fitted objective. The smoke numbers in §1.5 and §5 predate the fix; the manuscript's controlled experiments (`results/paper/`) were rerun after it.
+- **D11. Slope constrained to beta >= 0 (16 Dec 2026).** The unconstrained Gaussian profile depends on r^2, so an anti-correlated map would fit as well as a correlated one. With beta >= 0 the profile is (1/2) log(1 - max(r, 0)^2) and the term is flat for r <= 0. The experiments in `results/paper/` ran before this change; it alters the objective only where r <= 0, and the Swiss roll fits ended with r between 0.87 and 0.9998.
 
 ---
 

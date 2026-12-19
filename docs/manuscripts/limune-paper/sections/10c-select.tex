@@ -1,0 +1,43 @@
+We tested the held-out selection rule of \cref{sec:targets} across eight data sets: four cases with
+bent developable sheets from MERIDIAN's unrolling battery (the standard Swiss roll, a Swiss roll
+with a central rectangular hole, an S-curve, and a multi-component mixture pairing a coiled roll
+with four Gaussian clusters) and four data sets with no flat sheet to unroll (a sphere, a torus,
+isotropic 20-dimensional Gaussian clusters, and the handwritten digits). Each used 3{,}000 points
+(all 1{,}797 digits), a 90/10 split and 500 iterations per candidate fit (\cref{tab:select}).
+
+\begin{table}[t]
+\centering
+\caption{Held-out target selection across eight data sets. Mean $\RNX$ AUC over $K\le32$ of the
+held-out points, the paired difference from ambient with its standard error, and the rule's choice
+(ambient unless a target improves on it by more than two standard errors). One seed. \MeasuredTag}
+\label{tab:select}
+\small
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+ & \multicolumn{3}{c}{\SAIMTableHead{Held-out $\RNX$ AUC, $K\le32$}} & \multicolumn{2}{c}{\SAIMTableHead{Difference from ambient}} & \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-6}
+\SAIMTableHead{Data} & \SAIMTableHead{Ambient} & \SAIMTableHead{Geodesic} & \SAIMTableHead{Diffusion} & \SAIMTableHead{Geodesic} & \SAIMTableHead{Diffusion} & \SAIMTableHead{Choice} \\
+\midrule
+Swiss roll & 0.773 & \SAIMBest{0.879} & 0.762 & $+0.106\pm0.011$ & $-0.012\pm0.009$ & geodesic \\
+Swiss roll with hole & 0.772 & \SAIMBest{0.788} & 0.775 & $+0.016\pm0.009$ & $+0.003\pm0.008$ & ambient \\
+S-curve & 0.696 & \SAIMBest{0.725} & 0.708 & $+0.029\pm0.012$ & $+0.012\pm0.007$ & geodesic \\
+Roll + 4 clusters & 0.710 & \SAIMBest{0.751} & 0.693 & $+0.041\pm0.008$ & $-0.017\pm0.009$ & geodesic \\
+Sphere & \SAIMBest{0.751} & 0.749 & 0.751 & $-0.002\pm0.009$ & $-0.000\pm0.010$ & ambient \\
+Torus & 0.704 & 0.719 & \SAIMBest{0.733} & $+0.015\pm0.008$ & $+0.029\pm0.010$ & diffusion \\
+Gaussian clusters, 20-D & \SAIMBest{0.020} & 0.016 & 0.008 & $-0.003\pm0.003$ & $-0.012\pm0.002$ & ambient \\
+Digits & \SAIMBest{0.589} & 0.541 & 0.566 & $-0.048\pm0.016$ & $-0.023\pm0.011$ & ambient \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The rule selected the geodesic target on the Swiss roll ($+9.6$ standard errors), the S-curve
+($+2.5$ standard errors) and the multi-component roll-plus-clusters mixture ($+5.4$ standard
+errors, where all-pairs component bridges keep inter-cluster paths from detouring through the
+sheet). On the holed Swiss roll at $N=3{,}000$, geodesic targets still scored highest ($+0.016$),
+but shortest-path detours around the non-convex hole kept the margin at $1.86$ standard errors, just
+below the conservative $2$-SE threshold. Among non-sheet manifolds, the rule kept ambient on the
+sphere, the 20-dimensional clusters and the digits, while selecting commute-time diffusion on the
+torus ($+2.8$ standard errors), where spectral random-walk coordinates separate opposite walls of
+the inner ring without cutting the closed loop along a geodesic antipode. Eight cases illustrate
+both the generality and the boundary conditions of predictive selection; MERIDIAN's full 50-case
+unrolling battery remains the planned benchmark audit (\cref{sec:protocol}).

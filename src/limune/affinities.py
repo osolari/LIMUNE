@@ -62,8 +62,10 @@ def entropic_rows(d2: torch.Tensor, perplexity: float, n_iter: int = 64) -> tupl
 class SEAResult:
     values: torch.Tensor       # (E,) affinity of each undirected edge; rows of the full matrix sum to 1
     max_row_error: float
-    max_entropy_error: float
+    max_entropy_error: float   # KKT residual max(entropy deficit, active complementary-slackness error)
     n_iter: int
+    mu: torch.Tensor | None = field(default=None, repr=False)
+    g: torch.Tensor | None = field(default=None, repr=False)
 
 
 def _undirected_edges(idx: torch.Tensor, d2: torch.Tensor, n: int) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
@@ -82,6 +84,89 @@ def _undirected_edges(idx: torch.Tensor, d2: torch.Tensor, n: int) -> tuple[torc
     return key_u // n, key_u % n, w_u
 
 
+def _solve_mu_newton_pcg(
+    mu: torch.Tensor,
+    g: torch.Tensor,
+    ei: torch.Tensor,
+    ej: torch.Tensor,
+    c_norm: torch.Tensor,
+    n: int,
+    sinkhorn_steps: int = 4,
+    max_newton: int = 10,
+    cg_iters: int = 8,
+    tol: float = 1e-6,
+) -> torch.Tensor:
+    """Maximise the strictly concave fixed-temperature dual phi(mu) = sum_i mu_i - sum_e (g_i + g_j) P_e.
+
+    Starts with overflow-free log-domain Sinkhorn steps, then solves the symmetric positive-definite
+    signless-Laplacian Newton system (D_w + W) dmu = 1 - r by Jacobi-preconditioned conjugate gradients
+    with Armijo backtracking, eliminating synchronous hub-hub oscillations at small temperatures.
+    """
+    dev = mu.device
+    gs = g[ei] + g[ej]
+    s_e = 1.0 / gs
+    for _ in range(sinkhorn_steps):
+        lp = (mu[ei] + mu[ej] - 2.0 * c_norm) * s_e
+        m_i = torch.full((n,), -float("inf"), dtype=torch.float64, device=dev)
+        m_i.scatter_reduce_(0, ei, lp, reduce="amax", include_self=True)
+        m_i.scatter_reduce_(0, ej, lp, reduce="amax", include_self=True)
+        pe_i = torch.exp((lp - m_i[ei]).clamp_min(-740.0))
+        pe_j = torch.exp((lp - m_i[ej]).clamp_min(-740.0))
+        sum_i = torch.zeros(n, dtype=torch.float64, device=dev).index_add_(0, ei, pe_i).index_add_(0, ej, pe_j)
+        log_r = m_i + torch.log(sum_i.clamp_min(1e-300))
+        if float(log_r.abs().max()) < tol:
+            return mu
+        s_num = torch.zeros(n, dtype=torch.float64, device=dev).index_add_(0, ei, s_e * pe_i).index_add_(0, ej, s_e * pe_j)
+        s_bar = (s_num / sum_i.clamp_min(1e-300)).clamp_min(1e-12)
+        mu = mu - 0.5 * (log_r / s_bar)
+
+    for _ in range(max_newton):
+        lp = (mu[ei] + mu[ej] - 2.0 * c_norm) * s_e
+        p = torch.exp(lp.clamp(-740.0, 80.0))
+        rs = torch.zeros(n, dtype=torch.float64, device=dev).index_add_(0, ei, p).index_add_(0, ej, p)
+        rhs = 1.0 - rs
+        if float(rhs.abs().max()) < tol:
+            break
+        w = s_e * p
+        diag = torch.zeros(n, dtype=torch.float64, device=dev).index_add_(0, ei, w).index_add_(0, ej, w) + 1e-10
+        inv_d = 1.0 / diag
+        x = torch.zeros_like(mu)
+        r = rhs.clone()
+        z = inv_d * r
+        p_cg = z.clone()
+        rz = float((r * z).sum())
+        for _ in range(cg_iters):
+            if rz < 1e-24:
+                break
+            Ap = diag * p_cg + torch.zeros(n, dtype=torch.float64, device=dev).index_add_(
+                0, ei, w * p_cg[ej]
+            ).index_add_(0, ej, w * p_cg[ei])
+            pAp = float((p_cg * Ap).sum())
+            if pAp <= 1e-24:
+                break
+            alpha_cg = rz / pAp
+            x = x + alpha_cg * p_cg
+            r = r - alpha_cg * Ap
+            z = inv_d * r
+            rz_new = float((r * z).sum())
+            p_cg = z + (rz_new / rz) * p_cg
+            rz = rz_new
+        f0 = float(mu.sum() - (gs * p).sum())
+        slope = float((rhs * x).sum())
+        step = 1.0
+        for _ in range(10):
+            mu_try = mu + step * x
+            lp_try = (mu_try[ei] + mu_try[ej] - 2.0 * c_norm) * s_e
+            if not bool((lp_try > 80.0).any()):
+                f_try = float(mu_try.sum() - (gs * torch.exp(lp_try.clamp_min(-740.0))).sum())
+                if f_try >= f0 + 1e-4 * step * max(slope, 0.0):
+                    mu = mu_try
+                    break
+            step *= 0.5
+    return mu
+
+
+@torch.no_grad()
 def symmetric_entropic_affinity(
     ei: torch.Tensor,
     ej: torch.Tensor,
@@ -89,63 +174,82 @@ def symmetric_entropic_affinity(
     n: int,
     perplexity: float,
     beta0: torch.Tensor,
-    max_iter: int = 1000,
-    lr: float = 0.05,
-    tol_row: float = 1e-3,
-    tol_entropy: float = 1e-2,
+    max_iter: int = 220,
+    tol_row: float = 1e-4,
+    tol_entropy: float = 1e-3,
+    warm_start: tuple[torch.Tensor, torch.Tensor] | None = None,
 ) -> SEAResult:
-    """Dual ascent for min <P, C> s.t. P1 = 1, P = P^T, H(P_i.) >= log(perplexity) + 1.
+    """Dual solver for symmetric entropic affinities: min <P, C> s.t. P1 = 1, P = P^T, H(P_i.) >= log(K) + 1.
 
-    Stationarity gives P_ij = exp((mu_i + mu_j - 2 C_ij) / (g_i + g_j)) with g >= 0 the entropy
-    multipliers and mu the marginal multipliers (Van Assel et al. 2023). The dual is concave; its
-    gradients are 1 - rowsum_i (mu) and log(perplexity) + 1 - H_i (g), with H(p) = -sum p (log p - 1).
-    Adam ascent on (mu, log g), initialised from the row-wise entropic solution (g_i = 1 / beta_i).
+    Stationarity gives P_ij = exp((mu_i + mu_j - 2 C_ij) / (g_i + g_j)) with g_i >= g_min > 0 the
+    inequality multipliers on row entropy (Van Assel et al. 2023). On hubbed high-dimensional graphs,
+    central hubs receiving mass from many anti-hubs naturally have Shannon entropy > log(K), so their
+    multipliers hit the active boundary g_i = g_min by complementary slackness while non-hub rows satisfy
+    Shannon entropy = log(K). Alternates Schur-complement temperature updates (with first-order mu
+    compensation -(B_i / A_i) dg_i) and signless-Laplacian Newton-PCG row balancing.
     """
     dev = cost.device
     c = cost.double()
     scale = c.mean().clamp_min(1e-12)
-    c = c / scale
-    target = math.log(perplexity) + 1.0
-    g0 = (1.0 / (beta0.double() * scale)).clamp(1e-6, 1e6)
-    # mu_i = -g_i log Z_i with Z_i the row normaliser of exp(-C / g_i): a symmetric first guess
-    z = torch.zeros(n, dtype=torch.float64, device=dev)
-    z.index_add_(0, ei, torch.exp(-c / g0[ei]))
-    z.index_add_(0, ej, torch.exp(-c / g0[ej]))
-    mu = -g0 * torch.log(z.clamp_min(1e-300))
-    gbar = g0.median()                             # mu is optimised in units of a typical temperature,
-    logg = torch.log(g0).clone()                   # so one Adam step moves log P by O(lr) everywhere
-    params = torch.stack([mu / gbar, logg])        # (2, n)
-    m = torch.zeros_like(params)
-    v = torch.zeros_like(params)
-    b1, b2, eps = 0.9, 0.999, 1e-12
-    row_err = ent_err = float("inf")
+    c_norm = c / scale
+    target_sh = math.log(perplexity)
+
+    g0 = (1.0 / (beta0.double().clamp_min(1e-12) * scale)).clamp(1e-3, 1e2)
+    g_min = max(float(2e-3 * g0.median().item()), 1e-6)
+    if warm_start is not None:
+        mu_init, g_init = warm_start
+        g = (0.7 * g_init.to(dev, dtype=torch.float64)).clamp_min(g_min)
+        mu = _solve_mu_newton_pcg(mu_init.to(dev, dtype=torch.float64), g, ei, ej, c_norm, n, max_newton=8)
+    else:
+        g = g0.clamp_min(g_min)
+        mu = _solve_mu_newton_pcg(torch.zeros(n, dtype=torch.float64, device=dev), g, ei, ej, c_norm, n,
+                                  sinkhorn_steps=8, max_newton=8)
+
+    row_err = kkt_ent = float("inf")
     it = 0
     for it in range(1, max_iter + 1):
-        mu, logg = params[0] * gbar, params[1]
-        g = torch.exp(logg)
-        logp = (mu[ei] + mu[ej] - 2.0 * c) / (g[ei] + g[ej])
-        p = torch.exp(logp)
-        rs = torch.zeros(n, dtype=torch.float64, device=dev)
-        rs.index_add_(0, ei, p).index_add_(0, ej, p)
-        h_e = p * (1.0 - logp)
-        H = torch.zeros(n, dtype=torch.float64, device=dev)
-        H.index_add_(0, ei, h_e).index_add_(0, ej, h_e)
-        g_mu = 1.0 - rs
-        g_g = (target - H) * g                      # chain rule through log g
-        row_err = float(g_mu.abs().max())
-        ent_err = float((H - target).abs().max())
-        if row_err < tol_row and ent_err < tol_entropy:
+        gs = g[ei] + g[ej]
+        s_e = 1.0 / gs
+        lp = (mu[ei] + mu[ej] - 2.0 * c_norm) * s_e
+        p = torch.exp(lp.clamp(-740.0, 80.0))
+        rs = torch.zeros(n, dtype=torch.float64, device=dev).index_add_(0, ei, p).index_add_(0, ej, p)
+        plp = torch.zeros(n, dtype=torch.float64, device=dev).index_add_(0, ei, p * lp).index_add_(0, ej, p * lp)
+        H_sh = torch.log(rs.clamp_min(1e-300)) - plp / rs.clamp_min(1e-300)
+
+        row_err = float((1.0 - rs).abs().max())
+        deficit = float((target_sh - H_sh).clamp_min(0.0).max())
+        active_err = float(torch.where(g > g_min * 1.001, (target_sh - H_sh).abs(), torch.zeros_like(H_sh)).max())
+        kkt_ent = max(deficit, active_err)
+        if row_err < tol_row and kkt_ent < tol_entropy:
             break
-        grad = torch.stack([g_mu, g_g])
-        m = b1 * m + (1 - b1) * grad
-        v = b2 * v + (1 - b2) * grad * grad
-        mhat = m / (1 - b1 ** it)
-        vhat = v / (1 - b2 ** it)
-        params = params + lr * mhat / (vhat.sqrt() + eps)   # ascent
-    mu, logg = params[0] * gbar, params[1]
-    g = torch.exp(logg)
-    p = torch.exp((mu[ei] + mu[ej] - 2.0 * c) / (g[ei] + g[ej]))
-    return SEAResult(values=p.float(), max_row_error=row_err, max_entropy_error=ent_err, n_iter=it)
+
+        sp = s_e * p
+        spl = -sp * lp
+        spl2 = sp * (lp * lp)
+        A = torch.zeros(n, dtype=torch.float64, device=dev).index_add_(0, ei, sp).index_add_(0, ej, sp)
+        B = torch.zeros(n, dtype=torch.float64, device=dev).index_add_(0, ei, spl).index_add_(0, ej, spl)
+        C = torch.zeros(n, dtype=torch.float64, device=dev).index_add_(0, ei, spl2).index_add_(0, ej, spl2)
+        schur = (C - (B * B) / A.clamp_min(1e-30)).clamp_min(0.0)
+        dH_dlogg = (g * schur / rs.clamp_min(1e-30)).clamp_min(1e-3)
+        dlogg = ((target_sh - H_sh) / dH_dlogg).clamp(-1.0, 1.0)
+        g_new = (g * torch.exp(0.85 * dlogg)).clamp(g_min, 1e4)
+        mu = mu - (B / A.clamp_min(1e-30)) * (g_new - g)
+        g = g_new
+        mu = _solve_mu_newton_pcg(mu, g, ei, ej, c_norm, n, sinkhorn_steps=2, max_newton=3, cg_iters=6, tol=tol_row)
+
+    mu = _solve_mu_newton_pcg(mu, g, ei, ej, c_norm, n, sinkhorn_steps=2, max_newton=15, cg_iters=12,
+                              tol=0.25 * tol_row)
+    gs = g[ei] + g[ej]
+    lp = (mu[ei] + mu[ej] - 2.0 * c_norm) / gs
+    p = torch.exp(lp.clamp(-740.0, 80.0))
+    rs = torch.zeros(n, dtype=torch.float64, device=dev).index_add_(0, ei, p).index_add_(0, ej, p)
+    plp = torch.zeros(n, dtype=torch.float64, device=dev).index_add_(0, ei, p * lp).index_add_(0, ej, p * lp)
+    H_sh = torch.log(rs.clamp_min(1e-300)) - plp / rs.clamp_min(1e-300)
+    row_err = float((1.0 - rs).abs().max())
+    deficit = float((target_sh - H_sh).clamp_min(0.0).max())
+    active_err = float(torch.where(g > g_min * 1.001, (target_sh - H_sh).abs(), torch.zeros_like(H_sh)).max())
+    kkt_ent = max(deficit, active_err)
+    return SEAResult(values=p.float(), max_row_error=row_err, max_entropy_error=kkt_ent, n_iter=it, mu=mu, g=g)
 
 
 # ----------------------------------------------------------------------------------------------
@@ -210,6 +314,8 @@ def multiscale_affinities(
     """``X_coarse`` (optional): coordinates in which coarse-scale neighbourhoods are measured. With an
     intrinsic global target (geodesic, diffusion) these are intrinsic coordinates, so the coarse scales
     of P and the global term describe the same geometry; fine scales always use X."""
+    if affinity not in ("ea", "sea"):
+        raise ValueError(f"affinity must be 'sea' or 'ea', got {affinity!r}")
     n = X.shape[0]
     Xc_src = X if X_coarse is None else X_coarse
     dev = X.device
@@ -223,20 +329,28 @@ def multiscale_affinities(
     gen = torch.Generator(device="cpu").manual_seed(seed)
 
     if fine:
-        k_fine = min(n - 1, 3 * max(fine))
+        min_sea_k = 48 if affinity == "sea" else 0
+        k_fine = min(n - 1, max(3 * max(fine), min_sea_k))
         d2, idx = knn(X, k_fine, exclude_self=True)
-        for K in fine:
-            kk = min(k_fine, 3 * K)
-            dK, iK = d2[:, :kk], idx[:, :kk]
-            p_rows, beta = entropic_rows(dK, K)
-            if affinity == "ea":
+        if affinity == "ea":
+            for K in fine:
+                kk = min(k_fine, 3 * K)
+                dK, iK = d2[:, :kk], idx[:, :kk]
+                p_rows, _ = entropic_rows(dK, K)
                 r = torch.arange(n, device=dev).repeat_interleave(kk)
                 c = iK.reshape(-1)
                 v = p_rows.reshape(-1).double() * (w_scale / (2 * n))
                 parts += [(r, c, v), (c, r, v)]
-            elif affinity == "sea":
-                ei, ej, cost = _undirected_edges(iK, dK, n)
-                res = symmetric_entropic_affinity(ei, ej, cost, n, K, beta, **(sea_kwargs or {}))
+        else:
+            ei, ej, cost = _undirected_edges(idx, d2, n)
+            warm: tuple[torch.Tensor, torch.Tensor] | None = None
+            # Coarse-to-fine homotopy continuation across fine dyadic scales
+            for K in reversed(fine):
+                kk = min(k_fine, 3 * K)
+                _, beta = entropic_rows(d2[:, :kk], K)
+                res = symmetric_entropic_affinity(ei, ej, cost, n, K, beta, warm_start=warm, **(sea_kwargs or {}))
+                if res.mu is not None and res.g is not None:
+                    warm = (res.mu, res.g)
                 diag["sea"][K] = dict(row_err=res.max_row_error, entropy_err=res.max_entropy_error,
                                       n_iter=res.n_iter)
                 if res.max_row_error > 1e-2 or res.max_entropy_error > 5e-2:
@@ -245,8 +359,6 @@ def multiscale_affinities(
                                   RuntimeWarning, stacklevel=2)
                 v = res.values.double() * (w_scale / n)
                 parts += [(ei, ej, v), (ej, ei, v)]
-            else:
-                raise ValueError(f"affinity must be 'sea' or 'ea', got {affinity!r}")
 
     subsamples = {}
     for K in coarse:
@@ -275,6 +387,28 @@ def multiscale_affinities(
                               coarse_space="input" if X_coarse is None else "intrinsic")
 
 
+def _merge_row_duplicates(all_cols: torch.Tensor, all_vals: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+    """Merge duplicate reference indices within each query row by summing their probabilities.
+
+    Trailing padding slots (when rows have slightly different unique counts) carry zero probability.
+    """
+    m, c_tot = all_cols.shape
+    if c_tot <= 1:
+        return all_cols, all_vals
+    cols_s, perm = all_cols.sort(dim=1)
+    vals_s = all_vals.gather(1, perm)
+    new_grp = (cols_s[:, 1:] != cols_s[:, :-1]).long()
+    grp = torch.cat([torch.zeros((m, 1), dtype=torch.long, device=all_cols.device), new_grp.cumsum(dim=1)], dim=1)
+    c_out = int(grp[:, -1].max().item()) + 1
+    if c_out == c_tot:
+        return cols_s, vals_s
+    out_probs = torch.zeros((m, c_out), dtype=vals_s.dtype, device=all_vals.device)
+    out_probs.scatter_add_(1, grp, vals_s)
+    out_cols = cols_s[:, :1].expand(m, c_out).clone()
+    out_cols.scatter_(1, grp, cols_s)
+    return out_cols, out_probs
+
+
 @torch.no_grad()
 def conditional_affinities(
     query: torch.Tensor,
@@ -286,7 +420,7 @@ def conditional_affinities(
     """Multi-scale conditional distribution p(. | x_*) over reference points for new queries.
 
     Same scales and subsamples as the fit; row-wise entropic affinities per scale, averaged with
-    weight 1/H. Returns (cols (m, c), probs (m, c)) with rows summing to 1 (duplicates merged by sum).
+    weight 1/H. Returns (cols (m, c), probs (m, c)) with rows summing to 1 and duplicates merged by sum.
     """
     fine = [K for K in msa.scales if K <= msa.k_dense]
     coarse = [K for K in msa.scales if K > msa.k_dense]
@@ -295,11 +429,13 @@ def conditional_affinities(
     if fine:
         k_fine = min(ref.shape[0], 3 * max(fine))
         d2, idx = knn(ref, k_fine, query=query)
+        p_fine = torch.zeros((query.shape[0], k_fine), dtype=torch.float32, device=query.device)
         for K in fine:
             kk = min(k_fine, 3 * K)
             p, _ = entropic_rows(d2[:, :kk], K)
-            cols.append(idx[:, :kk])
-            vals.append(p * w_scale)
+            p_fine[:, :kk] += p * w_scale
+        cols.append(idx)
+        vals.append(p_fine)
     for K in coarse:
         S = msa.subsamples[K]
         kc = min(3 * msa.k_coarse, S.shape[0])
@@ -308,4 +444,6 @@ def conditional_affinities(
         p, _ = entropic_rows(d2c, msa.k_coarse)
         cols.append(S[ic])
         vals.append(p * w_scale)
-    return torch.cat(cols, dim=1), torch.cat(vals, dim=1)
+    if len(cols) == 1:
+        return cols[0], vals[0]
+    return _merge_row_duplicates(torch.cat(cols, dim=1), torch.cat(vals, dim=1))
