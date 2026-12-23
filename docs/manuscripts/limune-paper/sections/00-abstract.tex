@@ -3,22 +3,29 @@ Two-dimensional maps of high-dimensional data either keep local neighbourhoods, 
 do, or keep distances, as multidimensional scaling does. Recent methods that aim at both, such as
 AnchorMap and MERIDIAN, add correlation rewards, detectors and schedules to a t-SNE core, weighted by
 constants that state no trade-off. We propose LIMUNE, which minimises one objective made of two
-negative log-likelihoods and one weight. The first is the Kullback--Leibler divergence from a
-neighbour distribution to a Student-$t$ kernel on the map, where the neighbour distribution mixes
-every dyadic neighbourhood size with the log-uniform prior on scale, so no perplexity is chosen.
-The second is a measurement model for point-to-landmark distances with the data distance as the
-response: its profile likelihood is $\tfrac12\log(1-r_+^2)$ per pair, and we show that the reverse
-regression would collapse the map. Targets may be ambient, geodesic or commute-time diffusion
-distances, chosen by held-out local fit. We derive the gradient and invariances, show that the
-distance term's curvature grows both as $(1-r^2)^{-1}$ near isometry and by a factor $N/L$ on
-landmarks, and give a Jacobi preconditioner that keeps every stationary point. New points are placed
-by the conditional objective using Landmark-MDS triangulation or Nystr\"om extension, and flagged as
-novel by split-conformal $p$-values, pooled or class-stratified. In controlled experiments the
-Parseval particle-mesh repulsion matches exact sums in 12\,ms at 32{,}000 points on one CPU thread,
-the preconditioner raises a Swiss roll's 10-neighbour recall from 0.67 to 0.89 while unrolling it
-(sheet $R^2=0.9999$), the weight raises distance correlation on digits from 0.55 to 0.64 for 0.007
-of recall, held-out selection picks intrinsic targets on sheets, mixtures and a torus while keeping
-ambient on controls, and the $p$-values hold their level. A re-analysis of AnchorMap's published
-scores on 71 datasets shows that the 0.22-rank lead MERIDIAN reports over AnchorMap is smaller than
-the bootstrap uncertainty of either method's mean rank. The benchmark comparison is pre-registered
-here; its results are placeholders.}
+terms and one weight $\lambda$. The first is the Kullback--Leibler divergence from a multi-scale
+neighbour distribution to a Student-$t$ kernel on the map, mixing adaptive dyadic scales so no
+single perplexity is chosen. The second is a global distance-preservation term over a symmetric
+$K_{\mathrm{glob}}$-regular random pair graph, evaluated via a monotone rank-copula loss (with
+profile-Gaussian and log-normal measurement models as special cases); we show that naive
+bipartite landmark graphs induce an $N/L$ degree imbalance and hub drift that degrades all-pairs
+distance fidelity, whereas the regular pair graph restores uniform vertex degree and $O(N)$
+streaming. Targets may be ambient, geodesic or commute-time diffusion distances, chosen by
+held-out local fit. We derive the exact gradient, invariances and curvature, and give a Jacobi
+preconditioner that leaves every stationary point unchanged. New points are placed by the
+conditional objective and flagged as novel by split-conformal $p$-values, pooled or
+class-stratified. Across 16 methods and five seeds on AnchorMap's 71-dataset development suite and
+a pre-registered, strictly disjoint 32-dataset held-out suite (with zero post-freeze tuning),
+LIMUNE ranks first of 16 methods on all-scale $\RNX$ AUC on both suites (development mean rank
+1.41, beating MERIDIAN 0.7 by $+0.014$ and AnchorMap by $+0.010$; held-out mean rank 1.56,
+beating AnchorMap on 31 of 32 sets by $+0.009$ and matching MERIDIAN 0.7 within the $\pm0.005$
+ROPE). LIMUNE passes global non-inferiority against AnchorMap on both suites (outperforming it on
+held-out global scores by $+0.005$) and improves its overall rank from development to held-out
+($5.50 \to 5.27$, shift $-0.22$) while AnchorMap degrades ($+0.44$); it misses its pre-registered
+$-0.005$ LCMC@10 non-inferiority margin against MERIDIAN 0.7 ($-0.020$) because MERIDIAN's
+post-hoc chart polish boosts fixed-$K=10$ recall outside any single objective. On six real atlases,
+LIMUNE's split-conformal novelty filter keeps realised false discovery proportion at or below
+0.049 at nominal $q=0.10$, whereas MERIDIAN 0.7's support heuristic violates $q=0.10$ on five of
+six atlases (up to 0.560). Out-of-sample placement lowers refit displacement by 18.6\%, and
+chunked streaming scales on a single 24\,GB A10G GPU to multi-million-point maps with lower peak
+VRAM than MERIDIAN 0.7.}

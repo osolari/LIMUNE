@@ -402,11 +402,13 @@ LOADERS = {'fmnist': fashion_mnist, 'mnist': mnist, 'cifar10': cifar10, 'mammoth
            'usps': usps, 'isolet': isolet, 'letter': letter, 'har': har, **LOADERS_EXT}
 
 
-try:   # LIMUNE: MERIDIAN's core datasets that are not in the 71 (bench/extra_data.py)
+try:   # LIMUNE: MERIDIAN's core datasets and held-out datasets (bench/extra_data.py, bench/heldout_data.py)
     import sys as _sys
     _sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     import extra_data as _extra
+    import heldout_data as _heldout
     _extra.register(LOADERS, _sys.modules[__name__])
+    _heldout.register(LOADERS, _extra)
 except ImportError:  # pragma: no cover
     pass
 

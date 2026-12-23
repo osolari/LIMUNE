@@ -6,30 +6,34 @@ Proofs not given here are in \cref{app:proofs}.
 
 \subsection{Gradient and invariances of the distance term}
 
-Write $e=(\tilde\delta-r\tilde d)$ for the residual of the standardised regression, where
-$\tilde\delta=(\delta-\bar\delta)/\SStot(\delta)^{1/2}$ and $\tilde d=(d-\bar d)/\SStot(d)^{1/2}$,
-so that $\sum_\Pair e^2=1-r^2$.
+Write $e=(\tilde t-r\tilde d)$ for the residual of the standardised regression over $\Pair$, where
+$\tilde t=(t-\bar t)/\SStot(t)^{1/2}$ is the standardised target ($t=u(\delta)$ for the rank-copula
+model $\lglob^{\mathrm C}$ and $t=\delta$ for the affine Gaussian model $\lglob^{\mathrm G}$) and
+$\tilde d=(d-\bar d)/\SStot(d)^{1/2}$, so that $\sum_\Pair e^2=1-r^2$.
 
 \begin{proposition}[Gradient]
 \label[proposition]{prop:globgrad}
 For $r>0$,
 \begin{equation}
-  \frac{\partial\lglob^{\mathrm G}}{\partial d_{ia}}=-\frac{r}{1-r^2}\,\frac{e_{ia}}{\SStot(d)^{1/2}},
+  \frac{\partial\lglob^{\mathrm C}}{\partial d_p}=-\frac{e_p}{\SStot(d)^{1/2}},
   \qquad
-  \frac{\partial\lglob^{\mathrm G}}{\partial\yv_i}=\sum_{(k,a)\ni i}\frac{\partial\lglob^{\mathrm G}}{\partial d_{ka}}\,\frac{\yv_i-\yv_{\bar\imath}}{d_{ka}},
+  \frac{\partial\lglob^{\mathrm G}}{\partial d_p}=-\frac{r}{1-r^2}\,\frac{e_p}{\SStot(d)^{1/2}},
+  \qquad
+  \frac{\partial\lglob}{\partial\yv_i}=\sum_{p\ni i}\frac{\partial\lglob}{\partial d_p}\,\frac{\yv_i-\yv_{\bar\imath}}{d_p},
   \label{eq:globgrad}
 \end{equation}
-where the second sum runs over the pairs that contain $i$ and $\bar\imath$ is the other member of
-the pair. For $r\le0$ the gradient is zero.
+where the last sum runs over the pairs $p\in\Pair$ that contain $i$ and $\bar\imath$ is the other
+member of $p$. For $r\le0$ the gradient is zero.
 \end{proposition}
 
-A pair whose target exceeds what the regression predicts from its map distance ($e_{ia}>0$) is
-pushed apart, and one whose target falls short is pulled together. The factor $r/(1-r^2)$ grows
-without bound as the fit becomes exact.
+A pair whose target exceeds what the regression predicts from its map distance ($e_p>0$) is pushed
+apart, and one whose target falls short is pulled together. Under $\lglob^{\mathrm G}$ the factor
+$r/(1-r^2)$ grows without bound as the fit becomes exact, whereas under $\lglob^{\mathrm C}$ the
+coefficient stays uniformly bounded even on near-isometric point clouds.
 
 \begin{proposition}[Invariances and homogeneity]
 \label[proposition]{prop:homog}
-Let $g_i=\partial\lglob/\partial\yv_i$ for either model. Then
+Let $g_i=\partial\lglob/\partial\yv_i$ for any of the three models. Then
 \begin{equation}
   \sum_i g_i=0,\qquad \sum_i\ip{g_i}{\yv_i}=0,\qquad \sum_i g_i\wedge\yv_i=0,\qquad
   g_i(cY)=c^{-1}g_i(Y)\ \ (c>0).
@@ -57,48 +61,56 @@ of the KL term, $k_i=c_\nu\sum_j p_{ij}u_{ij}$, which is of order $1/N$ because 
 carries mass about $1/N$. The distance term has its own curvature, and it does not stay of that
 order.
 
-\begin{proposition}[Curvature of the distance term]
+\begin{proposition}[Curvature and bipartite landmark hub imbalance]
 \label[proposition]{prop:curv}
-The Gauss--Newton approximation of the Hessian of $\lglob^{\mathrm G}$ with respect to $\yv_i$ has
-trace
+With $n_i$ denoting the pair degree of vertex $i$ in $\Pair$, the Gauss--Newton diagonal curvature
+trace with respect to $\yv_i$ is
 \begin{equation}
-  h_i=\frac{n_i\,r^2}{(1-r^2)\,\SStot(d)},
+  h_i^{\mathrm C}=\frac{n_i\,r}{\SStot(d)},
+  \qquad
+  h_i^{\mathrm G}=\frac{n_i\,r^2}{(1-r^2)\,\SStot(d)}.
   \label{eq:curv}
 \end{equation}
-with $n_i$ the pair degree of $i$ in $\Pair$: $n_i=L$ for a non-landmark ($i\notin\Land$) and
-$n_a=N+L-2$ for a landmark ($a\in\Land$, since landmark-to-landmark pairs enter $\Pair$ in both
-orders). For $m=2$, gradient descent on the quadratic model of $\lambda\lglob^{\mathrm G}$ with step
-$\eta$ diverges along some direction of $\yv_i$ whenever $\eta\lambda h_i>4$. With $\eta=N$ and
-$\SStot(d)=M\,\Var_\Pair(d)\approx NL\Var_\Pair(d)$, this occurs for non-landmarks once
-\begin{equation}
-  \frac{1-r^2}{r^2}<\frac{\lambda}{4\Var_\Pair(d)},
-  \label{eq:instab}
-\end{equation}
-and on landmarks at an $(N+L-2)/L\approx N/L$ times weaker correlation threshold,
-$(1-r^2)/r^2<(N/L)\,\lambda/(4\Var_\Pair(d))$.
+\begin{enumerate}[label=(\roman*)]
+  \item On a bipartite landmark graph $\Pair_{\mathrm{bip}}=V\times\Land$, non-landmarks have
+        $n_i=L$ while landmarks have $n_a=N+L-2$, creating an $(N+L-2)/L\approx N/L$ imbalance.
+        For $m=2$ and $\eta=N$, unpreconditioned gradient descent on $\lambda\lglob^{\mathrm G}$
+        diverges on non-landmarks when $(1-r^2)/r^2<\lambda/(4\Var_\Pair(d))$, and on landmarks
+        at an $N/L$ times weaker threshold. Even under Jacobi preconditioning \cref{eq:precond},
+        the landmark-to-KL force ratio scales as $N/L$, attenuating local KL attraction on
+        landmarks by $O(L/N)$ and permitting the $L$ landmarks to detach from their clusters and
+        satisfy the bipartite correlation without aligning non-landmark pairs.
+  \item On a balanced random pair graph $\Pair_{\mathrm{reg}}$ with $K_{\mathrm{glob}}$ peers per
+        point, $\mathbb{E}[n_i]=2K_{\mathrm{glob}}$ is uniform across all $N$ vertices,
+        eliminating the $N/L$ hub imbalance completely at the same $O(N K_{\mathrm{glob}})$ cost.
+\end{enumerate}
 \end{proposition}
 \begin{proof}
-At the profiled $(\hat\alpha,\hat\beta)$, the envelope theorem gives
+At the profiled $(\hat\alpha,\hat\beta)$ for $\lglob^{\mathrm G}$, the envelope theorem gives
 $\partial\lglob^{\mathrm G}/\partial d_p=-\hat\beta\,\rho_p/\SSres$ with $\rho_p$ the residual.
 Dropping second derivatives of the residuals and the rank-one term from the derivative of
 $1/\SSres$ leaves the Gauss--Newton matrix $\hat\beta^2J^\top J/\SSres$, with $J$ the Jacobian of
-$d$. For $i\notin\Land$ the block is $(\hat\beta^2/\SSres)\sum_{a\in\Land}\mathbf e_{ia}\mathbf e_{ia}^\top$
-with unit vectors $\mathbf e_{ia}$, whose trace is $\hat\beta^2L/\SSres$. For $a\in\Land$, the
-$N-L$ non-landmark pairs contribute trace $(N-L)\hat\beta^2/\SSres$, while each of the $L-1$ other
-landmarks $b\in\Land\setminus\{a\}$ contributes $\rho_{ab}^2+\rho_{ba}^2=2\rho_{ab}^2$ to $\SSres$
-and hence $2\hat\beta^2/\SSres$ to the trace, giving $n_a=(N-L)+2(L-1)=N+L-2$. Substituting
-$\hat\beta^2=r^2\SStot(\delta)/\SStot(d)$ and $\SSres=\SStot(\delta)(1-r^2)$ gives
-\cref{eq:curv}. The largest eigenvalue of a positive semidefinite $2\times2$ block is at least half
-its trace, and the largest eigenvalue of the whole matrix is at least that of any diagonal block.
-Gradient descent on a quadratic with curvature $\kappa$ diverges when $\eta\kappa>2$.
+$d$, whose diagonal block trace at vertex $i$ is $n_i\hat\beta^2/\SSres=n_i r^2/((1-r^2)\SStot(d))$.
+For $\lglob^{\mathrm C}=1-r_{u,+}$, the corresponding curvature scale is $n_i r/\SStot(d)$ since
+the factor $(1-r^2)^{-1}$ is absent and the linear projection onto $d^c$ contributes
+$r/\SStot(d)$ per incident pair. On $\Pair_{\mathrm{bip}}$, $i\notin\Land$ is incident to $L$
+pairs, whereas $a\in\Land$ is incident to $N-L$ non-landmark pairs and $L-1$ ordered pairs in each
+direction with other landmarks, giving $n_a=N+L-2$. On $\Pair_{\mathrm{reg}}$, each point initiates
+$K_{\mathrm{glob}}$ edges and receives on average $K_{\mathrm{glob}}$ incoming edges from
+independent uniform peers, giving $\mathbb{E}[n_i]=2K_{\mathrm{glob}}$ for every $i$.
 \end{proof}
 
-Two distinct failure modes appear in \cref{prop:curv}: near isometry ($r\to1$), every point becomes
-unstable under $\eta=N$; and whenever $N\gg L$, the $L$ landmarks become unstable even at moderate
-$r$ because moving one landmark alters $N-1$ distances at once. Momentum and
-per-coordinate gains change the constant but not the conclusion. In development, with neither the
-preconditioner nor the step cap below, the first iterations on a Swiss roll with geodesic targets
-threw the map apart; \cref{sec:controlled} reports the fit with the step cap but no preconditioner.
+Two distinct failure modes thus appear in \cref{prop:curv}: near isometry ($r\to1$), the Gaussian
+profile becomes stiff on every vertex; and on a bipartite landmark star ($N\gg L$), the $L$
+landmarks experience an $N/L$ global-to-local imbalance that both triggers instability without
+preconditioning and induces landmark-hub overfitting even with preconditioning. Combining the
+bounded rank-copula loss $\lglob^{\mathrm C}$ with the balanced regular pair graph
+$\Pair_{\mathrm{reg}}$ removes both failure modes directly, while Jacobi preconditioning below
+keeps every stationary point stable across all three measurement models. In development, with
+neither the preconditioner nor the step cap, the first iterations on a Swiss roll with geodesic
+targets threw the map apart (\cref{sec:controlled}), and switching from $\Pair_{\mathrm{reg}}$ back
+to $\Pair_{\mathrm{bip}}$ degrades global rank across the 71-dataset suite by nearly two full ranks
+(\cref{sec:benchmarks}).
 
 \paragraph{A preconditioner that keeps every stationary point.}
 We scale the gradient of the whole objective point by point,

@@ -58,13 +58,14 @@ with one objective made of two likelihoods and a single weight between them
         with equal weight per octave, which is the log-uniform (Jeffreys) prior on the
         scale parameter \citep{jeffreys1946invariant,lee2015multiscale}. No
         perplexity is chosen.
-  \item \textbf{Distance likelihood.} Distances from every point to a set of landmarks
-        follow a measurement model in which the target distance is the response and
-        the map distance the predictor. Its profile likelihood is
-        $\tfrac12\log(1-r^2)$ per pair, a maximum-likelihood MDS in the sense of
-        \citet{ramsay1977maximum}. MERIDIAN's correlation term is a monotone
-        transform of this profile, and AnchorMap's a rank analogue of it. Used as a likelihood, it fixes its own
-        weight relative to the KL term up to one constant $\lambda$, read as a
+  \item \textbf{Distance likelihood on a regular pair graph.} Distances across a symmetric
+        $K_{\mathrm{glob}}$-regular random pair graph follow a rank-copula loss (with
+        profile-Gaussian $\tfrac12\log(1-r_+^2)$ and log-normal measurement models as special
+        cases, in the sense of maximum-likelihood MDS; \citealp{ramsay1977maximum}). We show that
+        bipartite landmark graphs ($V \times \mathcal{L}$) impose an $N/L$ degree imbalance that
+        drifts landmarks radially and degrades all-pairs distance fidelity, whereas the regular
+        pair graph gives uniform expected vertex degree while keeping $O(N)$ memory and
+        streaming. Combined with the KL term, the single constant $\lambda$ acts as a
         generalised-Bayes learning rate \citep{bissiri2016general}.
   \item \textbf{Intrinsic targets without a detector.} Targets may be ambient,
         graph-geodesic or diffusion distances. A held-out test of local fit chooses
@@ -96,16 +97,16 @@ with one objective made of two likelihoods and a single weight between them
   \label{fig:overview}
 \end{figure}
 
-\begin{scopebox}[Evidence status in this draft]
+\begin{scopebox}[Evidence status in this paper]
 The objective, its properties and the algorithm (\cref{sec:objective,sec:properties,sec:algorithm})
-are stated with proofs in the main text or \cref{app:proofs}.
-\Cref{sec:published} re-analyses scores that AnchorMap published (\ExternalTag).
-\Cref{sec:controlled} reports controlled experiments that we ran on CPU with up to
-32{,}000 points (\MeasuredTag, \SyntheticTag).
-No benchmark comparison with MERIDIAN or AnchorMap has been run yet. Its protocol is
-fixed in \cref{sec:protocol}, and every table and figure of \cref{sec:benchmarks} is a
-labelled placeholder (\PlannedTag). Nothing in this draft shows that LIMUNE outperforms
-either method.
+are stated with proofs in the main text and \cref{app:proofs}.
+\Cref{sec:published} re-analyses AnchorMap's published single-seed scores (\ExternalTag).
+\Cref{sec:controlled} reports controlled mechanism experiments (\MeasuredTag, \SyntheticTag).
+\Cref{sec:protocol} records the pre-registered evaluation protocol fixed before benchmark execution,
+and \cref{sec:benchmarks} reports the full five-seed empirical evaluation across 16 methods on the
+71-dataset development suite, the strictly disjoint 32-dataset held-out suite, 19 leave-one-out
+ablations, the 50-case unrolling battery, six-atlas conformal novelty calibration, out-of-sample
+placement, eight-seed stability and single-GPU scaling (\MeasuredTag).
 \end{scopebox}
 
 \paragraph{Organisation.}
@@ -116,6 +117,6 @@ either method.
         MERIDIAN, AnchorMap and DREAMS.
   \item \Cref{sec:protocol} fixes the evaluation protocol before any benchmark run.
   \item \Cref{sec:published,sec:controlled,sec:benchmarks} report the re-analysis,
-        the controlled experiments and the planned benchmarks.
+        the controlled mechanism experiments and the full benchmark evaluation.
   \item \Cref{sec:discussion} discusses limitations.
 \end{itemize}

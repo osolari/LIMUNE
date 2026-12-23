@@ -1,0 +1,58 @@
+# Method & Theory
+
+LIMUNE defines a single differentiable objective over 2-D or 3-D coordinates \(Y \in \mathbb{R}^{N \times m}\):
+
+$$
+\mathcal{L}(Y) \;=\; \mathrm{KL}\!\left(P \,\Vert\, Q_\nu(Y)\right) \;+\; \lambda\,\ell_{\mathrm{glob}}(Y),
+$$
+
+where \(\lambda \ge 0\) is a single generalised-Bayes learning rate weighing the multi-scale neighbour likelihood against the global distance-preservation loss.
+
+## 1. Multi-Scale Neighbour Likelihood
+
+Rather than committing to a single perplexity, LIMUNE forms a uniform mixture of entropic neighbour distributions across an adaptive 3-scale dyadic ladder:
+
+$$
+\mathcal{K} \;=\; \left\{15,\; \mathrm{round}\!\left(\sqrt{15 K_{\max}}\right),\; K_{\max}\right\}, \qquad K_{\max} = \min\!\left(240, \lfloor\sqrt{N}\rfloor\right).
+$$
+
+Fine scales (\(K \le k_d = 64\)) are solved on exact \(k\)-nearest neighbours; coarse scales use fixed random subsamples (\(k_c = 12\)). Averaging distributions over scales is equivalent to averaging their KL losses up to a constant (Proposition 4.1). Repulsion for the Student-\(t\) kernel \(w_{ij} = (1 + \|y_i - y_j\|^2/\nu)^{-(\nu+1)/2}\) is computed deterministically via 2-D/3-D Parseval particle-mesh FFT with exact corner self-term removal and exact summation for out-of-box points.
+
+## 2. Regular Pair Graph vs Bipartite Landmarks
+
+A key theoretical and empirical finding of this paper is **bipartite landmark hub overfitting**:
+
+- On a naive bipartite star graph \(V \times \mathcal{L}\) with \(L = 128\) landmarks, each landmark participates in \(N - 1\) global pairs while each non-landmark participates in \(L\) pairs.
+- This \(N/L\) degree imbalance exerts excessive radial gradient on landmarks (observed RMS radius ratio \(1.39\times\) on EMNIST), inflating landmark-only correlation while scrambling non-landmark pairs.
+- **LIMUNE's solution (`pair_graph="regular"`):** Every point is paired with \(K_{\mathrm{glob}} = 64\) deterministic random peers, giving uniform expected vertex degree \(2 K_{\mathrm{glob}} = 128\) for all \(N\) points, zero hub drift, and \(O(N)\) chunked streaming up to \(N = 10^7\) on a single 24 GB GPU. Across 71 datasets, switching from bipartite landmarks to the regular pair graph gains **+0.059 Spearman**, **+0.034 DEMaP**, and **+0.007 \(R_{NX}\) AUC** (all \(> 2\) SE).
+
+## 3. Monotone Rank-Copula & Measurement Models
+
+Let \(d_p = \|y_i - y_j\|\) be the map distance and \(\delta_p\) the target distance (ambient Euclidean, graph-geodesic, or truncated commute-time diffusion) on pair \(p \in \mathcal{E}_{\mathrm{glob}}\).
+
+- **Default rank-copula loss (`global_model="copula"`):** Transforms target distances to uniform empirical ranks \(u(\delta_p) \in (0, 1)\) and minimises \(\ell_{\mathrm{glob}}^{\mathrm{C}}(Y) = 1 - r_+(d, u(\delta))\), which is invariant to uniform scaling of \(Y\) and monotone transformations of high-dimensional distances.
+- **Profile-Gaussian model (`global_model="gaussian"`):** Regresses target distance \(\delta\) on map distance \(d\) (\(\beta \ge 0\)), profiling to \(\tfrac12\log(1 - r_+^2)\). Reversing the regression direction collapses the map scale to zero (Proposition 4.4).
+- **Log-normal model (`global_model="lognormal"`):** Ramsay's multiplicative log-distance model.
+
+## 4. Diagonal Curvature & Jacobi Preconditioning
+
+Because the global curvature grows as \((1 - r^2)^{-1}\) near isometry, step sizes tuned for KL stall or oscillate on flat or developable sheets. LIMUNE applies a diagonal Jacobi preconditioner:
+
+$$
+D_i \;=\; \frac{k_i}{k_i + \lambda h_i} \in (0, 1], \qquad \tilde{g}_i = D_i g_i,
+$$
+
+combining the local KL curvature \(k_i\) and global Gauss-Newton curvature \(h_i\). Every stationary point \(g = 0\) is preserved exactly (verified empirically: \(+0.000\) across all metrics on 71 ambient datasets, while lifting Swiss-roll 10-NN recall from 0.67 to 0.89).
+
+## 5. Frozen Defaults (`gate3-freeze`)
+
+| Setting | Frozen Default | Role |
+| :--- | :--- | :--- |
+| `lam` (\(\lambda\)) | `2.0` | Single local-versus-global trade-off weight |
+| `nu` (\(\nu\)) | `1.0` | Student-\(t\) map kernel degrees of freedom |
+| `target` | `"ambient"` | `"ambient"`, `"geodesic"`, `"diffusion"`, or `"auto"` |
+| `global_model` | `"copula"` | Rank-copula (`"gaussian"`, `"lognormal"` optional) |
+| `pair_graph` | `"regular"` (\(K_{\mathrm{glob}}=64\)) | Uniform-degree random pair graph (`"bipartite"` optional) |
+| `max_scale` | `"adaptive"` | 3-scale ladder \(\{15, K_{\mathrm{mid}}, \min(240, \lfloor\sqrt{N}\rfloor)\}\) |
+| `exaggeration` | `4.0` (250 steps) | Balanced \(\lambda_t = \rho\lambda\) during early phase; exact \(\mathcal{L}(Y)\) after |
+| `max_iter` | `750` | Delta-bar-delta + Jacobi preconditioning + trust region |

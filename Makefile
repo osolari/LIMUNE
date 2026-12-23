@@ -1,7 +1,7 @@
 PY ?= python3
 export PYTHONPATH := $(CURDIR)/src
 
-.PHONY: test lint data jobs ranks experiments figures paper logo clean
+.PHONY: test lint data jobs ranks experiments tables figures paper logo clean
 
 test:
 	$(PY) -m pytest
@@ -21,9 +21,12 @@ ranks:
 experiments:
 	$(PY) scripts/paper_experiments.py fft roll digits novelty select --out results/paper
 
+tables:
+	$(PY) scripts/paper_tables.py --results results --out docs/manuscripts/limune-paper/tables
+
 figures:
-	$(PY) scripts/paper_figures.py --results results/paper --ranks results/phase1/ranks71_published \
-		--out docs/manuscripts/limune-paper/figures
+	$(PY) scripts/paper_figures.py all --results results/paper --results-root results \
+		--ranks results/phase1/ranks71_published --out docs/manuscripts/limune-paper/figures
 
 paper:
 	$(MAKE) -C docs/manuscripts paper

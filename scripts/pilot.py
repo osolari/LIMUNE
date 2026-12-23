@@ -28,20 +28,25 @@ RUNS = os.environ.get("BENCH_RUNS") or os.path.join(ROOT, "runs")
 
 ARMS = {
     "default": {},
+    "lam1.5": dict(lam=1.5),
+    "bipartite": dict(pair_graph="bipartite"),
     "lam0": dict(lam=0.0),
-    "lam0.3": dict(lam=0.3),
-    "lam3": dict(lam=3.0),
-    "lognormal": dict(global_model="lognormal"),
+    "lam0.5": dict(lam=0.5),
+    "lam1": dict(lam=1.0),
+    "lam4": dict(lam=4.0),
+    "lam8": dict(lam=8.0),
+    "gauss": dict(global_model="gauss", lam=0.5),
+    "lognormal": dict(global_model="lognormal", lam=1.0),
+    "n4scale": dict(max_scale="n/4", k_dense=32, k_coarse=8),
+    "single30": dict(max_scale=[30]),
     "geodesic": dict(target="geodesic"),
     "diffusion": dict(target="diffusion"),
     "auto": dict(target="auto"),
-    "sqrtscale": dict(max_scale="sqrt"),
-    "single30": dict(max_scale=[30]),
     "sea": dict(affinity="sea"),
-    "ee12": dict(exaggeration=12.0),
+    "ee1": dict(exaggeration=1.0),
     "pcainit": dict(init="pca"),
     "nu0.5": dict(nu=0.5),
-    "lm256": dict(n_landmarks=256),
+    "noprecond": dict(precondition=False),
 }
 
 

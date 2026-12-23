@@ -1,0 +1,33 @@
+\begin{table}[t]
+\centering
+\caption{Leave-one-out ablations across the 71-dataset development suite (top row: default mean; subsequent rows: paired mean difference from default across shared datasets). \MeasuredTag}
+\label{tab:ablations}
+\footnotesize
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\SAIMTableHead{Configuration} & \SAIMTableHead{LCMC} & \SAIMTableHead{10-NN} & \SAIMTableHead{Spear.} & \SAIMTableHead{DEMaP} & \SAIMTableHead{$\RNX$ AUC} \\
+\midrule
+Default ($\lambda=2$, copula, regular pairs, adaptive) & 0.475 & 0.469 & 0.781 & 0.721 & 0.490 \\
+\midrule
+Bipartite landmarks ($V \times \mathcal{L}$, hub degree $N$) & $+0.001$ & $+0.001$ & \textbf{$-0.059$} & \textbf{$-0.034$} & \textbf{$-0.007$} \\
+No global term ($\lambda=0$) & \textbf{$+0.015$} & \textbf{$+0.014$} & \textbf{$-0.272$} & \textbf{$-0.137$} & \textbf{$-0.023$} \\
+Global weight $\lambda=0.5$ & \textbf{$+0.012$} & \textbf{$+0.011$} & \textbf{$-0.095$} & \textbf{$-0.040$} & $-0.003$ \\
+Global weight $\lambda=1$ & \textbf{$+0.007$} & \textbf{$+0.006$} & \textbf{$-0.045$} & \textbf{$-0.017$} & $-0.000$ \\
+Global weight $\lambda=1.5$ & \textbf{$+0.003$} & \textbf{$+0.003$} & \textbf{$-0.018$} & \textbf{$-0.006$} & $+0.000$ \\
+Global weight $\lambda=4$ & \textbf{$-0.012$} & \textbf{$-0.011$} & \textbf{$+0.035$} & \textbf{$+0.009$} & \textbf{$-0.005$} \\
+Global weight $\lambda=8$ & \textbf{$-0.035$} & \textbf{$-0.035$} & \textbf{$+0.061$} & \textbf{$+0.013$} & \textbf{$-0.019$} \\
+Profile Gaussian ($\frac{1}{2}\log(1-r_+^2)$, $\lambda=0.5$) & \textbf{$+0.006$} & \textbf{$+0.007$} & \textbf{$-0.102$} & \textbf{$-0.040$} & \textbf{$-0.005$} \\
+Log-normal distance model ($\lambda=1$) & $-0.004$ & $-0.003$ & \textbf{$-0.115$} & \textbf{$-0.052$} & \textbf{$-0.012$} \\
+Uniform dyadic scales up to $N/4$ & \textbf{$-0.034$} & \textbf{$-0.034$} & \textbf{$+0.010$} & $+0.003$ & $+0.001$ \\
+Single scale (perplexity 30) & $-0.001$ & $+0.001$ & $+0.002$ & \textbf{$+0.003$} & \textbf{$-0.004$} \\
+Graph-geodesic target (always) & $-0.001$ & $-0.001$ & \textbf{$-0.122$} & \textbf{$+0.045$} & \textbf{$-0.018$} \\
+Commute-time diffusion target (always) & $-0.003$ & $-0.001$ & \textbf{$-0.277$} & \textbf{$-0.085$} & \textbf{$-0.045$} \\
+Held-out target selection (auto) & $+0.001$ & $+0.001$ & \textbf{$-0.023$} & $-0.003$ & $-0.003$ \\
+Symmetric entropic affinities (SEA) & \textbf{$-0.018$} & \textbf{$-0.020$} & \textbf{$-0.011$} & \textbf{$-0.011$} & \textbf{$-0.020$} \\
+No early exaggeration ($\rho=1$) & $+0.001$ & $-0.000$ & $-0.001$ & \textbf{$-0.004$} & $-0.002$ \\
+PCA initialisation (vs LMDS) & $+0.000$ & $-0.000$ & $+0.001$ & $+0.001$ & $+0.000$ \\
+Heavier Student-$t$ tail ($\nu=0.5$) & \textbf{$-0.024$} & \textbf{$-0.011$} & \textbf{$+0.009$} & $+0.001$ & \textbf{$-0.016$} \\
+No Jacobi preconditioner & $+0.000$ & $+0.000$ & $+0.000$ & $+0.000$ & $+0.000$ \\
+\bottomrule
+\end{tabular}
+\end{table}

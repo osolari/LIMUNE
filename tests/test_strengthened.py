@@ -24,7 +24,7 @@ def test_sea_converges_across_all_dyadic_scales_on_digits():
     X = InputScaler("euclidean").fit_transform(X_raw[:600], torch.device("cpu"))
     with warnings.catch_warnings():
         warnings.simplefilter("error", RuntimeWarning)
-        msa = multiscale_affinities(X, affinity="sea", seed=0)
+        msa = multiscale_affinities(X, max_scale="n/4", k_dense=32, affinity="sea", seed=0)
     assert set(msa.diagnostics["sea"]) == {2, 4, 8, 16, 32}
     for K, info in msa.diagnostics["sea"].items():
         assert info["row_err"] < 1e-3, f"SEA row error at K={K}: {info['row_err']}"
@@ -200,3 +200,182 @@ def test_validation_and_sklearn_params(blobs):
     m.fit(X * 1e15)  # float64 cosine preprocessing prevents float32 norm overflow
     with pytest.raises(ValueError):
         m.transform(X[:5, :-1])
+
+
+def test_double_blocked_exact_knn_and_ivf_recall():
+    from limune.knn import knn
+
+    rng = np.random.default_rng(17)
+    centers = rng.normal(0.0, 5.0, size=(8, 12))
+    X = np.vstack([c + rng.normal(size=(150, 12)) for c in centers]).astype(np.float32)
+    Xt = torch.tensor(X)
+    d_full, i_full = knn(Xt, 15, exclude_self=True, ref_block=10_000, method="exact")
+    d_blk, i_blk = knn(Xt, 15, exclude_self=True, ref_block=211, block=97, method="exact")
+    assert torch.equal(i_full, i_blk)
+    assert float((d_full - d_blk).abs().max()) < 1e-5
+
+    d_ivf, i_ivf = knn(Xt, 15, exclude_self=True, method="ivf", n_probe=12, seed=0)
+    assert not bool((i_ivf == torch.arange(len(Xt))[:, None]).any())
+    recall = np.mean([len(np.intersect1d(a, b)) / 15.0 for a, b in zip(i_full.numpy(), i_ivf.numpy())])
+    assert recall > 0.96, f"IVF recall too low: {recall}"
+
+
+def test_chunked_distance_likelihood_matches_unchunked(monkeypatch):
+    import limune.globalterm as gt
+
+    rng = np.random.default_rng(23)
+    X = torch.tensor(rng.normal(size=(420, 6)), dtype=torch.float32)
+    Y = torch.tensor(X[:, :2].numpy() + 0.2 * rng.normal(size=(420, 2)), dtype=torch.float32)
+    lm = torch.arange(0, 400, 16)
+    T = torch.cdist(X, X[lm])
+
+    for model_kind in ("gauss", "lognormal"):
+        dl_vec = gt.DistanceLikelihood(T, lm, model=model_kind)
+        v_vec, g_vec, c_vec = dl_vec.loss_grad_curv(Y, need_curvature=True)
+        p_vec = dl_vec.fit_params(Y)
+
+        monkeypatch.setattr(gt, "_CHUNK_THRESHOLD", 95)
+        dl_chk = gt.DistanceLikelihood(T, lm, model=model_kind)
+        assert dl_chk._chunked
+        v_chk, g_chk, c_chk = dl_chk.loss_grad_curv(Y, need_curvature=True)
+        p_chk = dl_chk.fit_params(Y)
+        monkeypatch.setattr(gt, "_CHUNK_THRESHOLD", 250_000)
+
+        assert abs(v_vec - v_chk) < 1e-11
+        assert float((g_vec - g_chk).abs().max()) < 1e-6
+        assert c_vec is not None and c_chk is not None
+        assert float((c_vec - c_chk).abs().max()) < 1e-6
+        assert abs(p_vec["sigma2"] - p_chk["sigma2"]) < 1e-10
+
+
+def test_megascale_undirected_affinities_match_directed():
+    from limune.affinities import _build_megascale_undirected, dyadic_scales
+
+    rng = np.random.default_rng(31)
+    Xt = torch.tensor(rng.normal(size=(300, 8)), dtype=torch.float32)
+    msa_dir = multiscale_affinities(Xt, max_scale="n/4", k_dense=32, k_coarse=8, affinity="ea", seed=0)
+    scales = dyadic_scales(300, "n/4")
+    scale_w = {K: 1.0 / len(scales) for K in scales}
+    fine = [K for K in scales if K <= 32]
+    coarse = [K for K in scales if K > 32]
+    ur, uc, uv, _ = _build_megascale_undirected(
+        Xt, Xt, scales, scale_w, fine, coarse, 32, 8, "exact", seed=0, row_prune_tol=0.0
+    )
+    assert bool((ur < uc).all())
+    assert abs(2.0 * float(uv.double().sum().item()) - 1.0) < 1e-6
+    msa_und = multiscale_affinities(Xt, max_scale="n/4", k_dense=32, k_coarse=8, affinity="ea", seed=0, megascale_threshold=100, knn_method="exact")
+    assert msa_und.undirected
+    assert abs(2.0 * float(msa_und.vals.double().sum().item()) - 1.0) < 1e-6
+
+    # Compare one attraction + KL evaluation between directed and unpruned undirected representation
+    Y = Xt[:, :2].clone()
+    diff_d = Y[msa_dir.rows] - Y[msa_dir.cols]
+    d2_d = (diff_d * diff_d).sum(1)
+    u_d = 1.0 / (1.0 + d2_d)
+    A_d = torch.zeros_like(Y).index_add_(0, msa_dir.rows, (msa_dir.vals * u_d)[:, None] * diff_d)
+
+    ri, cj = ur.long(), uc.long()
+    diff_u = Y[ri] - Y[cj]
+    d2_u = (diff_u * diff_u).sum(1)
+    pu = uv * (1.0 / (1.0 + d2_u))
+    f_e = pu[:, None] * diff_u
+    A_u = torch.zeros_like(Y).index_add_(0, ri, f_e).index_add_(0, cj, -f_e)
+    assert float((A_d - A_u).abs().max()) < 1e-6
+
+
+def test_copula_gradient_and_monotone_invariance():
+    from limune.globalterm import DistanceLikelihood
+
+    rng = np.random.default_rng(7)
+    X = torch.tensor(rng.normal(size=(80, 6)), dtype=torch.float32)
+    lm = torch.arange(0, 80, 8, dtype=torch.long)
+    T = ambient_targets(X, lm)
+    Y = torch.tensor(rng.normal(size=(80, 2)), dtype=torch.float32)
+    # Orient Y so r > 0
+    Y = X[:, :2] + 0.3 * Y
+
+    dl = DistanceLikelihood(T, lm, model="copula")
+    val, grad, curv = dl.loss_grad_curv(Y, need_curvature=True)
+    assert curv is not None and bool((curv >= 0).all())
+
+    # Finite-difference gradient check on a subset of coordinates
+    eps = 1e-4
+    for i in (0, 5, 16, 41):
+        for j in (0, 1):
+            Yp = Y.clone()
+            Yp[i, j] += eps
+            Ym = Y.clone()
+            Ym[i, j] -= eps
+            fd = (float(dl.value(Yp)) - float(dl.value(Ym))) / (2 * eps)
+            assert abs(fd - float(grad[i, j])) < 2e-4
+
+    # Strict monotone invariance on target distances & similarity invariance on Y
+    T_mono = T ** 3 + 2.0 * T + 5.0
+    dl_mono = DistanceLikelihood(T_mono, lm, model="copula")
+    assert abs(float(dl.value(Y)) - float(dl_mono.value(Y))) < 1e-10
+    theta = 0.73
+    R = torch.tensor([[np.cos(theta), -np.sin(theta)], [np.sin(theta), np.cos(theta)]], dtype=torch.float32)
+    Y_sim = 3.7 * (Y @ R) + torch.tensor([11.0, -4.0])
+    assert abs(float(dl.value(Y)) - float(dl.value(Y_sim))) < 1e-6
+
+
+def test_regular_pair_graph_gradient_and_chunking(monkeypatch):
+    import limune.globalterm as gt
+    from limune.targets import pair_targets, regular_pair_graph
+
+    rng = np.random.default_rng(19)
+    X = torch.tensor(rng.normal(size=(160, 6)), dtype=torch.float32)
+    Y = X[:, :2] + 0.25 * torch.tensor(rng.normal(size=(160, 2)), dtype=torch.float32)
+    peers = regular_pair_graph(160, 24, seed=3, device=torch.device("cpu"))
+    assert not bool((peers == torch.arange(160, dtype=torch.int32)[:, None]).any())
+    T = pair_targets(X, peers)
+
+    for model_kind in ("copula", "gauss", "lognormal"):
+        dl_vec = gt.DistanceLikelihood(T, model=model_kind, peers=peers)
+        v_vec, g_vec, c_vec = dl_vec.loss_grad_curv(Y, need_curvature=True)
+        p_vec = dl_vec.fit_params(Y)
+        assert c_vec is not None and bool((c_vec >= 0).all())
+
+        # Finite-difference gradient check
+        eps = 1e-4
+        for i in (0, 17, 73):
+            for j in (0, 1):
+                Yp, Ym = Y.clone(), Y.clone()
+                Yp[i, j] += eps
+                Ym[i, j] -= eps
+                fd = (float(dl_vec.value(Yp)) - float(dl_vec.value(Ym))) / (2 * eps)
+                assert abs(fd - float(g_vec[i, j])) < 2e-4
+
+        # Chunked == unchunked exact equivalence
+        monkeypatch.setattr(gt, "_CHUNK_THRESHOLD", 53)
+        dl_chk = gt.DistanceLikelihood(T, model=model_kind, peers=peers)
+        assert dl_chk._chunked
+        v_chk, g_chk, c_chk = dl_chk.loss_grad_curv(Y, need_curvature=True)
+        p_chk = dl_chk.fit_params(Y)
+        monkeypatch.setattr(gt, "_CHUNK_THRESHOLD", 250_000)
+
+        tol_v = 2e-3 if model_kind == "copula" else 1e-10
+        tol_g = 3e-3 if model_kind == "copula" else 1e-6
+        assert abs(v_vec - v_chk) < tol_v
+        assert float((g_vec - g_chk).abs().max()) < tol_g
+        assert c_chk is not None
+        assert float((c_vec - c_chk).abs().max()) < tol_g
+        assert abs(p_vec["beta"] - p_chk["beta"]) < tol_v
+
+
+def test_heldout_suite_disjoint_from_dev71_and_pilot():
+    import os
+    import sys
+
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    sys.path.insert(0, os.path.join(root, "bench"))
+    import extra_data
+
+    dev71 = set(open(os.path.join(root, "bench", "anchormap", "datasets71.txt")).read().split())
+    heldout = open(os.path.join(root, "bench", "datasets_heldout.txt")).read().split()
+    assert len(heldout) >= 30
+    assert len(heldout) == len(set(heldout)), "duplicate dataset names in datasets_heldout.txt"
+    assert all("_" not in name for name in heldout), "held-out names must not contain underscores"
+    assert dev71.isdisjoint(heldout), f"overlap between dev71 and heldout: {dev71 & set(heldout)}"
+    assert set(extra_data.PILOT).isdisjoint(heldout), f"overlap between PILOT and heldout: {set(extra_data.PILOT) & set(heldout)}"
+

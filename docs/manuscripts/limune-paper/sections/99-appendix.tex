@@ -14,17 +14,19 @@ Adding them gives \cref{eq:klgrad}. In code, $\sum_jq_{ij}u_{ij}(\yv_i-\yv_j)=F_
 the repulsive field.
 
 \paragraph{\Cref{prop:globgrad}.}
-Let $d^c=d-\bar d$, so $\SStot(d)=\norm{d^c}^2$, and let $\tilde\delta$ be the standardised target,
-which is centred and has unit norm and does not depend on $Y$. Then $r=\ip{d^c}{\tilde\delta}/\norm{d^c}$.
-Since $\tilde\delta$ is centred, $\partial\ip{d^c}{\tilde\delta}/\partial d_p=\tilde\delta_p$, and
+Let $d^c=d-\bar d$, so $\SStot(d)=\norm{d^c}^2$, and let $\tilde t$ be the standardised target
+($u(\delta)$ for $\lglob^{\mathrm C}$, $\delta$ for $\lglob^{\mathrm G}$), which is centred, has
+unit norm and does not depend on $Y$. Then $r=\ip{d^c}{\tilde t}/\norm{d^c}$. Since $\tilde t$ is
+centred, $\partial\ip{d^c}{\tilde t}/\partial d_p=\tilde t_p$, and
 $\partial\norm{d^c}/\partial d_p=d^c_p/\norm{d^c}$. Hence
 \[
-  \frac{\partial r}{\partial d_p}=\frac{\tilde\delta_p-r\,d^c_p/\norm{d^c}}{\norm{d^c}}=\frac{e_p}{\SStot(d)^{1/2}},
+  \frac{\partial r}{\partial d_p}=\frac{\tilde t_p-r\,d^c_p/\norm{d^c}}{\norm{d^c}}=\frac{e_p}{\SStot(d)^{1/2}}.
 \]
-and $\partial\tfrac12\log(1-r^2)/\partial r=-r/(1-r^2)$. For $r\le0$ the profiled slope is
-$\hat\beta=0$ and $\lglob^{\mathrm G}=0$ in a neighbourhood, so the gradient vanishes. The chain
-rule through $d_{ka}=\norm{\yv_k-\yv_a}$ gives the second identity. For the log-normal model the
-same steps with $\log d$ in place of $d$ and unit slope give
+Differentiating $\lglob^{\mathrm C}=1-r_+$ gives $-e_p/\SStot(d)^{1/2}$, and differentiating
+$\lglob^{\mathrm G}=\tfrac12\log(1-r_+^2)$ multiplies by $r/(1-r^2)$. For $r\le0$ the constrained
+slope is $\hat\beta=0$ and the gradient vanishes. The chain rule through $d_p=\norm{\yv_i-\yv_j}$
+gives the coordinate gradient. For the log-normal model the same steps with $\log d$ in place of
+$d$ and unit slope give
 $\partial\lglob^{\mathrm{LN}}/\partial d_p=-(\varepsilon_p-\bar\varepsilon)/(M\hat s^2d_p)$ with
 $\varepsilon=\log\delta-\log d$.
 
@@ -67,32 +69,34 @@ $\lambda\hat\beta^2/\hat s^2$ (Gaussian model).
 
 \begin{table}[h]
 \centering
-\caption{Defaults of LIMUNE 0.1. The first three rows are the method's knobs; the rest are
-numerical settings.}
+\caption{Frozen defaults of LIMUNE 0.1 (\texttt{gate3-freeze}). The first three rows are the
+method's knobs; the rest are numerical settings.}
 \label{tab:settings}
 \small
 \begin{tabularx}{\textwidth}{@{}L{4.6cm}L{2.6cm}Y@{}}
 \toprule
 \SAIMTableHead{Setting} & \SAIMTableHead{Default} & \SAIMTableHead{Role} \\
 \midrule
-$\lambda$ & 1 & Weight of the distance likelihood \\
+$\lambda$ & 2 & Weight of the global distance term \\
 $\nu$ & 1 & Degrees of freedom of the map kernel \\
 Target & ambient & Ambient, geodesic, diffusion or held-out selection \\
 \midrule
-Scales & $2,4,\dots,\le N/4$ & Dyadic neighbourhood sizes, equal weights \\
-$k_d$ & 32 & Largest scale on exact neighbourhoods \\
-$k_c$ & 8 & Perplexity of coarse scales on subsamples of size $\lceil Nk_c/K\rceil$ \\
-Affinities & t-SNE symmetrisation & Symmetric entropic affinities optional \\
-$L$ & 64 & Landmarks for the distance likelihood \\
-Measurement model & Gaussian & Log-normal optional \\
+Scales & adaptive 3-scale & $\{15,\mathrm{round}(\sqrt{15K_{\max}}),K_{\max}\}$, $K_{\max}=\min(240,\lfloor\sqrt N\rfloor)$ \\
+$k_d$, $k_c$ & 64, 12 & Exact-neighbourhood cut-off and coarse subsample perplexity \\
+Affinities & t-SNE symmetrisation & Symmetric entropic affinities (SEA) optional \\
+Global pair graph & regular ($K_{\mathrm{glob}}=64$) & Uniform expected degree $128$ (bipartite landmarks optional) \\
+Measurement model & rank-copula & Affine Gaussian and log-normal optional \\
+Landmarks $L$ & 128 & Landmark-MDS initialisation and out-of-sample placement \\
 Graph $k$ & 15 & For geodesic and diffusion targets \\
-Initialisation & landmark MDS, s.d.\ 1 & Of the targets \\
-Learning rate & $\max(N,50)$ & openTSNE's rule without exaggeration \\
+Initialisation & landmark MDS, s.d.\ 1 & Of the landmark targets \\
+Early exaggeration & $\rho=4$, 250 steps & Balanced $\lambda_t=\rho\lambda$ for $t\le250$; exact objective after \\
+Learning rate & $\max(N/\rho,50)$ & openTSNE's rule \\
 Momentum & 0.5, then 0.8 after 250 & openTSNE \\
 Gains & $+0.2$, $\times0.8$, floor 0.01 & openTSNE \\
 Step cap & $0.1\times$RMS radius, $\ge0.1$ & Per point and iteration \\
 Preconditioner & on & \cref{eq:precond} \\
-Stopping & $10^{-4}$ over 50 iterations; 300 to 1{,}500 & Relative change of $\Lobj$ \\
+Stopping & $10^{-4}$ over 50 iterations; 250 to 750 & Relative change of $\Lobj$ \\
+Neighbour search & exact ($N\le250\text{k}$), IVF-Flat above & Pure-PyTorch GPU IVF-Flat ($n_{\mathrm{probe}}=24$) at mega-scale \\
 Exact repulsion up to & $N=1{,}024$ (CPU), $4{,}096$ (GPU) & Particle mesh above ($2{,}048$ in 3-D GPU) \\
 Grid & spacing $0.1\sqrt\nu$, $64\le G\le1{,}024$ & Over $[q_{0.001},q_{0.999}]$ ($0.22\sqrt\nu$, $G\le128$ in 3-D) \\
 Novelty & 10th neighbour; $|C|=5\%$ of $N$ in $[200,5{,}000]$ & Split-conformal (stratified per class if labelled) \\
@@ -100,26 +104,49 @@ New points & $\le200$ damped Newton steps, damping 0.5, tol $10^{-4}$ & \cref{eq
 \bottomrule
 \end{tabularx}
 \end{table}
+\FloatBarrier
+
+\section{MERIDIAN Table~1 protocol on 14 core datasets}
+\label{app:core13}
+
+For direct comparison with \citet{tarashansky2026meridian}, \cref{tab:core13} reports five-seed
+means of exact 15-nearest-neighbour recall ($R_{15}$, searched over all $N$ points in float64 on
+3{,}000 fixed probes) and 50{,}000-pair global Spearman ($\rho_G$) across the 14 datasets of
+MERIDIAN's core protocol.
+
+\input{tables/tab_app_core13.tex}
+\FloatBarrier
 
 \section{Reproducibility}
 \label{app:repro}
 
-The repository is \texttt{github.com/osolari/LIMUNE}. It contains the implementation
-(\texttt{src/limune}), its tests, the vendored AnchorMap benchmark harness (commit
-\texttt{df7e45e}) and MERIDIAN evaluation scripts (commit \texttt{351828a}) with their licences, the
-job lists for the planned benchmark runs, and this manuscript. The results of
-\cref{sec:published,sec:controlled} are produced by
+The repository contains the implementation (\texttt{src/limune}), unit tests (\texttt{tests/}),
+the vendored AnchorMap benchmark harness (commit \texttt{df7e45e}) and MERIDIAN evaluation scripts
+(commit \texttt{351828a}) with their licences, the SHA-256 pre-freeze manifest
+(\texttt{results/phase3\_dev/gate3\_freeze\_manifest.json}), all job lists and archived CSV
+outputs, and this manuscript. Controlled experiments (\cref{sec:controlled}), benchmark fitting,
+scoring, statistical tests, tables and figures are reproduced by
 \begingroup\small
 \begin{verbatim}
 # re-analysis of AnchorMap's published scores
 python bench/stats.py
-# controlled experiments
+# controlled mechanism experiments
 python scripts/paper_experiments.py fft roll digits novelty select \
        --out results/paper
-# figures
-python scripts/paper_figures.py --results results/paper \
-       --ranks results/phase1/ranks71_published \
-       --out docs/manuscripts/limune-paper/figures
+# full development, ablation, held-out and secondary evaluations (GPU)
+python scripts/make_jobs.py
+python scripts/score_suite.py --suite 71 --runs runs --out results/phase3_dev
+python scripts/score_suite.py --suite heldout --runs runs --out results/phase4_heldout
+python bench/stats.py results/phase4_heldout/scores_mean.csv \
+       --datasets bench/datasets_heldout.txt \
+       --dev-ranks results/phase3_dev/mean_ranks.csv \
+       --primary limune meridian07 anchormap --out results/phase4_heldout
+# LaTeX tables and publication figures
+python scripts/paper_tables.py --results results --out docs/manuscripts/limune-paper/tables
+python scripts/paper_figures.py --results-root results \
+       --out docs/manuscripts/limune-paper/figures all
 \end{verbatim}
 \endgroup
-on Python 3.12 with PyTorch on CPU (Apple M4 Pro). Seeds are fixed; timings depend on the machine.
+Benchmark runs were executed on NVIDIA A10G (24\,GB) and L4 (24\,GB) GPUs inside a pinned
+Apptainer container; controlled CPU timings were measured on an Apple M4 Pro. Seeds are fixed
+throughout.

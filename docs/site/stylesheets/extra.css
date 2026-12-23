@@ -1,0 +1,386 @@
+:root,
+[data-md-color-scheme="default"] {
+  --md-primary-fg-color: #214e78;
+  --md-primary-fg-color--light: #2b6cb0;
+  --md-primary-fg-color--dark: #163452;
+  --md-accent-fg-color: #d97706;
+  --limune-blue: #2b6cb0;
+  --limune-amber: #d97706;
+  --limune-crimson: #dc2626;
+  --limune-emerald: #059669;
+  --limune-surface: #f8fafc;
+  --limune-border: rgba(15, 23, 42, 0.10);
+  --limune-card-bg: #ffffff;
+  --limune-muted: #475569;
+}
+
+[data-md-color-scheme="slate"] {
+  --md-primary-fg-color: #1e3a5f;
+  --md-primary-fg-color--light: #3b82f6;
+  --md-primary-fg-color--dark: #0f172a;
+  --md-accent-fg-color: #f59e0b;
+  --limune-blue: #60a5fa;
+  --limune-amber: #fbbf24;
+  --limune-crimson: #f87171;
+  --limune-emerald: #34d399;
+  --limune-surface: #161b26;
+  --limune-border: rgba(255, 255, 255, 0.11);
+  --limune-card-bg: #1c2333;
+  --limune-muted: #94a3b8;
+}
+
+/* Hero Banner */
+.limune-hero {
+  position: relative;
+  border-radius: 18px;
+  padding: 2rem 2rem 1.6rem;
+  margin: 0.4rem 0 2rem;
+  background: radial-gradient(120% 100% at 85% 15%, rgba(43, 108, 176, 0.18), transparent 60%),
+              radial-gradient(100% 90% at 10% 90%, rgba(217, 119, 6, 0.12), transparent 55%),
+              var(--limune-surface);
+  border: 1px solid var(--limune-border);
+  overflow: hidden;
+  box-shadow: 0 12px 36px rgba(15, 23, 42, 0.08);
+}
+
+.limune-hero-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 1.15fr;
+  gap: 1.75rem;
+  align-items: center;
+}
+
+@media (max-width: 960px) {
+  .limune-hero-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.limune-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.28rem 0.72rem;
+  border-radius: 999px;
+  color: var(--limune-blue);
+  background: rgba(43, 108, 176, 0.12);
+  border: 1px solid rgba(43, 108, 176, 0.25);
+  margin-bottom: 0.8rem;
+}
+
+.limune-pill-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--limune-emerald);
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.25);
+  animation: limunePulse 2.2s ease-in-out infinite;
+}
+
+@keyframes limunePulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.3); opacity: 0.65; }
+}
+
+.limune-hero h1 {
+  font-size: 2.15rem;
+  font-weight: 800;
+  line-height: 1.15;
+  margin: 0 0 0.75rem !important;
+  letter-spacing: -0.02em;
+}
+
+.limune-hero p.lead {
+  font-size: 0.96rem;
+  line-height: 1.62;
+  color: var(--limune-muted);
+  margin: 0 0 1.2rem;
+}
+
+.limune-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 0.9rem;
+}
+
+.limune-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.56rem 1.05rem;
+  border-radius: 10px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-decoration: none !important;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+.limune-btn:hover {
+  transform: translateY(-2px);
+}
+
+.limune-btn-primary {
+  background: var(--limune-blue);
+  color: #ffffff !important;
+  box-shadow: 0 6px 18px rgba(43, 108, 176, 0.28);
+}
+
+.limune-btn-secondary {
+  background: var(--limune-card-bg);
+  color: inherit !important;
+  border: 1px solid var(--limune-border);
+}
+
+/* Interactive Simulation Canvas Frame */
+.limune-sim-box {
+  background: var(--limune-card-bg);
+  border: 1px solid var(--limune-border);
+  border-radius: 14px;
+  padding: 0.85rem;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
+}
+
+.limune-sim-canvas {
+  width: 100%;
+  height: 290px;
+  display: block;
+  border-radius: 10px;
+  background: radial-gradient(circle at 50% 50%, rgba(43, 108, 176, 0.05), transparent 72%);
+}
+
+.limune-sim-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.65rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--limune-border);
+  font-size: 0.74rem;
+}
+
+.limune-mode-btns {
+  display: inline-flex;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+}
+
+.limune-mode-btn {
+  border: 1px solid var(--limune-border);
+  background: transparent;
+  color: inherit;
+  border-radius: 7px;
+  padding: 0.25rem 0.58rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.limune-mode-btn.active {
+  background: var(--limune-blue);
+  color: #ffffff;
+  border-color: var(--limune-blue);
+}
+
+.limune-mode-btn[data-mode="bipartite"].active {
+  background: var(--limune-crimson);
+  border-color: var(--limune-crimson);
+}
+
+.limune-sim-caption {
+  color: var(--limune-muted);
+  font-size: 0.72rem;
+  margin-top: 0.4rem;
+  line-height: 1.4;
+}
+
+/* KPI Cards */
+.limune-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.9rem;
+  margin: 1.4rem 0 2rem;
+}
+
+@media (max-width: 960px) {
+  .limune-kpi-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .limune-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.limune-kpi {
+  background: var(--limune-card-bg);
+  border: 1px solid var(--limune-border);
+  border-radius: 14px;
+  padding: 1.05rem 1.1rem;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.limune-kpi:hover {
+  transform: translateY(-3px);
+  border-color: rgba(43, 108, 176, 0.45);
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.08);
+}
+
+.limune-kpi-val {
+  font-size: 1.55rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--limune-blue);
+  line-height: 1.15;
+}
+
+.limune-kpi-val.amber { color: var(--limune-amber); }
+.limune-kpi-val.emerald { color: var(--limune-emerald); }
+
+.limune-kpi-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  margin-top: 0.35rem;
+}
+
+.limune-kpi-sub {
+  font-size: 0.72rem;
+  color: var(--limune-muted);
+  margin-top: 0.2rem;
+  line-height: 1.38;
+}
+
+/* Interactive Chart Containers */
+.limune-chart-card {
+  background: var(--limune-card-bg);
+  border: 1px solid var(--limune-border);
+  border-radius: 14px;
+  padding: 1.1rem 1.2rem;
+  margin: 1.25rem 0 1.8rem;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+}
+
+.limune-chart-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
+}
+
+.limune-chart-title {
+  font-weight: 700;
+  font-size: 0.96rem;
+}
+
+.limune-chart-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.limune-tooltip {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+  background: rgba(15, 23, 42, 0.94);
+  color: #f8fafc;
+  padding: 0.45rem 0.68rem;
+  border-radius: 8px;
+  font-size: 0.72rem;
+  line-height: 1.42;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  z-index: 20;
+  white-space: nowrap;
+}
+
+/* Publication Figures */
+.limune-fig-frame {
+  background: #ffffff;
+  border: 1px solid var(--limune-border);
+  border-radius: 12px;
+  padding: 0.75rem;
+  margin: 1rem 0 1.6rem;
+  text-align: center;
+}
+
+.limune-fig-frame img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+
+.limune-fig-cap {
+  font-size: 0.78rem;
+  color: #475569;
+  text-align: left;
+  margin-top: 0.55rem;
+  line-height: 1.48;
+}
+
+/* Feature Grid */
+.limune-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin: 1.2rem 0 2rem;
+}
+
+@media (max-width: 860px) {
+  .limune-feature-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.limune-feature {
+  background: var(--limune-card-bg);
+  border: 1px solid var(--limune-border);
+  border-radius: 14px;
+  padding: 1.1rem 1.15rem;
+}
+
+.limune-feature h3 {
+  margin-top: 0 !important;
+  font-size: 0.96rem !important;
+}
+
+.limune-feature p {
+  font-size: 0.82rem;
+  color: var(--limune-muted);
+  margin-bottom: 0;
+  line-height: 1.5;
+}
+
+/* Ablation Table Styling */
+.limune-abl-grid {
+  overflow-x: auto;
+}
+
+.limune-abl-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.76rem;
+}
+
+.limune-abl-table th,
+.limune-abl-table td {
+  padding: 0.42rem 0.55rem;
+  border: 1px solid var(--limune-border);
+  text-align: center;
+}
+
+.limune-abl-table th:first-child,
+.limune-abl-table td:first-child {
+  text-align: left;
+  font-weight: 600;
+}

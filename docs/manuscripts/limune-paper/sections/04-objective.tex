@@ -29,8 +29,8 @@ alternating Schur-complement temperature steps with signless-Laplacian Newton-PC
 coarse-to-fine homotopy continuation across dyadic scales.
 
 \paragraph{Coarse scales by subsampling.}
-For $K>k_d$ ($k_d=32$), exact neighbourhoods of size $K$ cost $O(NK)$ memory. We draw once, with a
-fixed seed, a uniform subsample $S_K$ of size $n_K=\lceil N k_c/K\rceil$ ($k_c=8$). Point $i$'s
+For $K>k_d$ ($k_d=64$), exact neighbourhoods of size $K$ cost $O(NK)$ memory. We draw once, with a
+fixed seed, a uniform subsample $S_K$ of size $n_K=\lceil N k_c/K\rceil$ ($k_c=12$). Point $i$'s
 affinities at scale $K$ are \cref{eq:entropic} computed at perplexity $k_c$ over its $3k_c$ nearest
 members of $S_K\setminus\{i\}$. In a uniform subsample with rate $k_c/K$, the $k_c$-th nearest
 member of $S_K$ has rank about $K$ among all points, so these affinities spread mass over a
@@ -39,22 +39,27 @@ SNE fast \citep{debodt2022fast}. Fixing $S_K$ makes $P$, and hence the objective
 given the seed.
 
 \paragraph{The mixture.}
-With dyadic sizes $K_h=2^h$, $h=1,\dots,H$, $H=\lfloor\log_2(N/4)\rfloor$, we set
+With a set of neighbourhood sizes $\{K_h\}_{h=1}^H$ and normalised weights $w_h>0$, $\sum_{h=1}^H w_h=1$, we set
 \begin{equation}
-  P=\frac1H\sum_{h=1}^H\Ph{h},\qquad \Ph{h}=P^{(K_h)}.
+  P=\sum_{h=1}^H w_h\,\Ph{h},\qquad \Ph{h}=P^{(K_h)}.
   \label{eq:mixture}
 \end{equation}
-Equal weight per octave is what the log-uniform density $\pi(K)\propto 1/K$ gives to the intervals
-$[2^h,2^{h+1})$. This is Jeffreys' prior for a scale parameter \citep{jeffreys1946invariant}: it
-is invariant to rescaling $K$, so it favours no neighbourhood size over another.
-\citet{lee2015multiscale} average over dyadic perplexities in the same way. Our point is what the
-weights mean for the objective.
+Two scale schedules are supported. The uniform dyadic schedule sets $K_h=2^h$ up to $N/4$ with equal
+weight $w_h=1/H$ per octave, corresponding to the log-uniform (Jeffreys) prior $\pi(K)\propto 1/K$
+\citep{jeffreys1946invariant,lee2015multiscale}. Because the global distance likelihood below
+already governs macro-scale layout, placing equal mass on all octaves up to $N/4$ dilutes fine
+local attraction on large datasets; our default adaptive schedule therefore concentrates $P$ on the
+fine-to-mesoscale band up to $K_{\max}=\min(240,\lfloor\sqrt{N}\rfloor)$, using a three-scale
+geometric mixture $\{15,\mathrm{round}(\sqrt{15 K_{\max}}),K_{\max}\}$ with weights
+$(0.60,0.25,0.15)$ when $K_{\max}>80$, $\{15,K_{\max}\}$ with weights $(0.70,0.30)$ when
+$25<K_{\max}\le80$, and $\{15\}$ when $N<676$. Both schedules are compared directly in the
+development-suite ablations (\cref{sec:benchmarks}).
 
 \begin{proposition}[Mixing distributions averages losses]
 \label[proposition]{prop:mixture}
-For any $Q$,
+For any $Q$ and any normalised scale weights $\{w_h\}$,
 \begin{equation*}
-  \KL(P\Vert Q)=\frac1H\sum_{h=1}^H\Bigl[-\sum_{i\neq j}p^{(h)}_{ij}\log q_{ij}\Bigr]-\mathrm{H}(P),
+  \KL(P\Vert Q)=\sum_{h=1}^H w_h\Bigl[-\sum_{i\neq j}p^{(h)}_{ij}\log q_{ij}\Bigr]-\mathrm{H}(P),
 \end{equation*}
 where $\mathrm{H}(P)$ does not depend on $Q$. Minimising $\KL(P\Vert Q)$ over the map is therefore
 minimising the prior expected cross-entropy over neighbourhood sizes.
@@ -63,8 +68,8 @@ minimising the prior expected cross-entropy over neighbourhood sizes.
 $\KL(P\Vert Q)=-\sum p_{ij}\log q_{ij}-\mathrm{H}(P)$, and the first sum is linear in $P$.
 \end{proof}
 
-A single map $Q$ thus has to explain neighbours at every octave from $2$ to $N/4$ at once; no
-octave can be won by sacrificing another without paying for it in the average. Following
+A single map $Q$ thus has to explain neighbours across the fine-to-mesoscale hierarchy at once; no
+scale can be won by sacrificing another without paying for it in the weighted average. Following
 \citet{vanassel2022probabilistic}, the cross-entropy $-\sum p_{ij}\log q_{ij}$ is the expected
 negative log-likelihood of a neighbour pair drawn from $P$ under the map's pair model $\Qnu$, so
 $\KL(P\Vert\Qnu)$ is a negative log-likelihood per pair up to a constant. Its gradient is the
@@ -76,51 +81,74 @@ familiar one (\cref{app:proofs}):
 \end{equation}
 For $\nu=1$ this is t-SNE's $4\sum_j(p_{ij}-q_{ij})(1+d_{ij}^2)^{-1}(\yv_i-\yv_j)$.
 
-\subsection{Distance likelihood}
+\subsection{Distance likelihood on a regular pair graph}
 \label{sec:distance}
 
-The neighbour likelihood says nothing about how far apart two distant groups should be: all pairs
-beyond the largest neighbourhood carry almost no mass in $P$. The second term supplies that
-information as a measurement model for the targets $\delta_{ia}$, $(i,a)\in\Pair$.
+The neighbour likelihood says nothing about how far apart distant groups should be: all pairs
+beyond the mesoscale horizon carry almost no mass in $P$. The second term supplies that
+information through a measurement model over a fixed set $\Pair$ of $M$ global pairs $(i,j)$ with
+target distances $\delta_{ij}$ and map distances $d_{ij}(Y)$.
 
-\begin{definition}[Two measurement models]
+\paragraph{Regular pair sampling versus bipartite landmarks.}
+A natural first choice is the bipartite landmark star $\Pair_{\mathrm{bip}}=V\times\Land$ pairing
+every point with $L$ fixed landmarks. In \cref{sec:properties} we show that $\Pair_{\mathrm{bip}}$
+creates an $N/L$ vertex-degree asymmetry ($n_a\approx N$ on landmarks versus $n_i=L$ on
+non-landmarks) that suppresses local KL attraction on landmarks and allows them to detach from
+their clusters to inflate landmark correlation without aligning all-pairs distances. By default,
+LIMUNE therefore evaluates the global term on a deterministic \emph{regular random pair graph}
+$\Pair_{\mathrm{reg}}$: each point $i\in\{1,\dots,N\}$ is paired with $K_{\mathrm{glob}}=64$
+uniformly sampled peers $j\neq i$, symmetrised so every vertex has uniform expected pair degree
+$2K_{\mathrm{glob}}=128$ and total cost $O(N K_{\mathrm{glob}})$. Landmarks ($L=128$) are retained
+only for classical-scaling initialisation and out-of-sample placement.
+
+\begin{definition}[Three measurement models]
 \label[definition]{def:models}
+Let $u(\delta_{ij})\in[0,1]$ denote the empirical cumulative distribution rank of $\delta_{ij}$
+across $\Pair$.
 \begin{enumerate}[label=(\roman*)]
-  \item \emph{Affine Gaussian.} $\delta_{ia}=\alpha+\beta\,d_{ia}(Y)+\varepsilon_{ia}$, with
-        $\varepsilon_{ia}$ independent $\mathcal N(0,s^2)$, $\alpha\in\R$, $\beta\ge0$, $s>0$.
+  \item \emph{Rank-copula (default).} $u(\delta_{ij})=\alpha+\beta\,d_{ij}(Y)+\varepsilon_{ij}$,
+        with $\alpha\in\R$, $\beta\ge0$, scored by the bounded linear-correlation loss
+        $\lglob^{\mathrm C}(Y)=1-r_+(d(Y),u(\delta))$.
+  \item \emph{Affine Gaussian.} $\delta_{ij}=\alpha+\beta\,d_{ij}(Y)+\varepsilon_{ij}$, with
+        $\varepsilon_{ij}$ independent $\mathcal N(0,s^2)$, $\alpha\in\R$, $\beta\ge0$, $s>0$.
   \item \emph{Log-normal} \citep{ramsay1977maximum}.
-        $\log\delta_{ia}=\alpha+\log d_{ia}(Y)+\varepsilon_{ia}$, with $\varepsilon_{ia}$ independent
+        $\log\delta_{ij}=\alpha+\log d_{ij}(Y)+\varepsilon_{ij}$, with $\varepsilon_{ij}$ independent
         $\mathcal N(0,s^2)$.
 \end{enumerate}
 \end{definition}
 
-The target is the response and the map distance the predictor, the same direction as in the
-neighbour term, where the data generate the observations and the map is the latent variable. The
-nuisance parameters are profiled out.
+In all three models the data distance (or its copula rank) is the response and the map distance is
+the predictor, the same direction as in the neighbour term, where the data generate the
+observations and the map is the latent variable. The nuisance parameters are profiled out.
 
-\begin{proposition}[Profile likelihoods]
+\begin{proposition}[Profile and copula distance losses]
 \label[proposition]{prop:profile}
-Let $r=r(d(Y),\delta)$ over $\Pair$ and $r_+=\max(r,0)$. Up to additive constants that do not depend
-on $Y$, the profile negative log-likelihoods per pair are
+Let $r=r(d(Y),\delta)$ and $r_u=r(d(Y),u(\delta))$ over $\Pair$, with $r_+=\max(r,0)$ and
+$r_{u,+}=\max(r_u,0)$. Up to additive constants that do not depend on $Y$,
 \begin{equation}
-  \lglob^{\mathrm{G}}(Y)=\tfrac12\log\paren{1-r_+^2},\qquad
+  \lglob^{\mathrm C}(Y)=1-r_{u,+},\qquad
+  \lglob^{\mathrm G}(Y)=\tfrac12\log\paren{1-r_+^2},\qquad
   \lglob^{\mathrm{LN}}(Y)=\tfrac12\log\Var_{\Pair}\paren{\log\delta-\log d(Y)}.
   \label{eq:profile}
 \end{equation}
 \end{proposition}
 \begin{proof}
-For fixed $(\alpha,\beta)$ the maximising variance is $s^2=\SSres/M$, which leaves
-$\tfrac M2\log\SSres+\text{const}$. In model (i), least squares of $\delta$ on $d$ with $\beta\ge0$
-gives $\SSres=\SStot(\delta)\,(1-r_+^2)$, and $\SStot(\delta)$ does not depend on $Y$. In model
-(ii), the slope is fixed at one, so $\SSres$ is $M$ times the variance of the residual
-$\log\delta-\log d$. Dividing by $M$ gives \cref{eq:profile}.
+For fixed $(\alpha,\beta)$ in models (ii) and (iii), the maximising variance is $s^2=\SSres/M$,
+leaving $\tfrac M2\log\SSres+\text{const}$. In model (ii), least squares of $\delta$ on $d$ with
+$\beta\ge0$ gives $\SSres=\SStot(\delta)\,(1-r_+^2)$, and $\SStot(\delta)$ does not depend on $Y$.
+In model (iii), the slope is fixed at one, so $\SSres$ is $M$ times the variance of the residual
+$\log\delta-\log d$. In model (i), replacing the unbounded Gaussian profile $\tfrac12\log(1-r_u^2)$
+with the first-order bounded score $1-r_{u,+}$ removes the $(1-r^2)^{-1}$ gradient divergence near
+isometry while preserving the same stationary-point ordering and exact monotone invariance in
+$\delta$.
 \end{proof}
 
-MERIDIAN rewards the correlation between data and map distances to landmarks, and AnchorMap a
-correlation with the ranks of the data distances. The Gaussian profile is a monotone transform of
-MERIDIAN's statistic. What the likelihood adds is a scale
-for its weight: $\tfrac12\log(1-r^2)$ grows without bound as $r\to1$, and is a negative
-log-likelihood per pair, as the KL term is per neighbour pair.
+MERIDIAN rewards Pearson correlation between data and map distances to landmarks, and AnchorMap
+rewards correlation with the ranks of data distances. The Gaussian profile is a monotone transform
+of MERIDIAN's statistic, while the rank-copula loss $\lglob^{\mathrm C}$ is invariant both to
+strictly increasing transformations of $\delta$ (robustness to high-dimensional distance
+concentration and outlier skew) and to similarities of $Y$, with a uniformly bounded gradient
+factor on near-isometric datasets where $\tfrac12\log(1-r^2)$ diverges.
 
 \paragraph{Why the data are the response.}
 The direction of the regression is not a matter of taste. Regressing map distances on targets
@@ -129,17 +157,19 @@ instead does not identify the scale of the map.
 \begin{proposition}[Scale identification]
 \label[proposition]{prop:direction}
 \begin{enumerate}[label=(\roman*)]
-  \item $\lglob^{\mathrm G}$ and $\lglob^{\mathrm{LN}}$ are invariant to translations, rotations and
-        reflections of $Y$ and to $Y\mapsto cY$, $c>0$.
-  \item In the reverse model $d_{ia}=a+b\,\delta_{ia}+\varepsilon_{ia}$, the profile negative
+  \item $\lglob^{\mathrm C}$, $\lglob^{\mathrm G}$ and $\lglob^{\mathrm{LN}}$ are invariant to
+        translations, rotations and reflections of $Y$ and to $Y\mapsto cY$, $c>0$. Moreover,
+        $\lglob^{\mathrm C}$ is invariant to any strictly increasing transformation of $\delta$.
+  \item In the reverse model $d_{ij}=a+b\,\delta_{ij}+\varepsilon_{ij}$, the profile negative
         log-likelihood per pair is $\tfrac12\log(1-r^2)+\tfrac12\log\SStot(d(Y))+\text{const}$, and
         $\KL(P\Vert\Qnu(cY))+\lambda\,\ell^{\mathrm{rev}}(cY)\to-\infty$ as $c\to0$ for any $\lambda>0$
         and any $Y$ with $\SStot(d(Y))>0$.
 \end{enumerate}
 \end{proposition}
 \begin{proof}
-(i) Pairwise distances are invariant to isometries, and $d(cY)=c\,d(Y)$ leaves $r$ unchanged and
-shifts $\log d$ by the constant $\log c$, which leaves its variance unchanged.
+(i) Pairwise distances are invariant to isometries, and $d(cY)=c\,d(Y)$ leaves $r$ and $r_u$
+unchanged and shifts $\log d$ by the constant $\log c$, which leaves its variance unchanged.
+Strictly increasing transformations of $\delta$ leave the empirical ranks $u(\delta)$ identical.
 (ii) Least squares of $d$ on $\delta$ gives $\SSres=\SStot(d)(1-r^2)$, and the first claim follows
 as in \cref{prop:profile}. Under $Y\mapsto cY$, $r$ is unchanged and $\SStot(d)$ becomes
 $c^2\SStot(d)$, so the term decreases as $\log c\to-\infty$. The KL term stays bounded: as
@@ -147,17 +177,18 @@ $c\to0$ every $w_{ij}\to1$, $\Qnu$ tends to the uniform distribution on pairs, a
 $\KL(P\Vert\Qnu(cY))\to\KL(P\Vert\mathrm{Unif})<\infty$.
 \end{proof}
 
-With the targets as the response, the distance likelihood has no opinion about the scale of the map
+With the targets as the response, the distance term has no opinion about the scale of the map
 and leaves it to the KL term, whose kernel has a fixed width. In the reverse direction, the global
 term would collapse the map to a point.
 
 \paragraph{The joint objective and its single weight.}
-In \cref{eq:objective} both terms are negative log-likelihoods per observation, one per pair drawn
-from $P$, one per landmark pair. The weight $\lambda$ says how many neighbour pairs one landmark pair
-is worth. It plays the role of the learning rate in a generalised-Bayes update, which tempers a loss
-whose model is known to be wrong \citep{bissiri2016general}, as both of ours are. We use
-$\lambda=1$ by default and report the trade-off it controls in \cref{sec:controlled}. There are no
-other weights, schedules or annealed terms in the objective.
+In \cref{eq:objective} both terms are per-pair losses, one per neighbour pair drawn from $P$ and
+one per global pair in $\Pair$. The single weight $\lambda$ plays the role of the learning rate in
+a generalised-Bayes update, which tempers a misspecified loss \citep{bissiri2016general}. We use
+$\lambda=2$ with the rank-copula model on $\Pair_{\mathrm{reg}}$ by default and report the full
+$\lambda\in[0,8]$ Pareto trajectory across all 71 development datasets in \cref{sec:benchmarks}.
+There is no post-hoc chart-polishing stage or annealed schedule altering the final objective: after
+early exaggeration ends, the optimiser minimises \cref{eq:objective} directly.
 
 \subsection{Target distances and the geometry of coarse scales}
 \label{sec:targets}

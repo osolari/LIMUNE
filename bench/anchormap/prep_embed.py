@@ -22,8 +22,8 @@ os.environ.setdefault('HF_HOME', '/work/.hf_cache')
 import numpy as np
 import torch
 
-ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data')
-DEV = 'cuda'
+ROOT = os.environ.get('LIMUNE_DATA') or os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'data')  # LIMUNE: repo-level data/
+DEV = 'cuda' if torch.cuda.is_available() else 'cpu'  # LIMUNE: CPU fallback
 
 
 def save(name, X, y):

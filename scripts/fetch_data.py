@@ -27,13 +27,15 @@ import extra_data  # noqa: E402
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("names", nargs="*")
-    ap.add_argument("--set", choices=["71", "pilot", "all"], default=None)
+    ap.add_argument("--set", choices=["71", "pilot", "heldout", "all"], default=None)
     a = ap.parse_args()
     names = list(a.names)
     if a.set in ("71", "all"):
         names += open(os.path.join(ROOT, "bench", "anchormap", "datasets71.txt")).read().split()
     if a.set in ("pilot", "all"):
         names += extra_data.PILOT
+    if a.set in ("heldout", "all"):
+        names += open(os.path.join(ROOT, "bench", "datasets_heldout.txt")).read().split()
     ok, missing = [], []
     for name in dict.fromkeys(names):
         t = time.time()

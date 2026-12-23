@@ -61,6 +61,20 @@ def exact_fields(
     ``self_index[q]`` (optional) is the reference index of query q itself, excluded from its sums.
     """
     n_ref = Yref.shape[0]
+    ref_chunk = 262_144
+    if n_ref > ref_chunk:
+        z_tot = torch.zeros(Yq.shape[0], dtype=torch.float64, device=Yq.device)
+        F_tot = torch.zeros_like(Yq)
+        for r0 in range(0, n_ref, ref_chunk):
+            rb = Yref[r0:r0 + ref_chunk]
+            si = None
+            if self_index is not None:
+                loc = self_index - r0
+                si = torch.where((loc >= 0) & (loc < rb.shape[0]), loc, torch.full_like(loc, -1))
+            zb, Fb = exact_fields(Yq, rb, nu, self_index=si, block=block)
+            z_tot += zb
+            F_tot += Fb
+        return z_tot, F_tot
     if block is None:
         block = max(1, min(4096, int(2e7 // max(n_ref, 1))))
     z = torch.empty(Yq.shape[0], dtype=torch.float64, device=Yq.device)
@@ -73,10 +87,13 @@ def exact_fields(
         w = kernel_w(d2, nu)
         g = kernel_g(d2, nu)
         if self_index is not None:
-            r = torch.arange(q.shape[0], device=q.device)
             idx_self = self_index[s:s + block]
-            w[r, idx_self] = 0.0
-            g[r, idx_self] = 0.0
+            valid = idx_self >= 0
+            if bool(valid.any()):
+                r = torch.nonzero(valid).squeeze(1)
+                c_idx = idx_self[valid]
+                w[r, c_idx] = 0.0
+                g[r, c_idx] = 0.0
         z[s:s + block] = w.sum(1, dtype=torch.float64)
         F[s:s + block] = q * g.sum(1, keepdim=True) - g @ Yref
     return z, F
@@ -117,7 +134,9 @@ def make_grid(
 
     n = Y.shape[0]
     if n >= 1000:
-        qs = torch.tensor([q, 1.0 - q], device=Y.device, dtype=Y.dtype)
+        # Above 250k points, cap each tail at ~125 extreme outliers so exact outlier handling stays O(1)
+        q_eff = min(q, 250.0 / n) if n > 250_000 else q
+        qs = torch.tensor([q_eff, 1.0 - q_eff], device=Y.device, dtype=Y.dtype)
         if n > 200_000:
             step = max(1, n // 200_000)
             Ysub = Y[::step][:200_000]
@@ -230,11 +249,18 @@ class GridField:
 
     def __init__(self, Ysrc: torch.Tensor, grid: Grid, nu: float, need_potential: bool = True):
         self.grid, self.nu = grid, nu
+        self._Ysrc = Ysrc
         G, dim = grid.G, grid.dim
-        idx, W = _cic(Ysrc, grid)
-        self._src_idx, self._src_W = idx, W
         rho = torch.zeros(G ** dim, device=Ysrc.device, dtype=Ysrc.dtype)
-        rho.index_add_(0, idx.reshape(-1), W.reshape(-1))
+        if Ysrc.shape[0] <= 1_000_000:
+            idx, W = _cic(Ysrc, grid)
+            self._src_idx, self._src_W = idx, W
+            rho.index_add_(0, idx.reshape(-1), W.reshape(-1))
+        else:
+            self._src_idx, self._src_W = None, None
+            for s in range(0, Ysrc.shape[0], 1_000_000):
+                idx_b, W_b = _cic(Ysrc[s:s + 1_000_000], grid)
+                rho.index_add_(0, idx_b.reshape(-1), W_b.reshape(-1))
         pad_shape = (2 * G,) * dim
         pad = torch.zeros(pad_shape, device=Ysrc.device, dtype=Ysrc.dtype)
         slices = tuple(slice(0, G) for _ in range(dim))
@@ -255,9 +281,19 @@ class GridField:
 
     def source_force_and_z(self) -> tuple[torch.Tensor, torch.Tensor]:
         """Fast path for fit(): uses cached source CIC weights and Parseval Z without irfftn(phi_w)."""
-        idx, W = self._src_idx, self._src_W
-        F = torch.stack([(phi[idx] * W).sum(1) for phi in self.phi_f], dim=1)
-        self_z = _corner_self(W, self.grid, self.nu).sum(dtype=torch.float64)
+        if self._src_idx is not None and self._src_W is not None:
+            idx, W = self._src_idx, self._src_W
+            F = torch.stack([(phi[idx] * W).sum(1) for phi in self.phi_f], dim=1)
+            self_z = _corner_self(W, self.grid, self.nu).sum(dtype=torch.float64)
+            return self.z_total_raw - self_z, F
+        Ysrc = self._Ysrc
+        F = torch.empty_like(Ysrc)
+        self_z = torch.zeros((), dtype=torch.float64, device=Ysrc.device)
+        for s in range(0, Ysrc.shape[0], 1_000_000):
+            e = min(Ysrc.shape[0], s + 1_000_000)
+            idx_b, W_b = _cic(Ysrc[s:e], self.grid)
+            F[s:e] = torch.stack([(phi[idx_b] * W_b).sum(1) for phi in self.phi_f], dim=1)
+            self_z = self_z + _corner_self(W_b, self.grid, self.nu).sum(dtype=torch.float64)
         return self.z_total_raw - self_z, F
 
     def at(self, Yt: torch.Tensor):

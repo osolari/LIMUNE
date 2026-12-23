@@ -44,11 +44,23 @@ def run_method(name, X, opts, seed):
         Y = np.load(os.path.join(RUNS, f"{opts.get('_data')}_{name[4:]}.npy"))
         assert len(Y) == len(X), 'precomputed embedding size mismatch'
         return Y
-    if name == 'umap':
+    if name in ('umap', 'umap0'):
+        import inspect
+        import sklearn.utils.validation as _skval
         import umap
-        return umap.UMAP(n_neighbors=15, min_dist=0.1, random_state=None, n_jobs=int(os.environ.get('OMP_NUM_THREADS', 8))).fit_transform(X)
-    if name == 'umap0':  # UMAP with the heavier tail and more negatives (its strongest local settings)
-        import umap
+        import umap.umap_ as _umap_mod
+        # LIMUNE: sklearn >= 1.8 renamed check_array(force_all_finite=...) -> ensure_all_finite
+        if 'force_all_finite' not in inspect.signature(_skval.check_array).parameters and not getattr(_skval.check_array, '_limune_patched', False):
+            _orig_ca = _skval.check_array
+            def _patched_ca(*args, **kwargs):
+                if 'force_all_finite' in kwargs:
+                    kwargs.setdefault('ensure_all_finite', kwargs.pop('force_all_finite'))
+                return _orig_ca(*args, **kwargs)
+            _patched_ca._limune_patched = True
+            _skval.check_array = _patched_ca
+            _umap_mod.check_array = _patched_ca
+        if name == 'umap':
+            return umap.UMAP(n_neighbors=15, min_dist=0.1, random_state=None, n_jobs=int(os.environ.get('OMP_NUM_THREADS', 8))).fit_transform(X)
         return umap.UMAP(n_neighbors=15, min_dist=0.0, negative_sample_rate=10, n_jobs=int(os.environ.get('OMP_NUM_THREADS', 8))).fit_transform(X)
     threads = int(os.environ.get('OMP_NUM_THREADS', 8))
     if name == 'ncvisplus':   # NCVis+ (github.com/SeanPedersen/ncvis-plus @ e2d6af1), its defaults (RINND kNN)
@@ -71,8 +83,18 @@ def run_method(name, X, opts, seed):
         import trimap
         return trimap.TRIMAP().fit_transform(X)
     if name in ('tsne', 'dreams'):
+        import inspect
+        import openTSNE.tsne as _otsne
         from openTSNE import TSNE
         from sklearn.decomposition import PCA
+        # LIMUNE: berenslab/DREAMS@tp passes X in optim_params though gradient_descent.__call__ omits it
+        if 'X' not in inspect.signature(_otsne.gradient_descent.__call__).parameters and not getattr(_otsne.gradient_descent.__call__, '_limune_patched', False):
+            _orig_gd_call = _otsne.gradient_descent.__call__
+            def _patched_gd_call(self, *args, **kwargs):
+                kwargs.pop('X', None)
+                return _orig_gd_call(self, *args, **kwargs)
+            _patched_gd_call._limune_patched = True
+            _otsne.gradient_descent.__call__ = _patched_gd_call
         Xp = PCA(50, random_state=seed).fit_transform(X) if X.shape[1] > 50 else X
         pca2 = Xp[:, :2] if X.shape[1] > 50 else PCA(2, random_state=seed).fit_transform(Xp)
         ref = pca2 / pca2[:, 0].std()

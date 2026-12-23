@@ -1,0 +1,69 @@
+# Quickstart & Python API
+
+## Installation
+
+```bash
+git clone https://github.com/osolari/LIMUNE.git
+cd LIMUNE
+pip install -e ".[dev]"
+pytest -q
+```
+
+LIMUNE runs on both CPU and CUDA GPUs (`device="auto"` automatically selects CUDA when available).
+
+## Basic Embedding
+
+```python
+from limune import LIMUNE
+
+# Frozen v1.0 default: lam=2.0, global_model="copula", pair_graph="regular", max_scale="adaptive"
+model = LIMUNE(lam=2.0, seed=0)
+Y = model.fit_transform(X)          # (N, 2) float32 array
+```
+
+### Tuning the Single Trade-Off Knob \(\lambda\)
+
+- `lam=0.0`: pure multi-scale neighbour embedding (highest local LCMC@10: 0.490 across 71 sets).
+- `lam=2.0` *(default)*: maximises all-scale \(R_{NX}\) AUC (#1 of 16 methods on dev and held-out).
+- `lam=4.0` to `8.0`: emphasises global geometry (distance Spearman 0.816 to 0.842).
+
+## Intrinsic Manifold Targets
+
+```python
+# Graph-geodesic target (unrolls developable sheets, e.g. Swiss roll, holed sheets)
+Y_geo = LIMUNE(lam=2.0, target="geodesic", seed=0).fit_transform(X_sheet)
+
+# Automatic held-out target selection (zero false unrolling across 24/24 controls)
+Y_auto = LIMUNE(lam=2.0, target="auto", seed=0).fit_transform(X)
+```
+
+## Out-of-Sample Placement & Conformal Novelty Testing
+
+```python
+from limune import LIMUNE, benjamini_hochberg, benjamini_yekutieli
+
+# Fit reference atlas (pass labels `y_ref` to enable class-stratified Mondrian calibration)
+model = LIMUNE(lam=2.0, seed=0).fit(X_ref, y=y_ref)
+
+# Place unseen query points without moving the reference map
+Y_query = model.transform(X_query)
+
+# Pooled split-conformal p-values (Benjamini-Hochberg guarantees finite-sample FDR <= q)
+p_pooled = model.novelty_pvalues(X_query, mode="pooled")
+is_novel = benjamini_hochberg(p_pooled, q=0.10)
+
+# Class-conditional Mondrian p-values (Benjamini-Yekutieli under per-class dependence)
+p_mond = model.novelty_pvalues(X_query, mode="mondrian")
+is_novel_mond = benjamini_yekutieli(p_mond, q=0.10)
+```
+
+## Single-Cell `AnnData` Integration
+
+```python
+import scanpy as sc
+from limune.anndata import run_limune
+
+adata = sc.read_h5ad("atlas.h5ad")
+run_limune(adata, use_rep="X_pca", key_added="X_limune", lam=2.0)
+sc.pl.embedding(adata, basis="limune", color="cell_type")
+```

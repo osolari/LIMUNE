@@ -7,7 +7,7 @@ LIMUNE (Likelihood-Integrated MUlti-scale Neighbour Embedding): a dimensionality
 ## Focus
 
 Code (`src/limune/`, `tests/`, `bench/`, `scripts/`) and, from Phase 5, the manuscript (`docs/manuscripts/`).
-Plans live in `docs/dev/` (`PLANS_00.md` design and Gate 0; `PLANS_01.md` Phases 1 and 2; `PLANS_02.md` mathematical, numerical, and engineering strengthening). Do not create review files.
+Plans live in `docs/dev/` (`PLANS_00.md` design and Gate 0; `PLANS_01.md` Phases 1 and 2; `PLANS_02.md` mathematical, numerical, and engineering strengthening; `PLANS_03.md` complete experimental execution and plotting plan). Do not create review files.
 
 ## Rules
 

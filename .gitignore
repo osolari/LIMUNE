@@ -7,10 +7,17 @@ __pycache__/
 .DS_Store
 
 # data cache, maps and scores (large; archive selected outputs under results/)
+containers/
 data/
 runs/
 jobs/*.claims/
 jobs/*.logs/
+jobs/*.pid
+jobs/*.out
+results/**/shards/
+results/phase3_dev/*.npz
+results/phase4_secondary/*.npz
+/site/
 
 # Overleaf mirror clones
 .overleaf/

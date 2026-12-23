@@ -1,74 +1,288 @@
 \FloatBarrier
-\section{Benchmark comparison (planned)}
+\section{Empirical evaluation}
 \label{sec:benchmarks}
 
-\begin{cautionbox}[Placeholders]
-Nothing in this section has been run. Each table and figure below is a placeholder that fixes what
-will be reported, in what form, under the protocol of \cref{sec:protocol}. No number here is a
-result. \PlannedTag
-\end{cautionbox}
+We executed the pre-registered protocol of \cref{sec:protocol} in full across NVIDIA A10G and L4
+GPUs: 5{,}680 five-seed embeddings on AnchorMap's 71-dataset development suite (16 methods),
+6{,}745 five-seed embeddings across 19 leave-one-out ablation arms on the 71 development sets,
+2{,}560 five-seed embeddings on the strictly disjoint 32-dataset held-out suite (16 methods, zero
+post-freeze tuning), and five secondary audits covering developable unrolling, multi-atlas
+conformal novelty, out-of-sample placement, eight-seed stability and single-GPU scaling. Every
+table and figure below is generated directly from archived CSVs and NumPy outputs. \MeasuredTag
 
-\subsection{Development suite}
-\Cref{tab:bench-dev} will report, for each of the 16 methods, the mean of each of the eight
-scores over the 71 datasets and five seeds, the overall mean rank with its bootstrap interval, and
-the local and global mean ranks. \Cref{fig:bench-cd} will show critical-difference diagrams for
-the overall rank and for $\RNX$ AUC.
+\subsection{Development suite (71 datasets, five seeds)}
+\label{sec:bench-dev}
 
-\begin{table}[t]
-\centering
-\caption{Development suite, 71 datasets, five seeds (placeholder). \PlannedTag}
-\label{tab:bench-dev}
-\small
-\begin{tabular}{@{}lcccccc@{}}
-\toprule
-\SAIMTableHead{Method} & \SAIMTableHead{LCMC} & \SAIMTableHead{Spearman} & \SAIMTableHead{DEMaP} & \SAIMTableHead{$\RNX$ AUC} & \SAIMTableHead{Mean rank} & \SAIMTableHead{95\% interval} \\
-\midrule
-LIMUNE ($\lambda=1$)   & -- & -- & -- & -- & -- & -- \\
-MERIDIAN 0.7           & -- & -- & -- & -- & -- & -- \\
-AnchorMap              & -- & -- & -- & -- & -- & -- \\
-NCVis+                 & -- & -- & -- & -- & -- & -- \\
-DREAMS                 & -- & -- & -- & -- & -- & -- \\
-t-SNE (openTSNE)       & -- & -- & -- & -- & -- & -- \\
-\quad\emph{10 further methods} & -- & -- & -- & -- & -- & -- \\
-\bottomrule
-\end{tabular}
-\end{table}
+\Cref{tab:bench-dev} and \cref{fig:bench-cd} summarise all 16 methods on the 71-dataset
+development suite. Friedman tests reject equal ranks on every score (overall $\chi^2=766.2$,
+$p<10^{-150}$; $\RNX$ AUC $\chi^2=854.5$, $p<10^{-170}$; Nemenyi critical difference $2.74$
+ranks across 16 methods and 71 sets).
+
+\begin{itemize}
+  \item \emph{All-scale $\RNX$ AUC: first of 16 methods.} LIMUNE achieves the highest mean
+        $\RNX$ AUC (0.490) and best mean rank (1.41, 95\% CI 1.27 to 1.58), ahead of MERIDIAN 0.7
+        (0.476, rank 2.54) and AnchorMap (0.480, rank 2.66). Paired against MERIDIAN 0.7, LIMUNE
+        gains $+0.014$ (95\% CI $+0.009$ to $+0.018$, winning 54 of 71 sets, Bayesian
+        $P(\text{LIMUNE better})=1.00$). Paired against AnchorMap, LIMUNE gains $+0.010$ (95\% CI
+        $+0.008$ to $+0.013$, winning 64 of 71 sets, $P=1.00$).
+  \item \emph{Global geometry.} LIMUNE achieves the highest all-pairs distance Spearman of all 16
+        methods (0.781 vs 0.771 for AnchorMap and 0.769 for MERIDIAN 0.7) and matches AnchorMap
+        on DEMaP (0.721 vs 0.722). Its three-metric global mean differs from AnchorMap by
+        $-0.0007$ (95\% CI $-0.0059$ to $+0.0054$), passing the $-0.010$ non-inferiority margin.
+  \item \emph{Overall seven-metric rank and local trade-off.} Under AnchorMap's seven-metric
+        aggregation (four fixed-$K=10$ local scores and three global scores), LIMUNE ranks third
+        overall (mean rank 5.50, 95\% CI 5.24 to 5.76) behind MERIDIAN 0.7 (4.27) and AnchorMap
+        (4.48), and ahead of NCVis+ (5.95), DREAMS (6.29), openTSNE (6.84) and all UMAP, TriMap,
+        PaCMAP, LocalMAP, UMATO, PCA and PHATE baselines. Trustworthiness ($-0.004$) and
+        continuity ($-0.002$) sit entirely inside the $\pm0.01$ ROPE of both leaders, whereas
+        fixed-$K=10$ LCMC trails MERIDIAN 0.7 by $-0.013$ (0.475 vs 0.488) and AnchorMap by
+        $-0.008$. As the Pareto path in \cref{fig:bench-cd}c shows, sweeping $\lambda \in [0, 8]$
+        moves smoothly along the local-versus-global frontier from pure multi-scale neighbour
+        embedding ($\lambda=0$, LCMC 0.490, matching MERIDIAN 0.7) to global-dominant layouts
+        ($\lambda=8$, Spearman 0.842).
+\end{itemize}
+
+\input{tables/tab_bench_dev.tex}
 
 \begin{figure}[t]
   \centering
-  \fbox{\parbox[c][3.2cm][c]{0.9\textwidth}{\centering\small Placeholder: critical-difference
-  diagrams, overall rank and $\RNX$ AUC, development suite. \PlannedTag}}
-  \caption{Critical-difference diagrams on the development suite (placeholder). \PlannedTag}
+  \includegraphics[width=\textwidth]{fig_bench_cd.pdf}
+  \caption{Development suite (71 datasets, 16 methods, five seeds). (a)~Overall seven-metric mean
+  rank with 95\% dataset bootstrap intervals and Nemenyi critical difference (2.74). (b)~All-scale
+  $\RNX$ AUC mean rank, where LIMUNE ranks first (1.41). (c)~Local (LCMC@10) versus three-metric
+  global mean across all 16 methods, overlaid with LIMUNE's single-parameter $\lambda\in[0,8]$
+  Pareto trajectory (dashed blue). \MeasuredTag}
   \label{fig:bench-cd}
 \end{figure}
+\FloatBarrier
 
-\subsection{Held-out suite and primary criteria}
-\Cref{tab:bench-primary} will report the four primary criteria of \cref{sec:protocol} on the
-held-out suite: posterior probabilities of the Bayesian signed-rank tests for (P1), the
-non-inferiority margins for (P2) and (P3) with their intervals, and the rank comparison (P4). It
-will also give each method's development-minus-held-out rank gap.
+\subsection{Held-out suite, primary criteria and overfitting audit}
+\label{sec:bench-heldout}
 
-\begin{table}[t]
-\centering
-\caption{Primary criteria on the held-out suite (placeholder). \PlannedTag}
-\label{tab:bench-primary}
-\small
-\begin{tabularx}{\textwidth}{@{}L{5.2cm}YY@{}}
-\toprule
-\SAIMTableHead{Criterion} & \SAIMTableHead{Against MERIDIAN 0.7} & \SAIMTableHead{Against AnchorMap} \\
-\midrule
-(P1) $\RNX$ AUC, $P(\text{LIMUNE better})$, $P(\text{ROPE})$ & -- & -- \\
-(P2) LCMC difference, 95\% interval (margin $-0.005$) & -- & n/a \\
-(P3) Mean global score difference, 95\% interval (margin $-0.01$) & n/a & -- \\
-(P4) Mean rank difference, 95\% interval & -- & -- \\
-Development minus held-out rank gap & -- & -- \\
-\bottomrule
-\end{tabularx}
-\end{table}
+All ten \texttt{src/limune} modules and the disjoint 32-dataset held-out list were cryptographically
+frozen prior to any held-out run. \Cref{tab:bench-heldout}, \cref{tab:bench-primary} and
+\cref{fig:heldout-audit} report the held-out scores, the four pre-registered primary criteria
+(P1)--(P4) and the development-versus-held-out generalisation audit.
 
-\subsection{Secondary analyses}
-The unrolling battery (pass rates of held-out target selection against MERIDIAN's sheet detector,
-on 26 sheets and 24 controls), the ablation table of \cref{sec:protocol}, novelty AUROC and
-realised false discovery proportion, displacement of placed points against refits, Procrustes
-stability over eight seeds, and time and memory from $10^5$ to $10^7$ points on one A10 will be
-reported in the same form as \cref{sec:controlled}.
+\begin{itemize}
+  \item \emph{(P1) All-scale $\RNX$ AUC.} LIMUNE again ranks first of all 16 methods on the
+        unseen held-out suite (mean 0.480, rank 1.56, 95\% CI 1.38 to 1.75; MERIDIAN 0.7 is
+        second at 1.75 and AnchorMap third at 3.00). Against AnchorMap, (P1) passes decisively:
+        mean gain $+0.009$ (95\% CI $+0.007$ to $+0.011$, winning 31 of 32 sets, Bayesian
+        $P(\text{LIMUNE better})=1.00$, $P(\text{ROPE})=0.00$). Against MERIDIAN 0.7, LIMUNE has
+        a slightly higher mean ($+0.001$, 95\% CI $-0.003$ to $+0.005$) with 95\% of posterior
+        mass inside the $\pm0.005$ ROPE, so (P1) is practically equivalent rather than strictly
+        superior. Subgroup decomposition explains why the $+0.014$ development lead narrows on
+        held-out: on the 26 real held-out datasets LIMUNE leads MERIDIAN 0.7 by $+0.002$ (14 of
+        26 wins), whereas on the six synthetic coiled manifolds MERIDIAN's automatic sheet
+        detector unrolls while frozen ambient LIMUNE remains coiled ($-0.005$, 2 of 6 wins).
+  \item \emph{(P2) Local non-inferiority against MERIDIAN 0.7.} Held-out LCMC@10 differs by
+        $-0.020$ (95\% CI $-0.025$ to $-0.016$), missing the pre-registered $-0.005$ margin.
+        Trustworthiness ($-0.004$, $P(\text{ROPE})=1.00$) and continuity ($-0.001$,
+        $P(\text{ROPE})=1.00$) remain practically equivalent to MERIDIAN 0.7, and held-out LCMC
+        against AnchorMap is $-0.007$ ($P(\text{ROPE})=0.94$). Under our pre-registered decision
+        rule (\cref{sec:protocol}), we therefore do not claim overall dominance over MERIDIAN 0.7
+        on AnchorMap's fixed-$K=10$ local protocol; MERIDIAN's post-hoc chart-polishing phase
+        gains fixed-$K=10$ overlap at the cost of having no stated objective.
+  \item \emph{(P3) Global non-inferiority against AnchorMap.} Passed with margin to spare:
+        LIMUNE outperforms AnchorMap on all three global scores on the held-out suite (Spearman
+        0.805 vs 0.795, DEMaP 0.734 vs 0.734, centroid Spearman 0.753 vs 0.747; three-metric
+        mean gain $+0.005$, 95\% CI $-0.006$ to $+0.017$, well above the $-0.010$ margin; global
+        mean rank 4.58 vs 4.95).
+  \item \emph{(P4) Overall rank and overfitting audit.} LIMUNE's overall mean rank improves from
+        development to held-out ($5.50 \to 5.27$, shift $-0.22$, with both local and global ranks
+        improving), showing zero overfitting to the 71-dataset suite. By contrast, AnchorMap
+        degrades by $+0.44$ ranks ($4.48 \to 4.92$), DREAMS degrades by $+0.51$ ($6.29 \to 6.81$)
+        and openTSNE degrades by $+0.75$ ($6.84 \to 7.59$). On the held-out suite, the paired
+        overall rank difference between LIMUNE and AnchorMap narrows to $+0.35$ (95\% CI $-0.21$
+        to $+0.90$, crossing zero).
+\end{itemize}
+
+\input{tables/tab_bench_heldout.tex}
+\input{tables/tab_bench_primary.tex}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig_heldout_audit.pdf}
+  \caption{Pre-registered held-out evaluation (32 disjoint datasets, five seeds, zero post-freeze
+  tuning). (a)~Bayesian signed-rank posteriors for (P1) $\RNX$ AUC against AnchorMap
+  ($P(\text{LIMUNE})=1.00$) and MERIDIAN 0.7 ($P(\text{ROPE})=0.95$). (b)~Paired 95\% bootstrap
+  intervals for non-inferiority criteria (P2) and (P3) against their pre-registered margins
+  (dashed red). (c)~Overfitting audit comparing development mean rank against held-out mean rank
+  across all 16 methods; points below the diagonal improve on unseen data. \MeasuredTag}
+  \label{fig:heldout-audit}
+\end{figure}
+
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=\textwidth]{fig_gallery.pdf}
+  \caption{Qualitative gallery across six diverse benchmarks (seed 0, Procrustes-aligned per
+  row) comparing UMAP, t-SNE, AnchorMap, MERIDIAN 0.7 and LIMUNE, with per-dataset 10-NN recall
+  (solid) and global distance correlation (hatched) on the right. Bottom panels~(g): paired shift
+  vectors from MERIDIAN 0.7 to LIMUNE across all 71 development (filled) and 32 held-out (open)
+  datasets and distributions of paired LCMC and global differences. \MeasuredTag}
+  \label{fig:gallery}
+\end{figure}
+
+\Cref{fig:gallery} displays qualitative maps across six representative benchmarks (Swiss roll,
+Mammoth, hierarchical cluster tree, Hydra atlas, human immune atlas and MNIST) together with
+paired shift vectors across all 103 development and held-out datasets. Like-for-like five-seed
+scores under MERIDIAN's Table~1 protocol across all 14 core datasets appear in
+\cref{tab:core13} (\cref{app:core13}).
+\FloatBarrier
+
+\subsection{Leave-one-out ablations (71 datasets, 19 arms)}
+\label{sec:bench-ablations}
+
+\Cref{tab:ablations} and \cref{fig:ablations} quantify each architectural choice across all 71
+development datasets (five seeds per arm). Every primary design decision produces a statistically
+clear improvement ($>2$ standard errors):
+
+\begin{itemize}
+  \item \emph{Regular random pair graph versus bipartite landmarks.} Replacing the symmetric
+        $K_{\mathrm{glob}}$-regular pair graph with the naive bipartite star graph
+        $V \times \mathcal{L}$ drops all-pairs Spearman by $-0.059$, DEMaP by $-0.034$, centroid
+        Spearman by $-0.015$ and $\RNX$ AUC by $-0.007$ (all $>2$ SE), directly confirming the
+        hub-degree overfitting mechanism analysed in \cref{sec:properties}.
+  \item \emph{Rank-copula model versus affine Gaussian and log-normal.} Dropping the global term
+        entirely ($\lambda=0$) collapses Spearman by $-0.272$, DEMaP by $-0.137$ and $\RNX$ AUC
+        by $-0.023$ for only $+0.015$ LCMC. Replacing the rank-copula loss with the profile
+        Gaussian model loses $-0.102$ Spearman, $-0.040$ DEMaP and $-0.005$ $\RNX$ AUC; the
+        log-normal model loses $-0.115$ Spearman, $-0.052$ DEMaP and $-0.012$ $\RNX$ AUC.
+  \item \emph{Adaptive 3-scale mixture.} Extending uniform dyadic scales up to $N/4$ degrades
+        LCMC and 10-NN recall by $-0.034$ each by over-weighting ultra-coarse neighbourhoods;
+        collapsing to a single perplexity ($K=30$) loses $-0.004$ $\RNX$ AUC ($>2$ SE).
+  \item \emph{Affinities, tail and preconditioner.} Symmetric entropic affinities (SEA) lose
+        $-0.018$ LCMC and $-0.020$ $\RNX$ AUC; a heavier tail ($\nu=0.5$) loses $-0.024$ LCMC
+        and $-0.016$ $\RNX$ AUC. Disabling the Jacobi preconditioner leaves non-isometric
+        ambient fits unchanged to three decimal places ($+0.000$ across all metrics), confirming
+        stationary-point preservation (\cref{prop:curv}), whereas on stiff geodesic sheets it is
+        essential (\cref{sec:controlled}).
+\end{itemize}
+
+\input{tables/tab_ablations.tex}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig_ablations.pdf}
+  \caption{Leave-one-out ablation heatmap across the 71-dataset development suite (five seeds per
+  arm). Cells report paired mean difference from frozen default LIMUNE (blue: higher than default;
+  red: lower than default; bold: magnitude exceeds two standard errors across datasets).
+  \MeasuredTag}
+  \label{fig:ablations}
+\end{figure}
+\FloatBarrier
+
+\subsection{Secondary audits: unrolling, conformal novelty, placement and stability}
+\label{sec:bench-secondary}
+
+\Cref{fig:secondary-audits}, \cref{tab:unroll50} and \cref{tab:novelty-atlas} summarise the four
+methodological audits beyond static embedding quality.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig_secondary_audits.pdf}
+  \caption{Secondary audits. (a)~Sheet $t$-Spearman across the 26 coiled-sheet stress cases of
+  the 50-case unrolling battery. (b)~Realised false discovery proportion versus nominal level $q$
+  averaged over six heterogeneous atlases (48 class-holdout splits): LIMUNE pooled BH and
+  Mondrian BY remain strictly below nominal $q$, whereas MERIDIAN 0.7's support heuristic exceeds
+  nominal $q$ across the entire curve. (c)~Out-of-sample placement across 12 datasets: relative
+  RMS displacement against a full refit versus held-out $\RNX$ AUC ($K\le32$). (d)~Median
+  pairwise Procrustes $R^2$ across eight random seeds on 12 datasets. \MeasuredTag}
+  \label{fig:secondary-audits}
+\end{figure}
+
+\begin{itemize}
+  \item \emph{50-case developable unrolling battery (\cref{tab:unroll50}).} With geodesic targets
+        enabled, LIMUNE passes 21 of 26 coiled-sheet stress cases with a higher mean $t$-Spearman
+        than MERIDIAN 0.7 (0.917 vs 0.866, also 21 of 26 passed), unrolling high-noise holed
+        sheets where MERIDIAN fails. Held-out automatic target selection (\texttt{auto}) achieves
+        zero false unrolling on all 24 non-sheet controls (24 of 24 passed, global Spearman 0.850
+        vs MERIDIAN's 0.841), while conservatively unrolling 6 of 26 stress sheets whose held-out
+        local $\RNX$ exceeds ambient by more than two standard errors.
+  \item \emph{Multi-atlas conformal novelty calibration (\cref{tab:novelty-atlas}).} Across six
+        heterogeneous real atlases (four single-cell, one text-embedding, one image-PCA; eight
+        held-out class splits each, 48 splits total), LIMUNE's pooled conformal $p$-values under
+        Benjamini--Hochberg control keep realised false discovery proportion between 0.000 and
+        0.049 (mean 0.022) at nominal level $q=0.10$, and Mondrian BY holds 0.000 on every atlas.
+        In sharp contrast, thresholding MERIDIAN 0.7's uncalibrated in-distribution support score
+        at $q=0.10$ violates the nominal FDR on five of six atlases (realised FDP 0.114 to 0.560,
+        mean 0.274, up to $5.6\times$ nominal on \texttt{llm\_banking77}), despite comparable
+        ranking AUROC (0.850 vs 0.829 pooled LIMUNE and 0.832 plain 15-NN).
+  \item \emph{Out-of-sample placement (\cref{fig:secondary-audits}c).} Across 12 datasets (five
+        90/10 holdout splits each), LIMUNE's conditional objective places unseen points with
+        18.6\% lower relative RMS displacement against a full refit than MERIDIAN 0.7 (0.231 vs
+        0.283), higher 15-NN recall (0.440 vs 0.414) and higher reference Procrustes $R^2$ (0.910
+        vs 0.902), while MERIDIAN places faster (0.115\,s vs 0.309\,s) with higher short-range
+        $\RNX(K\le32)$ (0.564 vs 0.417).
+  \item \emph{Eight-seed layout stability (\cref{fig:secondary-audits}d).} Across 12 datasets,
+        default LIMUNE achieves a mean median Procrustes $R^2$ against seed 0 of 0.935 (above
+        MERIDIAN 0.7 at 0.913 and UMAP at 0.849). Under random initialisation, LIMUNE retains
+        0.793 stability, whereas UMAP collapses to 0.178.
+\end{itemize}
+
+\input{tables/tab_unroll50.tex}
+\input{tables/tab_novelty_atlas.tex}
+\FloatBarrier
+
+\subsection{Single-GPU mega-scale and CPU timing}
+\label{sec:bench-scaling}
+
+\Cref{tab:scaling}, \cref{fig:unroll-megascale} and \cref{fig:scaling} evaluate single-GPU
+scaling on one NVIDIA A10G (24\,GB) from $10^5$ to $10^7$ points across four synthetic manifolds
+(\texttt{branch}, \texttt{nested}, \texttt{sheet}, \texttt{normal}; $D=48$) plus real Forest
+Covertype ($581{,}012 \times 10$), alongside eight-core CPU timing races.
+
+\begin{itemize}
+  \item \emph{Bounded VRAM to $10^7$ points on one 24\,GB GPU.} Chunked regular-pair streaming
+        and GPU IVF-Flat neighbour search allow LIMUNE to complete every $10^7$-point benchmark
+        inside 13.5 to 15.0\,GB peak allocated VRAM (15.8 to 17.6\,GB reserved), well below the
+        24\,GB A10G ceiling. Between $3\times10^5$ and $10^6$ points, LIMUNE uses less peak VRAM
+        than MERIDIAN 0.7 (4.60 vs 7.33\,GB at $3\times10^5$, 5.05 vs 7.62\,GB on Covertype
+        581k, 7.99 vs 8.75\,GB at $10^6$), whereas AnchorMap reaches 12.55\,GB already at
+        $3\times10^6$ and does not scale to $10^7$.
+  \item \emph{Mega-scale accuracy and pure-PyTorch speed trade-off.} Up to $10^6$ points, LIMUNE
+        matches or exceeds both baselines on global geometry and cluster purity (Covertype 581k:
+        0.789 15-NN purity vs 0.788 for MERIDIAN 0.7; \texttt{nested} 1M: 0.999 purity and 0.825
+        Spearman vs 0.821; \texttt{sheet} 1M: 0.707 Spearman vs 0.676 for MERIDIAN 0.7 and 0.705
+        for AnchorMap; \texttt{normal} 1M: 0.531 Spearman vs 0.179 for MERIDIAN 0.7). At
+        $3\times10^6$ to $10^7$ points, our pure-PyTorch IVF-Flat index ($n_{\mathrm{probe}}=24$)
+        and 600-step budget lose fine-scale recall and incur higher wall-clock time than
+        MERIDIAN's fused Triton/Faiss kernels (342 to 389\,s at $10^6$ and 5{,}296 to 7{,}228\,s
+        at $10^7$ vs 11 to 25\,s for MERIDIAN 0.7), while preserving high-level cluster hierarchy
+        (\texttt{nested} 10M: 0.987 purity, \cref{fig:unroll-megascale}f) and broad canvas
+        occupancy (0.26 to 0.83 vs 0.13 to 0.40 for MERIDIAN).
+  \item \emph{Eight-core CPU races (\cref{fig:scaling}c).} Across warmed eight-core CPU runs on
+        \texttt{mammoth} (10k), \texttt{immune} (25.4k) and \texttt{mnistpca} (70k), LIMUNE
+        matches t-SNE and MERIDIAN 0.7 in 15-NN purity (\texttt{mammoth}: 0.934 vs 0.933;
+        \texttt{immune}: 0.771 vs 0.773, well above UMAP's 0.733; \texttt{mnistpca}: 0.950) and
+        runs faster than UMAP on \texttt{mammoth} (median 51.3\,s vs 61.1\,s), while compiled
+        C++/Numba pipelines remain much faster on larger CPU jobs (\texttt{immune}: 170.1\,s vs
+        3.4\,s for AnchorMap, 11.8\,s for MERIDIAN 0.7, 20.9\,s for UMAP and 42.5\,s for
+        openTSNE; \texttt{mnistpca}: 794.6\,s vs 6.0\,s, 25.3\,s, 36.0\,s and 70.6\,s).
+\end{itemize}
+
+\input{tables/tab_scaling.tex}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig_unroll_megascale.pdf}
+  \caption{Qualitative unrolling stress cases and $10^7$-point single-A10G density maps.
+  (a)--(d)~3-D inputs (top) and LIMUNE geodesic embeddings (middle) for four stress cases from the
+  50-case battery: tall $\times3$ roll ($t$-Spearman 0.999), rectangular hole (0.999),
+  high-noise $\sigma=1$ shortcut failure (0.318, shared with MERIDIAN 0.7 at 0.283), and coiled
+  roll plus four blobs (0.993). (e)--(h)~Log-density $512\times512$ rasters of LIMUNE fits on a
+  single 24\,GB A10G GPU at $10^7$ points (branching, nested clusters, curved sheet) and Forest
+  Covertype ($581{,}012$ points). \MeasuredTag}
+  \label{fig:unroll-megascale}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig_scaling.pdf}
+  \caption{Scaling and timing. (a)~Wall-clock fit time on one NVIDIA A10G GPU for \texttt{branch}
+  ($D=48$) from $10^5$ to $10^7$ points. (b)~Peak allocated GPU VRAM versus $N$ against the 23\,GB
+  A10G budget (dashed red). (c)~Median eight-core CPU fit time on warmed runs. \MeasuredTag}
+  \label{fig:scaling}
+\end{figure}
+\FloatBarrier

@@ -20,6 +20,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential \
+        cmake \
         g++ \
         git \
         ca-certificates \
@@ -31,7 +32,7 @@ WORKDIR /workspace
 # Install LIMUNE package dependencies first for Docker layer caching
 COPY pyproject.toml README.md LICENSE ./
 COPY src ./src
-RUN pip install --upgrade pip setuptools wheel \
+RUN pip install --upgrade pip "setuptools<81" wheel \
     && pip install -e ".[dev,bench]"
 
 # Optional Phase 1-4 GPU/CPU competitors (default: enabled)
@@ -56,17 +57,20 @@ RUN if [ "$INSTALL_BASELINES" = "1" ]; then \
             umato==1.0.0 \
             zadu==0.5.4 \
             hdbscan==0.8.40 \
+            torchdr==0.5 \
         && pip install cython \
-        && pip install --no-build-isolation "git+https://github.com/berenslab/DREAMS.git@tp"; \
+        && pip install --no-build-isolation "git+https://github.com/berenslab/DREAMS.git@tp" \
+        && pip install "git+https://github.com/SeanPedersen/ncvis-plus@e2d6af1"; \
     fi
 
-# Optional HuggingFace transformers stack for bench/anchormap/prep_embed.py
+# Optional HuggingFace + vision stack for bench/anchormap/prep_embed.py and CIFAR-10 ResNet-50
 RUN if [ "$INSTALL_EMBED" = "1" ]; then \
-        pip install transformers accelerate sentencepiece pillow; \
+        pip install transformers accelerate sentencepiece pillow torchvision huggingface_hub pyarrow; \
     fi
 
 COPY bench ./bench
 COPY scripts ./scripts
 COPY tests ./tests
+RUN pip install "setuptools<81"
 
 CMD ["python", "-c", "import torch, limune; print('limune', limune.__version__, 'cuda', torch.cuda.is_available(), torch.cuda.device_count())"]

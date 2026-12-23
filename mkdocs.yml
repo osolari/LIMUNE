@@ -1,0 +1,82 @@
+site_name: LIMUNE
+site_description: Likelihood-Integrated MUlti-scale Neighbour Embedding for local and global structure
+site_author: Omid Shams Solari
+site_url: https://osolari.github.io/LIMUNE/
+repo_name: osolari/LIMUNE
+repo_url: https://github.com/osolari/LIMUNE
+docs_dir: docs/site
+site_dir: site
+
+theme:
+  name: material
+  language: en
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  font:
+    text: Inter
+    code: JetBrains Mono
+  features:
+    - navigation.instant
+    - navigation.tracking
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.top
+    - toc.follow
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.tabs.link
+
+nav:
+  - Home: index.md
+  - Method & Theory: method.md
+  - Interactive Benchmarks: benchmarks.md
+  - Visual Gallery: gallery.md
+  - Quickstart & API: quickstart.md
+  - Reproducibility: reproducibility.md
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - footnotes
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+
+extra_css:
+  - stylesheets/extra.css
+
+extra_javascript:
+  - javascripts/mathjax.js
+  - https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js
+  - javascripts/hero-anim.js
+  - javascripts/charts.js
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/osolari/LIMUNE

@@ -1,0 +1,18 @@
+\begin{table}[t]
+\centering
+\caption{Pre-registered primary criteria and overfitting audit on the 32-dataset held-out suite (five seeds per method and dataset). Negative rank differences favour LIMUNE. \MeasuredTag}
+\label{tab:bench-primary}
+\small
+\begin{tabularx}{\textwidth}{@{}L{4.9cm}YY@{}}
+\toprule
+\SAIMTableHead{Criterion} & \SAIMTableHead{Against MERIDIAN 0.7} & \SAIMTableHead{Against AnchorMap} \\
+\midrule
+(P1) $\RNX$ AUC diff., $P(\text{LIMUNE})$, $P(\text{ROPE})$ & $+0.001$, $P=0.04$ (ROPE $0.95$) & $+0.009$, $P=1.00$ (ROPE $0.00$) \\
+(P2) LCMC diff., 95\% CI (margin $-0.005$) & $-0.020$ ($-0.025$ to $-0.016$) & n/a \\
+(P3) Mean global diff., 95\% CI (margin $-0.010$) & n/a & $+0.005$ ($-0.006$ to $+0.017$) \\
+(P4) Overall rank diff., 95\% CI & $+1.18$ ($+0.55$ to $+1.75$) & $+0.35$ ($-0.21$ to $+0.90$) \\
+Comparator rank shift (held-out $-$ dev) & $-0.18$ (4.27 $\to$ 4.09) & $+0.44$ (4.48 $\to$ 4.92) \\
+LIMUNE rank shift (held-out $-$ dev) & \multicolumn{2}{c}{$-0.22$ (5.50 $\to$ 5.27)} \\
+\bottomrule
+\end{tabularx}
+\end{table}

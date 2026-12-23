@@ -1,0 +1,30 @@
+# Secondary CUDA 12.4 container for RAPIDS cuML (cuml_umap, cuml_tsne) and TorchDR (torchdr_umap),
+# isolated from main container so RAPIDS NumPy/SciPy pins never conflict with AnchorMap or MERIDIAN.
+FROM pytorch/pytorch:2.5.1-cuda12.4-cudnn9-runtime
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PIP_NO_CACHE_DIR=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    HOME=/tmp \
+    NUMBA_CACHE_DIR=/tmp/numba \
+    TORCH_HOME=/tmp/torch
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential \
+        git \
+        ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /workspace
+
+RUN pip install --upgrade pip "setuptools<81" \
+    && pip install --extra-index-url=https://pypi.nvidia.com \
+        "cuml-cu12>=24.10" \
+        torchdr==0.5 \
+        scikit-learn \
+        scipy \
+        pandas \
+        h5py
+
+CMD ["python", "-c", "import cuml, torchdr, torch; print('cuml', cuml.__version__, 'torchdr', torchdr.__version__, 'cuda', torch.cuda.is_available())"]

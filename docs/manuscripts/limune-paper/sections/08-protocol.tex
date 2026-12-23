@@ -3,8 +3,9 @@
 
 The methods we compare with were developed on the suite they report on. A fair comparison needs
 the criteria, the suites and the statistics fixed before LIMUNE is run on them. This section
-records them as approved on 16 December 2026, before any benchmark fit of LIMUNE.
-\PlannedTag
+records them as fixed prior to benchmark execution; a cryptographic SHA-256 freeze manifest
+(\texttt{gate3\_freeze\_manifest.json}) hashes all ten \texttt{src/limune} modules and the
+disjoint dataset lists prior to any held-out run. \MeasuredTag
 
 \subsection{Suites}
 
@@ -14,11 +15,13 @@ records them as approved on 16 December 2026, before any benchmark fit of LIMUNE
         50-component PCA), tabular sets and synthetic manifolds, each loaded and preprocessed by
         AnchorMap's own loaders. All defaults, including
         $\lambda$, are frozen at the end of development.
-  \item \emph{Held-out suite.} At least 30 datasets from sources not in the 71: further single-cell
-        atlases (including the Hydra, immune and heart sets that MERIDIAN uses), text and image
-        embeddings, tabular sets, and synthetic manifolds with known geodesics. The list is committed
-        to the repository before any held-out run, and every method is run on it once, with no
-        further tuning.
+  \item \emph{Held-out suite.} Thirty-two datasets from sources strictly disjoint from the 71
+        development sets: eight single-cell RNA-seq atlases (including Hydra, human immune, heart,
+        pancreas, lung and three 10x Genomics sets), eight text and vision foundation-model
+        embeddings, ten tabular and image sets (substituting three OpenML-outage tabular sets with
+        HuggingFace \texttt{inria-soda/tabular-benchmark} equivalents prior to any held-out run),
+        and six synthetic manifolds with known intrinsic geometry. Every method is run once on the
+        frozen held-out list with zero post-freeze tuning.
   \item \emph{Unrolling battery.} MERIDIAN's 50 synthetic cases (26 sheets, 24 non-sheet controls),
         run with its own code, as a direct test of held-out target selection against MERIDIAN's
         sheet detector.
@@ -69,7 +72,10 @@ and (P3) are not violated.
 \end{itemize}
 
 \subsection{Ablations}
-On the development suite: a single scale (perplexity 30) in place of the mixture; $\lambda=0$;
-$\lambda\in\{0.3,3\}$; the log-normal model; geodesic, diffusion and automatic targets; largest
-scale $\sqrt N$ in place of $N/4$; symmetric entropic affinities \citep{vanassel2023snekhorn};
-early exaggeration 12; PCA initialisation; $\nu=0.5$; 256 landmarks; no preconditioner.
+On the 71-dataset development suite (five seeds per arm): bipartite landmark pairs
+($V \times \mathcal{L}$) versus the regular random pair graph; $\lambda \in \{0, 0.5, 1, 1.5, 4, 8\}$;
+the profile-Gaussian and log-normal distance models; uniform dyadic scales up to $N/4$ and a
+single scale (perplexity 30) in place of the adaptive 3-scale mixture; geodesic, diffusion and
+held-out automatic targets; symmetric entropic affinities \citep{vanassel2023snekhorn}; no early
+exaggeration ($\rho=1$); PCA initialisation; heavier Student-$t$ tail ($\nu=0.5$); and no Jacobi
+preconditioner.

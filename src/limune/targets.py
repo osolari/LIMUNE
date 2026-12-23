@@ -33,6 +33,50 @@ def ambient_targets(X: torch.Tensor, landmarks: torch.Tensor, block: int = 65536
     return out
 
 
+@torch.no_grad()
+def regular_pair_graph(n: int, k_pairs: int, seed: int, device: torch.device) -> torch.Tensor:
+    """Sample a fixed deterministic (n, k) peer index array with peers[i, m] != i.
+
+    Symmetrising each edge (i, peers[i, m]) gives a regular-degree global pair graph where every
+    point has expected degree 2*k (eliminating the N/L hub-degree asymmetry of bipartite landmarks).
+    """
+    k = min(int(k_pairs), max(1, n - 1))
+    gen = torch.Generator(device="cpu").manual_seed(seed + 13)
+    if n <= 1_000_000:
+        peers = torch.randint(0, n - 1, (n, k), generator=gen, dtype=torch.int32)
+        ar = torch.arange(n, dtype=torch.int32)[:, None]
+        peers = torch.where(peers >= ar, peers + 1, peers)
+        return peers.to(device)
+    peers = torch.empty((n, k), dtype=torch.int32)
+    step = 250_000
+    for s in range(0, n, step):
+        e = min(n, s + step)
+        pb = torch.randint(0, n - 1, (e - s, k), generator=gen, dtype=torch.int32)
+        ar = torch.arange(s, e, dtype=torch.int32)[:, None]
+        peers[s:e] = torch.where(pb >= ar, pb + 1, pb)
+    return peers
+
+
+@torch.no_grad()
+def pair_targets(X: torch.Tensor, peers: torch.Tensor, block: int = 4096) -> torch.Tensor:
+    """Compute Euclidean distances ||X[i] - X[peers[i, m]]||_2 in bounded-memory blocks."""
+    n, k = peers.shape
+    dev = X.device
+    out_dev = peers.device
+    out = torch.empty((n, k), device=out_dev, dtype=torch.float32)
+    # Keep temporary (block, k, d) tensor under ~128 MB
+    d = X.shape[1]
+    blk = max(256, min(block, int(32_000_000 // max(k * d, 1))))
+    for s in range(0, n, blk):
+        e = min(n, s + blk)
+        pb = peers[s:e].to(dev, non_blocking=True).long()
+        xi = X[s:e]
+        xj = X[pb]
+        dist = (xi[:, None, :] - xj).norm(dim=-1)
+        out[s:e] = dist.to(out_dev, non_blocking=True)
+    return out
+
+
 def _knn_graph(X: torch.Tensor, k: int) -> tuple[sparse.csr_matrix, np.ndarray, np.ndarray]:
     d2, idx = knn(X, k, exclude_self=True)
     n = X.shape[0]
@@ -265,12 +309,11 @@ def landmark_mds(
 ):
     """Landmark MDS (de Silva and Tenenbaum 2004): classical scaling on the landmark block,
     triangulation of every point from its squared distances to the landmarks."""
-    T = targets.double()
-    Dl = T[landmarks]
+    Dl = targets[landmarks].double()
     Dl = 0.5 * (Dl + Dl.T)
     D2 = Dl ** 2
     L = D2.shape[0]
-    J = torch.eye(L, dtype=T.dtype, device=T.device) - 1.0 / L
+    J = torch.eye(L, dtype=torch.float64, device=targets.device) - 1.0 / L
     B = -0.5 * J @ D2 @ J
     lam, V = torch.linalg.eigh(B)
     k = min(n_components, L)
@@ -285,9 +328,23 @@ def landmark_mds(
     lam = lam.clamp_min(1e-12)
     Lsharp = V / lam.sqrt()[None, :]
     mu = D2.mean(0)
-    Y_raw = -0.5 * (T ** 2 - mu[None, :]) @ Lsharp
-    center = Y_raw.mean(0)
-    Y = (Y_raw - center).float()
+    n = targets.shape[0]
+    if n <= 250_000:
+        Y_raw = -0.5 * (targets.double() ** 2 - mu[None, :]) @ Lsharp
+        center = Y_raw.mean(0)
+        Y = (Y_raw - center).float()
+    else:
+        k_out = Lsharp.shape[1]
+        Y = torch.empty((n, k_out), device=targets.device, dtype=torch.float32)
+        c_acc = torch.zeros(k_out, device=targets.device, dtype=torch.float64)
+        step = 250_000
+        for s in range(0, n, step):
+            e = min(n, s + step)
+            yb = -0.5 * (targets[s:e].double() ** 2 - mu[None, :]) @ Lsharp
+            c_acc += yb.sum(0)
+            Y[s:e] = yb.float()
+        center = c_acc / n
+        Y -= center.float()[None, :]
     if return_state:
         return Y, LMDSState(mu=mu, Lsharp=Lsharp, center=center)
     return Y

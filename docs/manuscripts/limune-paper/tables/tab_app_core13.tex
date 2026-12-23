@@ -1,0 +1,27 @@
+\begin{table}[t]
+\centering
+\caption{Comparison under MERIDIAN's Table~1 protocol (exact 15-NN recall on 3{,}000 full-$N$ probes and 50{,}000-pair global Spearman, five-seed mean). \MeasuredTag}
+\label{tab:core13}
+\scriptsize
+\begin{tabular}{@{}lcccccccccc@{}}
+\toprule
+\SAIMTableHead{Dataset} & \multicolumn{2}{c}{\SAIMTableHead{LIMUNE}} & \multicolumn{2}{c}{\SAIMTableHead{MERIDIAN 0.7}} & \multicolumn{2}{c}{\SAIMTableHead{AnchorMap}} & \multicolumn{2}{c}{\SAIMTableHead{t-SNE (openTSNE)}} & \multicolumn{2}{c}{\SAIMTableHead{UMAP}} \\
+ & $R_{15}$ & $\rho_G$ & $R_{15}$ & $\rho_G$ & $R_{15}$ & $\rho_G$ & $R_{15}$ & $\rho_G$ & $R_{15}$ & $\rho_G$ \\
+\midrule
+digits & 0.580 & 0.662 & 0.587 & 0.639 & 0.581 & 0.649 & 0.594 & 0.514 & 0.505 & 0.355 \\
+fmnistpca & 0.377 & 0.874 & 0.395 & 0.891 & 0.389 & 0.877 & 0.383 & 0.671 & 0.153 & 0.634 \\
+heart & 0.453 & 0.884 & 0.465 & 0.896 & 0.462 & 0.874 & 0.461 & 0.523 & 0.257 & 0.590 \\
+hydra & 0.472 & 0.848 & 0.480 & 0.856 & 0.478 & 0.854 & 0.478 & 0.541 & 0.288 & 0.473 \\
+immune & 0.285 & 0.849 & 0.296 & 0.884 & 0.294 & 0.861 & 0.294 & 0.485 & 0.130 & 0.693 \\
+kmnistpca & 0.357 & 0.644 & 0.375 & 0.656 & 0.367 & 0.622 & 0.365 & 0.378 & 0.158 & 0.371 \\
+mammoth & 0.778 & 0.965 & 0.806 & 0.979 & 0.774 & 0.974 & 0.784 & 0.798 & 0.686 & 0.856 \\
+merroll & 0.803 & 0.839 & 0.876 & 0.384 & 0.787 & 0.830 & 0.810 & 0.551 & 0.747 & 0.416 \\
+merscurve & 0.733 & 0.936 & 0.789 & 0.906 & 0.723 & 0.936 & 0.742 & 0.828 & 0.703 & 0.689 \\
+mertree & 0.135 & 0.957 & 0.176 & 0.975 & 0.158 & 0.942 & 0.151 & 0.514 & 0.046 & 0.058 \\
+mnistpca & 0.359 & 0.637 & 0.376 & 0.666 & 0.369 & 0.621 & 0.366 & 0.357 & 0.126 & 0.310 \\
+pancreas & 0.474 & 0.880 & 0.480 & 0.880 & 0.481 & 0.879 & 0.481 & 0.590 & 0.313 & 0.575 \\
+pbmc3k & 0.188 & 0.824 & 0.198 & 0.830 & 0.198 & 0.819 & 0.197 & 0.670 & 0.121 & 0.591 \\
+usps & 0.427 & 0.799 & 0.441 & 0.842 & 0.441 & 0.817 & 0.440 & 0.349 & 0.284 & 0.320 \\
+\bottomrule
+\end{tabular}
+\end{table}

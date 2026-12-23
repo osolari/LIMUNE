@@ -257,37 +257,73 @@ def symmetric_entropic_affinity(
 # ----------------------------------------------------------------------------------------------
 @dataclass
 class MultiScaleAffinity:
-    rows: torch.Tensor            # (nnz,) ordered pairs (both directions stored)
+    rows: torch.Tensor            # (nnz,) ordered pairs (or upper-triangular i < j if undirected=True)
     cols: torch.Tensor
-    vals: torch.Tensor            # joint probabilities, sum to 1
+    vals: torch.Tensor            # joint probabilities (sum to 1 if directed; 2 * sum == 1 if undirected)
     scales: list[int]
     k_dense: int
     k_coarse: int
     subsamples: dict[int, torch.Tensor] = field(default_factory=dict)   # coarse scale -> indices S_h
     diagnostics: dict = field(default_factory=dict)
     coarse_space: str = "input"     # 'input' or 'intrinsic' (coarse kNN in target-space coordinates)
+    undirected: bool = False
+    scale_weights: list[float] | None = None
 
     @property
     def plogp(self) -> float:
-        v = self.vals.double()
-        return float((v * torch.log(v.clamp_min(1e-300))).sum())
+        if not self.undirected:
+            v = self.vals.double()
+            return float((v * torch.log(v.clamp_min(1e-300))).sum())
+        tot = 0.0
+        step = 16_000_000
+        for s in range(0, self.vals.shape[0], step):
+            vb = self.vals[s:s + step].double()
+            tot += 2.0 * float((vb * torch.log(vb.clamp_min(1e-300))).sum().item())
+        return tot
 
 
 def dyadic_scales(n: int, max_scale: str | int | list = "n/4") -> list[int]:
-    """Dyadic sizes 2, 4, ..., K_H <= max_scale. A list is taken as the explicit set of scales
-    (e.g. [30] for single-scale, t-SNE-like affinities in ablations)."""
+    """Dyadic sizes 2, 4, ..., K_H <= max_scale, or adaptive local-to-mesoscale schedule.
+    A list is taken as the explicit set of scales (e.g. [30] for single-scale ablations)."""
+    scales, _ = resolve_scales_weights(n, max_scale)
+    return scales
+
+
+def resolve_scales_weights(n: int, max_scale: str | int | list = "adaptive") -> tuple[list[int], list[float]]:
+    """Resolve (scales, normalised mixture weights) for ``max_scale``."""
     if isinstance(max_scale, (list, tuple)):
-        return sorted(int(k) for k in max_scale)
+        sc = sorted(int(k) for k in max_scale)
+        sc = [K for K in sc if K < n - 1] or [min(2, max(1, n - 2))]
+        return sc, [1.0 / len(sc)] * len(sc)
+    if max_scale == "adaptive":
+        k_hi = min(240, max(15, int(math.sqrt(n))))
+        if k_hi <= 25 or n < 676:
+            sc = [min(15, max(2, n - 2))]
+            w = [1.0]
+        elif k_hi <= 80:
+            sc = [15, k_hi]
+            w = [0.70, 0.30]
+        else:
+            k_mid = int(round(math.sqrt(15.0 * k_hi)))
+            sc = [15, k_mid, k_hi]
+            w = [0.60, 0.25, 0.15]
+        pairs = [(K, wt) for K, wt in zip(sc, w) if K < n - 1]
+        if not pairs:
+            return [min(2, max(1, n - 2))], [1.0]
+        tot = sum(wt for _, wt in pairs)
+        return [K for K, _ in pairs], [wt / tot for _, wt in pairs]
     if isinstance(max_scale, int):
-        kmax = max_scale
+        kmax = float(max_scale)
     elif max_scale == "n/4":
-        kmax = n / 4
+        kmax = n / 4.0
     elif max_scale == "sqrt":
         kmax = math.sqrt(n)
     else:
-        raise ValueError(f"max_scale must be an int, 'n/4' or 'sqrt', got {max_scale!r}")
-    H = max(1, int(math.floor(math.log2(max(kmax, 2)))))
-    return [2 ** h for h in range(1, H + 1)]
+        raise ValueError(f"max_scale must be an int, 'adaptive', 'n/4' or 'sqrt', got {max_scale!r}")
+    H = max(1, int(math.floor(math.log2(max(kmax, 2.0)))))
+    sc = [2 ** h for h in range(1, H + 1)]
+    sc = [K for K in sc if K < n - 1] or [min(2, max(1, n - 2))]
+    return sc, [1.0 / len(sc)] * len(sc)
 
 
 def _merge(parts: list[tuple[torch.Tensor, torch.Tensor, torch.Tensor]], n: int):
@@ -300,47 +336,211 @@ def _merge(parts: list[tuple[torch.Tensor, torch.Tensor, torch.Tensor]], n: int)
     return key_u // n, key_u % n, v
 
 
+def _build_megascale_undirected(
+    X: torch.Tensor,
+    Xc_src: torch.Tensor,
+    scales: list[int],
+    scale_w: dict[int, float],
+    fine: list[int],
+    coarse: list[int],
+    k_dense: int,
+    k_coarse: int,
+    knn_method: str,
+    seed: int,
+    row_prune_tol: float = 1e-4,
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, dict[int, torch.Tensor]]:
+    """Bounded-memory upper-triangular (i < j, int32/float32) affinity builder for N > 250,000."""
+    from .knn import IVFIndex
+
+    n = X.shape[0]
+    dev = X.device
+    gen = torch.Generator(device="cpu").manual_seed(seed)
+    bucket_size = 500_000
+    n_buckets = (n + bucket_size - 1) // bucket_size
+    b_rows: list[list[torch.Tensor]] = [[] for _ in range(n_buckets)]
+    b_cols: list[list[torch.Tensor]] = [[] for _ in range(n_buckets)]
+    b_vals: list[list[torch.Tensor]] = [[] for _ in range(n_buckets)]
+
+    def _scatter_undir(r_cpu: torch.Tensor, c_cpu: torch.Tensor, v_cpu: torch.Tensor) -> None:
+        keep = r_cpu != c_cpu
+        if not bool(keep.all()):
+            r_cpu, c_cpu, v_cpu = r_cpu[keep], c_cpu[keep], v_cpu[keep]
+        u = torch.minimum(r_cpu, c_cpu)
+        w = torch.maximum(r_cpu, c_cpu)
+        if n_buckets == 1:
+            b_rows[0].append(u)
+            b_cols[0].append(w)
+            b_vals[0].append(v_cpu)
+            return
+        bid = torch.div(u, bucket_size, rounding_mode="floor")
+        order = torch.argsort(bid)
+        u_s, w_s, v_s = u[order], w[order], v_cpu[order]
+        counts = torch.bincount(bid.long(), minlength=n_buckets).tolist()
+        pos = 0
+        for b_idx, cnt in enumerate(counts):
+            if cnt > 0:
+                b_rows[b_idx].append(u_s[pos:pos + cnt])
+                b_cols[b_idx].append(w_s[pos:pos + cnt])
+                b_vals[b_idx].append(v_s[pos:pos + cnt])
+                pos += cnt
+
+    if fine:
+        k_fine = min(n - 1, 3 * max(fine))
+        use_ivf = knn_method in ("auto", "ivf")
+        ivf = IVFIndex.build(X, n_probe=24, seed=seed) if use_ivf else None
+        q_step = 262_144
+        w_fine_min = min(scale_w[K] for K in fine)
+        for q0 in range(0, n, q_step):
+            q1 = min(n, q0 + q_step)
+            m = q1 - q0
+            if ivf is not None:
+                excl = torch.arange(q0, q1, device=dev, dtype=torch.long)
+                d2, idx = ivf.query(X[q0:q1], k_fine, exclude_ids=excl)
+            else:
+                d2, idx = knn(X, k_fine + 1, query=X[q0:q1], method="exact")
+                self_m = idx == torch.arange(q0, q1, device=dev)[:, None]
+                d2 = torch.where(self_m, torch.full_like(d2, float("inf")), d2)
+                ord_f = torch.argsort(d2, dim=1)[:, :k_fine]
+                d2 = torch.gather(d2, 1, ord_f)
+                idx = torch.gather(idx, 1, ord_f)
+            p_acc = torch.zeros((m, k_fine), device=dev, dtype=torch.float32)
+            for K in fine:
+                kk = min(k_fine, 3 * K)
+                p_k, _ = entropic_rows(d2[:, :kk], K)
+                p_acc[:, :kk] += p_k * (scale_w[K] / (2.0 * n))
+            mask = p_acc >= (row_prune_tol * w_fine_min / (2.0 * n))
+            r_loc, c_loc = torch.nonzero(mask, as_tuple=True)
+            r_g = (r_loc + q0).to(torch.int32).cpu()
+            c_g = idx[r_loc, c_loc].to(torch.int32).cpu()
+            v_g = p_acc[r_loc, c_loc].float().cpu()
+            _scatter_undir(r_g, c_g, v_g)
+            del d2, idx, p_acc
+        del ivf
+
+    subsamples: dict[int, torch.Tensor] = {}
+    for K in coarse:
+        n_h = max(int(math.ceil(n * k_coarse / K)), 3 * k_coarse + 2)
+        S = torch.randperm(n, generator=gen)[:n_h].to(dev)
+        subsamples[K] = S
+        kc = min(3 * k_coarse, n_h - 1)
+        ref_S = Xc_src[S]
+        use_ivf_c = knn_method in ("auto", "ivf") and n_h > 65_536
+        ivf_c = IVFIndex.build(ref_S, n_probe=20, seed=seed + K) if use_ivf_c else None
+        q_step = 262_144
+        w_k = scale_w[K]
+        for q0 in range(0, n, q_step):
+            q1 = min(n, q0 + q_step)
+            if ivf_c is not None:
+                d2c, ic = ivf_c.query(Xc_src[q0:q1], kc + 1)
+            else:
+                d2c, ic = knn(ref_S, kc + 1, query=Xc_src[q0:q1], method="exact")
+            gi = S[ic]
+            is_self = gi == torch.arange(q0, q1, device=dev)[:, None]
+            d2c = torch.where(is_self, torch.full_like(d2c, float("inf")), d2c)
+            order = torch.argsort(d2c, dim=1)[:, :kc]
+            d2c = torch.gather(d2c, 1, order)
+            gi = torch.gather(gi, 1, order)
+            p_rows, _ = entropic_rows(d2c, k_coarse)
+            mask = p_rows >= row_prune_tol
+            r_loc, c_loc = torch.nonzero(mask, as_tuple=True)
+            r_g = (r_loc + q0).to(torch.int32).cpu()
+            c_g = gi[r_loc, c_loc].to(torch.int32).cpu()
+            v_g = (p_rows[r_loc, c_loc] * (w_k / (2.0 * n))).float().cpu()
+            _scatter_undir(r_g, c_g, v_g)
+            del d2c, ic, gi, p_rows
+        del ivf_c
+
+    out_r, out_c, out_v = [], [], []
+    total_mass = 0.0
+    for b_idx in range(n_buckets):
+        if not b_rows[b_idx]:
+            continue
+        rb = torch.cat(b_rows[b_idx]).long()
+        cb = torch.cat(b_cols[b_idx]).long()
+        vb = torch.cat(b_vals[b_idx]).double()
+        b_rows[b_idx].clear()
+        b_cols[b_idx].clear()
+        b_vals[b_idx].clear()
+        base = b_idx * bucket_size
+        key = (rb - base) * n + cb
+        key_u, inv = torch.unique(key, return_inverse=True)
+        v_u = torch.zeros(key_u.shape[0], dtype=torch.float64).index_add_(0, inv, vb)
+        r_u = (torch.div(key_u, n, rounding_mode="floor") + base).to(torch.int32)
+        c_u = (key_u % n).to(torch.int32)
+        total_mass += 2.0 * float(v_u.sum().item())
+        out_r.append(r_u)
+        out_c.append(c_u)
+        out_v.append(v_u.float())
+
+    u_rows = torch.cat(out_r)
+    u_cols = torch.cat(out_c)
+    u_vals = torch.cat(out_v) / max(total_mass, 1e-30)
+    if n <= 1_000_000:
+        u_rows, u_cols, u_vals = u_rows.to(dev), u_cols.to(dev), u_vals.to(dev)
+    elif dev.type == "cuda":
+        u_rows, u_cols, u_vals = u_rows.pin_memory(), u_cols.pin_memory(), u_vals.pin_memory()
+    return u_rows, u_cols, u_vals, subsamples
+
+
 @torch.no_grad()
 def multiscale_affinities(
     X: torch.Tensor,
-    max_scale: str | int | list = "n/4",
-    k_dense: int = 32,
-    k_coarse: int = 8,
+    max_scale: str | int | list = "adaptive",
+    k_dense: int = 64,
+    k_coarse: int = 12,
     affinity: str = "ea",
     seed: int = 0,
     sea_kwargs: dict | None = None,
     X_coarse: torch.Tensor | None = None,
+    knn_method: str = "auto",
+    megascale_threshold: int = 250_000,
 ) -> MultiScaleAffinity:
     """``X_coarse`` (optional): coordinates in which coarse-scale neighbourhoods are measured. With an
     intrinsic global target (geodesic, diffusion) these are intrinsic coordinates, so the coarse scales
     of P and the global term describe the same geometry; fine scales always use X."""
     if affinity not in ("ea", "sea"):
         raise ValueError(f"affinity must be 'sea' or 'ea', got {affinity!r}")
+    if knn_method not in ("auto", "exact", "ivf"):
+        raise ValueError(f"knn_method must be 'auto', 'exact' or 'ivf', got {knn_method!r}")
     n = X.shape[0]
     Xc_src = X if X_coarse is None else X_coarse
     dev = X.device
-    scales = dyadic_scales(n, max_scale)
-    scales = [K for K in scales if K < n - 1] or [min(2, n - 2)]
+    scales, weights = resolve_scales_weights(n, max_scale)
+    scale_w = {K: wt for K, wt in zip(scales, weights)}
     fine = [K for K in scales if K <= k_dense]
     coarse = [K for K in scales if K > k_dense]
-    w_scale = 1.0 / len(scales)
+    diag: dict = {"scales": scales, "scale_weights": weights, "sea": {}}
+
+    if n > megascale_threshold and affinity == "ea":
+        u_rows, u_cols, u_vals, subsamples = _build_megascale_undirected(
+            X, Xc_src, scales, scale_w, fine, coarse, k_dense, k_coarse, knn_method, seed
+        )
+        return MultiScaleAffinity(
+            rows=u_rows, cols=u_cols, vals=u_vals, scales=scales, k_dense=k_dense,
+            k_coarse=k_coarse, subsamples=subsamples, diagnostics=diag,
+            coarse_space="input" if X_coarse is None else "intrinsic", undirected=True,
+            scale_weights=weights,
+        )
+
     parts = []
-    diag: dict = {"scales": scales, "sea": {}}
     gen = torch.Generator(device="cpu").manual_seed(seed)
 
     if fine:
         min_sea_k = 48 if affinity == "sea" else 0
         k_fine = min(n - 1, max(3 * max(fine), min_sea_k))
-        d2, idx = knn(X, k_fine, exclude_self=True)
+        d2, idx = knn(X, k_fine, exclude_self=True, method=knn_method, seed=seed)
         if affinity == "ea":
+            p_acc = torch.zeros((n, k_fine), device=dev, dtype=torch.float64)
             for K in fine:
                 kk = min(k_fine, 3 * K)
-                dK, iK = d2[:, :kk], idx[:, :kk]
-                p_rows, _ = entropic_rows(dK, K)
-                r = torch.arange(n, device=dev).repeat_interleave(kk)
-                c = iK.reshape(-1)
-                v = p_rows.reshape(-1).double() * (w_scale / (2 * n))
-                parts += [(r, c, v), (c, r, v)]
+                p_rows, _ = entropic_rows(d2[:, :kk], K)
+                p_acc[:, :kk] += p_rows.double() * (scale_w[K] / (2 * n))
+            r = torch.arange(n, device=dev).repeat_interleave(k_fine)
+            c = idx.reshape(-1)
+            v = p_acc.reshape(-1)
+            nz = v > 0.0
+            r, c, v = r[nz], c[nz], v[nz]
+            parts += [(r, c, v), (c, r, v)]
         else:
             ei, ej, cost = _undirected_edges(idx, d2, n)
             warm: tuple[torch.Tensor, torch.Tensor] | None = None
@@ -357,7 +557,7 @@ def multiscale_affinities(
                     warnings.warn(f"SEA at perplexity {K} did not converge (max row error {res.max_row_error:.2g}, "
                                   f"max entropy error {res.max_entropy_error:.2g}); consider affinity='ea'",
                                   RuntimeWarning, stacklevel=2)
-                v = res.values.double() * (w_scale / n)
+                v = res.values.double() * (scale_w[K] / n)
                 parts += [(ei, ej, v), (ej, ei, v)]
 
     subsamples = {}
@@ -366,7 +566,7 @@ def multiscale_affinities(
         S = torch.randperm(n, generator=gen)[:n_h].to(dev)
         subsamples[K] = S
         kc = min(3 * k_coarse, n_h - 1)
-        d2c, ic = knn(Xc_src[S], kc + 1, query=Xc_src)
+        d2c, ic = knn(Xc_src[S], kc + 1, query=Xc_src, method=knn_method, seed=seed + K)
         gi = S[ic]                                            # global indices of the candidates
         is_self = gi == torch.arange(n, device=dev)[:, None]
         # drop the point itself (present when i is in S_h): push it to the end, keep kc columns
@@ -377,14 +577,15 @@ def multiscale_affinities(
         p_rows, _ = entropic_rows(d2c, k_coarse)
         r = torch.arange(n, device=dev).repeat_interleave(kc)
         c = gi.reshape(-1)
-        v = p_rows.reshape(-1).double() * (w_scale / (2 * n))
+        v = p_rows.reshape(-1).double() * (scale_w[K] / (2 * n))
         parts += [(r, c, v), (c, r, v)]
 
     rows, cols, vals = _merge(parts, n)
     vals = vals / vals.sum()
     return MultiScaleAffinity(rows=rows, cols=cols, vals=vals.float(), scales=scales, k_dense=k_dense,
                               k_coarse=k_coarse, subsamples=subsamples, diagnostics=diag,
-                              coarse_space="input" if X_coarse is None else "intrinsic")
+                              coarse_space="input" if X_coarse is None else "intrinsic", undirected=False,
+                              scale_weights=weights)
 
 
 def _merge_row_duplicates(all_cols: torch.Tensor, all_vals: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
@@ -424,7 +625,8 @@ def conditional_affinities(
     """
     fine = [K for K in msa.scales if K <= msa.k_dense]
     coarse = [K for K in msa.scales if K > msa.k_dense]
-    w_scale = 1.0 / len(msa.scales)
+    wts = msa.scale_weights or ([1.0 / len(msa.scales)] * len(msa.scales))
+    scale_w = {K: wt for K, wt in zip(msa.scales, wts)}
     cols, vals = [], []
     if fine:
         k_fine = min(ref.shape[0], 3 * max(fine))
@@ -433,7 +635,7 @@ def conditional_affinities(
         for K in fine:
             kk = min(k_fine, 3 * K)
             p, _ = entropic_rows(d2[:, :kk], K)
-            p_fine[:, :kk] += p * w_scale
+            p_fine[:, :kk] += p * scale_w[K]
         cols.append(idx)
         vals.append(p_fine)
     for K in coarse:
@@ -443,7 +645,7 @@ def conditional_affinities(
         d2c, ic = knn(rc[S], kc, query=qc)
         p, _ = entropic_rows(d2c, msa.k_coarse)
         cols.append(S[ic])
-        vals.append(p * w_scale)
+        vals.append(p * scale_w[K])
     if len(cols) == 1:
         return cols[0], vals[0]
     return _merge_row_duplicates(torch.cat(cols, dim=1), torch.cat(vals, dim=1))

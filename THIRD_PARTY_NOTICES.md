@@ -11,7 +11,10 @@ Vendored files: `README.md`, `data.py`, `prep_embed.py`, `metrics.py`, `score_fi
 Changes (each marked `LIMUNE:` in the source):
 
 - `data.py`: data root is `$LIMUNE_DATA` or the repository's `data/` (was `bench/../data`); the cache folder is
-  created on first use; MERIDIAN's core datasets from `bench/extra_data.py` are registered into `LOADERS`.
+  created on first use; MERIDIAN's core datasets from `bench/extra_data.py` and held-out datasets from
+  `bench/heldout_data.py` are registered into `LOADERS`.
+- `prep_embed.py`: data root is `$LIMUNE_DATA` or the repository's `data/`; falls back to `'cpu'` when CUDA is
+  unavailable.
 - `score_final.py`, `score_tc.py`, `run.py`: default runs folder is the repository's `runs/`.
 - `score_final.py`: falls back to `'cpu'` when CUDA is unavailable.
 - `score_tc.py`: parses multi-seed `<data>_<method>[_s<seed>].npy` files and glob patterns, matching `score_final.py`.

@@ -16,19 +16,19 @@ the terms that are switched on, ramped or re-weighted during optimisation. \Exte
 \toprule
  & \SAIMTableHead{LIMUNE} & \SAIMTableHead{MERIDIAN 0.7} & \SAIMTableHead{AnchorMap} & \SAIMTableHead{DREAMS} \\
 \midrule
-Neighbour term & KL to Student-$t$, $P$ mixed over all dyadic sizes with Jeffreys weights
+Neighbour term & KL to Student-$t$, $P$ mixed across fine-to-mesoscale entropic affinities
   & KL with a 50/50 blend of an entropic kernel (perplexity 30) and a sharp kernel on 15 neighbours
   & KL with a 50/50 blend of an entropic kernel (perplexity 30) and fuzzy weights on 15 neighbours
   & t-SNE KL \\
-Global term & Profile likelihood of a measurement model, point to 64 landmarks
+Global term & Rank-copula distance model on a regular pair graph ($K_{\mathrm{glob}}=64$ peers/point)
   & Pearson correlations, point to 64 landmarks and between patch centroids
   & Correlation of map distances with ranks of data distances, point to 64 landmarks and between cluster centres
   & Quadratic penalty towards scaled PCA \\
-Weights & One, $\lambda$
+Weights & One, $\lambda=2$
   & Several, scaled by a macro-scale factor
   & Two (6 and 0.5)
   & One \\
-Schedule & None & Early exaggeration, two phases, chart polish & Early exaggeration, global terms ramped in after it & Early exaggeration \\
+Schedule & Balanced early exaggeration ($\rho=4\to1$, no polish) & Early exaggeration, two phases, chart polish & Early exaggeration, global terms ramped in after it & Early exaggeration \\
 Curved manifolds & Target chosen by held-out fit; coarse scales in its geometry
   & Sheet detector blends ambient and geodesic targets
   & Euclidean by default; geodesic and automatic options

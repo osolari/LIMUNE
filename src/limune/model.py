@@ -40,6 +40,8 @@ from .targets import (
     geodesic_targets,
     intrinsic_coordinates,
     landmark_mds,
+    pair_targets,
+    regular_pair_graph,
 )
 
 
@@ -68,27 +70,31 @@ class LIMUNE:
         self,
         n_components: int = 2,
         nu: float = 1.0,
-        lam: float = 1.0,
-        global_model: str = "gauss",
+        lam: float = 2.0,
+        global_model: str = "copula",
         target: str = "ambient",
-        n_landmarks: int = 64,
+        n_landmarks: int = 128,
+        pair_graph: str = "regular",
+        n_global_pairs: int = 64,
         affinity: str = "ea",
-        max_scale: str | int | list = "n/4",
-        k_dense: int = 32,
-        k_coarse: int = 8,
+        max_scale: str | int | list = "adaptive",
+        k_dense: int = 64,
+        k_coarse: int = 12,
         graph_k: int = 15,
         metric: str = "euclidean",
         init: str = "lmds",
         init_scale: float = 1.0,
-        exaggeration: float = 1.0,
+        repulsion_weight: float = 1.0,
+        exaggeration: float = 4.0,
         n_early: int = 250,
         learning_rate: float | str = "auto",
-        max_iter: int = 1500,
+        max_iter: int = 750,
         min_iter: int = 250,
         tol: float = 1e-4,
         step_cap: float = 0.1,
         precondition: bool = True,
         exact_threshold: int | str = "auto",
+        knn_method: str = "auto",
         novelty: bool = True,
         device: str = "auto",
         seed: int = 0,
@@ -100,6 +106,8 @@ class LIMUNE:
         self.global_model = global_model
         self.target = target
         self.n_landmarks = n_landmarks
+        self.pair_graph = pair_graph
+        self.n_global_pairs = n_global_pairs
         self.affinity = affinity
         self.max_scale = max_scale
         self.k_dense = k_dense
@@ -108,6 +116,7 @@ class LIMUNE:
         self.metric = metric
         self.init = init
         self.init_scale = float(init_scale)
+        self.repulsion_weight = float(repulsion_weight)
         self.exaggeration = float(exaggeration)
         self.n_early = n_early
         self.learning_rate = learning_rate
@@ -117,6 +126,7 @@ class LIMUNE:
         self.step_cap = float(step_cap)
         self.precondition = precondition
         self.exact_threshold = exact_threshold
+        self.knn_method = knn_method
         self.novelty = novelty
         self.device = device
         self.seed = seed
@@ -131,12 +141,18 @@ class LIMUNE:
             raise ValueError(f"nu must be > 0, got {self.nu}")
         if not math.isfinite(self.lam) or self.lam < 0.0:
             raise ValueError(f"lam must be >= 0, got {self.lam}")
-        if self.global_model not in ("gauss", "lognormal"):
-            raise ValueError(f"global_model must be 'gauss' or 'lognormal', got {self.global_model!r}")
+        if self.global_model not in ("copula", "gauss", "lognormal"):
+            raise ValueError(f"global_model must be 'copula', 'gauss' or 'lognormal', got {self.global_model!r}")
         if self.target not in ("ambient", "geodesic", "diffusion", "auto"):
             raise ValueError(f"target must be 'ambient', 'geodesic', 'diffusion' or 'auto', got {self.target!r}")
+        if self.pair_graph not in ("regular", "bipartite"):
+            raise ValueError(f"pair_graph must be 'regular' or 'bipartite', got {self.pair_graph!r}")
+        if self.n_global_pairs < 1:
+            raise ValueError(f"n_global_pairs must be >= 1, got {self.n_global_pairs}")
         if self.affinity not in ("ea", "sea"):
             raise ValueError(f"affinity must be 'ea' or 'sea', got {self.affinity!r}")
+        if self.knn_method not in ("auto", "exact", "ivf"):
+            raise ValueError(f"knn_method must be 'auto', 'exact' or 'ivf', got {self.knn_method!r}")
         if self.n_landmarks < 2:
             raise ValueError(f"n_landmarks must be >= 2, got {self.n_landmarks}")
         if self.k_dense < 2 or self.k_coarse < 2 or self.graph_k < 2:
@@ -145,8 +161,8 @@ class LIMUNE:
             raise ValueError(f"unknown metric {self.metric!r}; use 'euclidean', 'cosine' or 'correlation'")
         if self.init not in ("lmds", "pca", "random"):
             raise ValueError(f"init must be 'lmds', 'pca' or 'random', got {self.init!r}")
-        if self.init_scale <= 0.0 or self.exaggeration <= 0.0 or self.step_cap <= 0.0:
-            raise ValueError("init_scale, exaggeration and step_cap must be > 0")
+        if self.init_scale <= 0.0 or self.repulsion_weight <= 0.0 or self.exaggeration <= 0.0 or self.step_cap <= 0.0:
+            raise ValueError("init_scale, repulsion_weight, exaggeration and step_cap must be > 0")
         if self.max_iter < 1:
             raise ValueError(f"max_iter must be >= 1, got {self.max_iter}")
 
@@ -204,7 +220,6 @@ class LIMUNE:
         L = min(self.n_landmarks, n)
         landmarks = torch.randperm(n, generator=gen)[:L].sort().values.to(dev)
         T, self._diff_state = self._targets(Xt, landmarks, target)
-        glob = DistanceLikelihood(T, landmarks, self.global_model) if self.lam > 0 else None
         # coarse-scale neighbourhoods in the target's geometry (see affinities.multiscale_affinities)
         self._lmds_state: LMDSState | None = None
         if target == "diffusion":
@@ -214,14 +229,26 @@ class LIMUNE:
             self._Xcoarse, self._lmds_state = intrinsic_coordinates(T, landmarks, return_state=True)
         else:
             self._Xcoarse = None
+        if self.lam > 0:
+            if self.pair_graph == "regular":
+                peers = regular_pair_graph(n, self.n_global_pairs, self.seed, dev)
+                X_pair = Xt if self._Xcoarse is None else self._Xcoarse
+                T_pair = pair_targets(X_pair, peers)
+                glob = DistanceLikelihood(T_pair, model=self.global_model, peers=peers)
+            else:
+                glob = DistanceLikelihood(T, landmarks=landmarks, model=self.global_model)
+        else:
+            glob = None
         timings["targets"] = time.perf_counter() - t
 
         t = time.perf_counter()
         self.msa_ = multiscale_affinities(
-            Xt, self.max_scale, self.k_dense, self.k_coarse, self.affinity, self.seed, X_coarse=self._Xcoarse
+            Xt, self.max_scale, self.k_dense, self.k_coarse, self.affinity, self.seed,
+            X_coarse=self._Xcoarse, knn_method=self.knn_method,
         )
         timings["affinities"] = time.perf_counter() - t
         rows, cols, P = self.msa_.rows, self.msa_.cols, self.msa_.vals
+        undirected_msa = self.msa_.undirected
         plogp = self.msa_.plogp
 
         if self.init == "lmds":
@@ -234,10 +261,13 @@ class LIMUNE:
             Y = torch.randn(n, self.n_components, generator=gen).to(dev)
         else:
             raise ValueError(f"unknown init {self.init!r}")
+        if self.pair_graph == "regular" and target == "ambient" and n > 250_000:
+            T = None  # free (N, L) init table at mega-scale; transform() uses _X[landmarks_] directly
         Y = (Y - Y.mean(0)) / Y[:, 0].std().clamp_min(1e-12) * self.init_scale
         Y = Y.contiguous()
 
         nu, c = self.nu, 2.0 * (self.nu + 1.0) / self.nu
+        gamma = self.repulsion_weight
         upd = torch.zeros_like(Y)
         gains = torch.ones_like(Y)
         hist, glob_hist, capped_hist = [], [], []
@@ -248,27 +278,55 @@ class LIMUNE:
             rho = self.exaggeration if early else 1.0
             mom = 0.5 if early else 0.8
             lr = max(n / rho, 50.0) if self.learning_rate == "auto" else float(self.learning_rate)
+            # Keep global-to-local balance during early exaggeration; at it > n_early rho=1 so exact stationary point of L(Y)
+            lam_now = (rho * self.lam) if (early and self.global_model == "copula") else self.lam
 
-            diff = Y[rows] - Y[cols]
-            d2 = (diff * diff).sum(1)
-            u = 1.0 / (1.0 + d2 / nu)
-            A = torch.zeros_like(Y).index_add_(0, rows, (P * u)[:, None] * diff)
-            Z, F, info = repulsion(Y, nu, self.exact_threshold)
-            grad = c * (rho * A - F / Z.to(Y.dtype))
-            k_att = c * rho * torch.zeros(n, device=dev, dtype=Y.dtype).index_add_(0, rows, P * u)   # KL curvature
-            logw = -0.5 * (nu + 1.0) * torch.log1p(d2.double() / nu)
-            kl = plogp - float((P.double() * logw).sum()) + float(torch.log(Z))
+            if not undirected_msa:
+                diff = Y[rows] - Y[cols]
+                d2 = (diff * diff).sum(1)
+                u = 1.0 / (1.0 + d2 / nu)
+                A = torch.zeros_like(Y).index_add_(0, rows, (P * u)[:, None] * diff)
+                Z, F, info = repulsion(Y, nu, self.exact_threshold)
+                grad = c * (rho * A - gamma * F / Z.to(Y.dtype))
+                k_att = c * rho * torch.zeros(n, device=dev, dtype=Y.dtype).index_add_(0, rows, P * u)   # KL curvature
+                logw = -0.5 * (nu + 1.0) * torch.log1p(d2.double() / nu)
+                kl = plogp - float((P.double() * logw).sum()) + gamma * float(torch.log(Z))
+            else:
+                A = torch.zeros_like(Y)
+                k_raw = torch.zeros(n, device=dev, dtype=Y.dtype)
+                p_logw = 0.0
+                edge_step = 16_000_000
+                for es in range(0, P.shape[0], edge_step):
+                    ee = min(P.shape[0], es + edge_step)
+                    ri = rows[es:ee].to(dev, non_blocking=True).long()
+                    cj = cols[es:ee].to(dev, non_blocking=True).long()
+                    pv = P[es:ee].to(dev, non_blocking=True)
+                    diff = Y[ri] - Y[cj]
+                    d2 = (diff * diff).sum(1)
+                    u = 1.0 / (1.0 + d2 / nu)
+                    pu = pv * u
+                    f_edge = pu[:, None] * diff
+                    A.index_add_(0, ri, f_edge)
+                    A.index_add_(0, cj, -f_edge)
+                    k_raw.index_add_(0, ri, pu)
+                    k_raw.index_add_(0, cj, pu)
+                    logw = -0.5 * (nu + 1.0) * torch.log1p(d2.double() / nu)
+                    p_logw += 2.0 * float((pv.double() * logw).sum().item())
+                Z, F, info = repulsion(Y, nu, self.exact_threshold)
+                grad = c * (rho * A - gamma * F / Z.to(Y.dtype))
+                k_att = c * rho * k_raw
+                kl = plogp - p_logw + gamma * float(torch.log(Z))
             loss = kl
             if glob is not None:
                 gval, ggrad, gcurv = glob.loss_grad_curv(Y, need_curvature=self.precondition)
-                grad = grad + self.lam * ggrad
-                loss = kl + self.lam * gval
+                grad = grad + lam_now * ggrad
+                loss = kl + lam_now * gval
                 glob_hist.append(gval)
                 # Jacobi preconditioning: the learning rate N is calibrated to the KL curvature k_i; where the
                 # distance likelihood's curvature lam * h_i dominates (r near 1, or on landmarks where n_a ~ N),
                 # scale the step by k_i / (k_i + lam h_i) so every point takes a Newton-sized step.
                 if self.precondition and gcurv is not None:
-                    h = self.lam * gcurv
+                    h = lam_now * gcurv
                     grad = grad * (k_att / (k_att + h).clamp_min(1e-30))[:, None]
             hist.append(loss)
 
@@ -359,6 +417,7 @@ class LIMUNE:
         if use_glob:
             Yl = Yref[self.landmarks_]
         nu, c = self.nu, 2.0 * (self.nu + 1.0) / self.nu
+        gamma = self.repulsion_weight
         rms_ref = max(float(Yref.pow(2).sum(1).mean().sqrt()), 1e-6)
         cap = max(0.05 * rms_ref, 0.5)
         stop_thresh = tol * rms_ref
@@ -370,7 +429,7 @@ class LIMUNE:
                 u = 1.0 / (1.0 + (diff * diff).sum(-1) / nu)
                 A = ((probs * u)[..., None] * diff).sum(1)
                 z, F = self._frozen.at(y)
-                grad = c * (A - F / z.clamp_min(1e-30)[:, None].to(y.dtype))
+                grad = c * (A - gamma * F / z.clamp_min(1e-30)[:, None].to(y.dtype))
                 curv = c * (probs * u).sum(1)
                 if use_glob:
                     assert Tq is not None

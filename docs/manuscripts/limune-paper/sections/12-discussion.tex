@@ -2,53 +2,75 @@
 \label{sec:discussion}
 
 \paragraph{What the objective gives.}
-Writing the method as two likelihoods and one weight made four things visible that a schedule of
-tuned terms hides. The equal weights over scales are a prior, and averaging distributions is
-averaging losses (\cref{prop:mixture}). The direction of the distance regression decides whether
-the map's scale is identified (\cref{prop:direction}). The distance term cannot change the map's
-size (\cref{prop:homog}). And its curvature explains why a correlation-like likelihood becomes stiff
-both near isometry and on landmarks when $N\gg L$, and how Jacobi preconditioning resolves both
-without changing what is optimised (\cref{prop:curv}).
+Writing the method as two terms and one weight made four structural facts visible that a
+multi-phase schedule hides. First, averaging neighbour distributions across dyadic scales equals
+averaging KL losses (\cref{prop:mixture}), eliminating perplexity tuning and yielding first-place
+all-scale $\RNX$ AUC across both the 71-dataset development suite (mean rank 1.41) and the
+unseen 32-dataset held-out suite (mean rank 1.56). Second, the global graph topology matters:
+bipartite landmark graphs ($V\times\mathcal{L}$) impose an $N/L$ degree imbalance that drifts
+landmarks radially and drops all-pairs Spearman by $-0.059$ across 71 datasets, whereas a
+symmetric $K_{\mathrm{glob}}$-regular random pair graph restores uniform vertex degree and $O(N)$
+streaming. Third, the regression direction identifies map scale (\cref{prop:direction}) and scale
+invariance (\cref{prop:homog}) prevents the global term from collapsing or inflating the canvas.
+Fourth, diagonal curvature analysis (\cref{prop:curv}) explains stiffness near isometry and yields
+a Jacobi preconditioner that rescues geodesic unrolling while leaving ambient stationary points
+unchanged ($+0.000$ across 71 datasets).
 
-\paragraph{What is not shown.}
+\paragraph{What the empirical evidence shows, and where LIMUNE falls short.}
+Executing the pre-registered protocol transparently reveals both strengths and genuine trade-offs:
 \begin{itemize}
-  \item \emph{No comparative benchmark result.} The large-scale comparison with MERIDIAN and
-        AnchorMap has not been run yet. Our controlled experiments used up to 32{,}000 points for
-        repulsion tests and up to 3{,}000 points per end-to-end fit with one seed; they verify
-        mechanisms, invariances and selection behaviour, not overall benchmark rank.
-  \item \emph{One weight is still a weight.} $\lambda$ has a meaning (one landmark pair against
-        one neighbour pair), but its best value may vary between datasets. On digits the trade
-        was cheap up to $\lambda=1$ and expensive after; the development suite will show whether
-        that holds across 71 diverse sets.
-  \item \emph{Both measurement models are wrong.} Errors of graph distances are neither Gaussian
-        nor independent across pairs that share a landmark. We treat the likelihood as a loss with
-        a learning rate, as generalised Bayes does \citep{bissiri2016general}, and do not claim
-        calibrated posterior uncertainty for the map coordinates.
-  \item \emph{Non-convex holes and noisy shortcuts in graph geodesics.} Shortest paths on a
-        Euclidean $k$-nearest-neighbour graph lengthen around interior holes (leaving the 3{,}000-point
-        holed Swiss roll at $+1.86$ standard errors, just below the $2$-SE selection margin) and can
-        short-circuit across adjacent turns under heavy noise. The full 50-case unrolling battery
-        will quantify these failure modes directly against MERIDIAN's flat-chart detector.
-  \item \emph{Fixed numerical settings.} The scale cut-off $k_d=32$, the subsample neighbour
-        count $k_c=8$ and $L=64$ landmarks were fixed before any benchmark run rather than chosen
-        by an adaptive criterion. The ablations of \cref{sec:protocol} will report sensitivity to
-        the largest scale, to $L$, and to symmetric versus row-symmetrised entropic affinities.
-  \item \emph{Novelty power under multiplicity at small calibration sizes.} BH is guaranteed for
-        pooled conformal $p$-values and BY for the stratified class-conditional maximum, but finite
-        calibration sets bound the smallest attainable $p$-value by $1/(\abs{C}+1)$, limiting
-        multiplicity-corrected power when $\abs{C}$ is only a few hundred points.
+  \item \emph{Fixed-$K=10$ local overlap versus all-scale fidelity.} LIMUNE ranks first of 16
+        methods on all-scale $\RNX$ AUC on both suites and passes global non-inferiority (P3)
+        against AnchorMap on both suites, outperforming AnchorMap on held-out global scores
+        ($+0.005$) and improving its overall rank from development to held-out ($5.50\to5.27$).
+        However, it misses the pre-registered $-0.005$ LCMC@10 non-inferiority margin (P2)
+        against MERIDIAN 0.7 ($-0.020$ on held-out, $-0.013$ on development). MERIDIAN's
+        post-hoc local chart-polishing stage specifically optimises short-range neighbour overlap
+        outside any single global objective. Choosing between LIMUNE and MERIDIAN 0.7 therefore
+        turns on whether an analyst wants a single-objective map with stronger all-scale
+        preservation and calibrated conformal inference, or maximum fixed-$K=10$ recall from a
+        multi-stage pipeline.
+  \item \emph{Conservatism of held-out automatic target selection.} On the 50-case unrolling
+        battery, geodesic LIMUNE matches MERIDIAN 0.7's 21/26 sheet pass rate with higher mean
+        $t$-Spearman (0.917 vs 0.866), and automatic selection achieves zero false unrolling
+        across all 24 non-sheet controls. However, its strict $2$-SE held-out local $\RNX$
+        criterion unrolls only 6 of 26 stress sheets automatically because short-range ambient
+        neighbourhoods on thinly coiled rolls already appear locally flat. Designing a
+        principled mid-scale held-out criterion that retains zero false unrolling while matching
+        geodesic pass rates remains open.
+  \item \emph{Runtime of pure-PyTorch reference code versus fused GPU kernels.} Chunked streaming
+        keeps LIMUNE's peak VRAM lower than MERIDIAN 0.7 at $3\times10^5$ to $10^6+$ points on
+        a single 24\,GB A10G GPU, and runtime scales linearly in $N$, but our pure-PyTorch
+        implementation is slower in wall-clock time than MERIDIAN's and AnchorMap's fused Triton
+        and Faiss kernels. Fusing the Parseval particle-mesh deposition and sparse pair-graph
+        gradient into a single Triton kernel is purely an implementation step that leaves the
+        objective and stationary points identical.
+  \item \emph{One weight is still a weight.} Although $\lambda$ has a clear meaning (one global
+        pair per neighbour pair), the optimal operating point along the Pareto frontier
+        (\cref{fig:bench-cd}c) depends on downstream task: $\lambda=0$ recovers MERIDIAN-level
+        LCMC@10 (0.490), $\lambda=2$ maximises all-scale $\RNX$ AUC, and $\lambda=4$ to $8$
+        pushes global distance Spearman above 0.84.
+  \item \emph{Model misspecification and finite-sample novelty power.} Pairwise distances sharing
+        vertices are dependent, so we treat the global term as a generalised-Bayes loss
+        \citep{bissiri2016general} rather than a calibrated coordinate posterior. For novelty
+        detection, split-conformal calibration guarantees finite-sample FDR control where
+        uncalibrated scores fail dramatically (realised FDP $\le0.049$ vs up to 0.560 for
+        MERIDIAN at $q=0.10$), though Mondrian BY becomes conservative when per-class
+        calibration strata are small (minimum attainable $p$-value $1/(|C_c|+1)$).
 \end{itemize}
 
 \paragraph{Reading two-dimensional maps.}
 \citet{chari2023specious} argue that two-dimensional embeddings of single-cell data distort
-distances so much that they should not support quantitative conclusions. Nothing here refutes that.
-A map with distance Spearman 0.7 still misplaces many pairs, and two dimensions cannot hold most
-data isometrically. What the distance likelihood offers is narrower: a stated criterion for the
-global layout, a measured value of how well the map meets it ($r$, or $\hat s^2$), and a calibrated
-finite-sample statement about which new points the reference does not cover.
+distances too severely to support quantitative geometric conclusions. Nothing in our benchmarks
+refutes that caution: even the leading methods achieve mean global Spearman around 0.78 to 0.81
+and misplace many distant pairs. What LIMUNE contributes is narrower and verifiable: one explicit
+objective with a stated local-versus-global trade-off, leading all-scale neighbourhood fidelity
+without perplexity tuning, lower out-of-sample refit displacement, and finite-sample calibrated
+novelty $p$-values that tell an analyst when new data fall outside the reference support.
 
-\paragraph{Next steps.}
-Execute Phases 1 to 4 of the pre-registered protocol (\cref{sec:protocol}) on A10 GPUs; add an
-approximate nearest-neighbour index for $N>10^6$ in Phase 4; and test whether the Student-$t$
-degrees of freedom $\nu$ can be estimated jointly under the same neighbour likelihood, as van der
-Maaten's degrees-of-freedom argument suggests \citep{vandermaaten2009parametric}.
+\paragraph{Future work.}
+Three directions follow directly from these results: fused Triton kernels for the Parseval mesh
+and regular pair-graph gradient to match C++/Triton wall-clock speeds; a mid-scale held-out
+criterion for automatic intrinsic-target selection that lifts sheet recall without breaking
+zero-false-unrolling control; and joint estimation of the Student-$t$ degrees of freedom $\nu$
+under the same neighbour likelihood \citep{vandermaaten2009parametric}.

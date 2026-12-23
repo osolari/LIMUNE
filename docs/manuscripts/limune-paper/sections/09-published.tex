@@ -55,7 +55,7 @@ t-SNE (openTSNE) & 6.25 & 5.91 to 6.59 & 0.501 \\
         documentation reports a lead of 0.22 ranks over AnchorMap \citep{tarashansky2026meridian}.
         That is smaller than either method's interval half-width and a tenth of the critical
         difference. Whether it is real needs a paired test on per-dataset scores of version 0.7,
-        which are not published; our Phase 1 reruns will produce them.
+        which are not published; our five-seed reruns in \cref{sec:benchmarks} supply them.
 \end{itemize}
 Intervals on mean ranks are not intervals on paired differences, which can be narrower. The
 Nemenyi test is conservative. Paired tests are therefore the right instrument, and they are what
@@ -73,7 +73,7 @@ Paired comparisons separate what the ranks blur.
         Bayesian test gives NCVis+ a posterior probability of 0.78 of being better. Means and ranks
         disagree because AnchorMap's wins are large and its losses small.
 \end{itemize}
-\begin{cautionbox}[What follows for the comparison we plan]
+\begin{cautionbox}[What follows for our comparison]
 A difference of a few tenths of a mean rank, from one seed per method, cannot be called a win on
 this suite. Our protocol (\cref{sec:protocol}) therefore uses five seeds, paired tests with a
 region of practical equivalence, a held-out suite, and reports means and ranks side by side.

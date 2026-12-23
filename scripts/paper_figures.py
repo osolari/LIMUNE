@@ -18,9 +18,10 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 WIDTH = 6.0
-C = dict(limune="steelblue", meridian="crimson", anchormap="goldenrod", tsne="forestgreen", umap="black",
-         other="#8C8C8C", pca="#8C8C8C")
-NAMES = {"anchormap": "AnchorMap", "meridian": "MERIDIAN 0.4", "ncvisplus": "NCVis+", "dreams": "DREAMS",
+C = dict(limune="steelblue", meridian="crimson", meridian07="crimson", anchormap="goldenrod", tsne="forestgreen",
+         umap="black", other="#8C8C8C", pca="#8C8C8C")
+NAMES = {"limune": "LIMUNE", "limune-auto": "LIMUNE (auto)", "meridian07": "MERIDIAN 0.7",
+         "anchormap": "AnchorMap", "meridian": "MERIDIAN 0.4", "ncvisplus": "NCVis+", "dreams": "DREAMS",
          "tsne": "t-SNE (openTSNE)", "torchdr_umap": "UMAP (TorchDR)", "trimap": "TriMap", "cuml_umap": "UMAP (cuML)",
          "cuml_tsne": "t-SNE (cuML)", "umap": "UMAP", "localmap": "LocalMAP", "umato": "UMATO", "pacmap": "PaCMAP",
          "pca": "PCA", "phate": "PHATE"}
@@ -38,9 +39,13 @@ def style():
 
 
 def _colour(m):
+    if m.startswith("limune"):
+        return C["limune"]
+    if m.startswith("meridian"):
+        return C["meridian"]
     if m in ("tsne", "cuml_tsne"):
         return C["tsne"]
-    if m in ("umap", "cuml_umap", "torchdr_umap"):
+    if m in ("umap", "cuml_umap", "torchdr_umap", "umap_rand"):
         return C["umap"]
     return C.get(m, C["other"])
 
@@ -241,22 +246,607 @@ def fig_roll(res_dir):
     return fig
 
 
-FIGS = {"published_ranks": ("ranks", fig_ranks), "fft": ("res", fig_fft), "digits": ("res", fig_digits),
-        "novelty": ("res", fig_novelty), "roll": ("res", fig_roll)}
+# ----------------------------------------------------------------------------------------------
+# Section 11 benchmark and secondary audit figures
+# ----------------------------------------------------------------------------------------------
+def _draw_rank_panel(ax, boot_df: pd.DataFrame, cd: float, score_key: str, xlabel: str, title: str):
+    b = boot_df[boot_df.score == score_key].sort_values("mean", ascending=False)
+    y = np.arange(len(b))
+    for yi, (_, r) in zip(y, b.iterrows()):
+        col = _colour(r.method)
+        lw = 2.0 if r.method in ("limune", "meridian07", "anchormap") else 1.3
+        ax.plot([r.lo, r.hi], [yi, yi], color=col, lw=lw, solid_capstyle="butt")
+        ax.plot(r["mean"], yi, "o", color=col, ms=4.2, mec="black", mew=0.45)
+    ax.set_yticks(y)
+    ax.set_yticklabels([NAMES.get(m, m) for m in b.method], fontsize=7)
+    ax.set_xlabel(xlabel)
+    xmax = max(float(b.hi.max()) + 1.0, 12.0)
+    ax.set_xlim(1.0, xmax)
+    ax.set_ylim(-0.7, len(b) + 0.9)
+    top = len(b) + 0.18
+    x0 = max(1.5, xmax - cd - 0.6)
+    ax.plot([x0, x0 + cd], [top, top], color="black", lw=1.1)
+    ax.plot([x0, x0], [top - 0.18, top + 0.18], color="black", lw=0.9)
+    ax.plot([x0 + cd, x0 + cd], [top - 0.18, top + 0.18], color="black", lw=0.9)
+    ax.text(x0 - 0.12, top, f"Nemenyi CD ({cd:.2f})", va="center", ha="right", fontsize=7)
+    ax.set_title(title, loc="left")
+
+
+def fig_bench_cd(root_dir):
+    dev_dir = os.path.join(root_dir, "phase3_dev")
+    bt = pd.read_csv(os.path.join(dev_dir, "bootstrap_ranks.csv"))
+    fn = pd.read_csv(os.path.join(dev_dir, "friedman_nemenyi.csv")).set_index("score")
+    sc = pd.read_csv(os.path.join(dev_dir, "scores_mean.csv"))
+
+    fig = plt.figure(figsize=(WIDTH, 5.8), layout="constrained")
+    gs = fig.add_gridspec(2, 2, height_ratios=[1.35, 1.0])
+    ax_a = fig.add_subplot(gs[0, 0])
+    ax_b = fig.add_subplot(gs[0, 1])
+    cd_all = float(fn.loc["overall", "nemenyi_cd"])
+    cd_rnx = float(fn.loc["rnx", "nemenyi_cd"]) if "rnx" in fn.index else cd_all
+    _draw_rank_panel(ax_a, bt, cd_all, "all", "Overall 7-metric rank (1 = best)", "Overall rank (71 sets)")
+    _draw_rank_panel(ax_b, bt, cd_rnx, "rnx" if (bt.score == "rnx").any() else "all", "$R_{NX}$ AUC rank (1 = best)", "All-scale $R_{NX}$ rank")
+    _letter(ax_a, "a", dx=-0.38, dy=1.02)
+    _letter(ax_b, "b", dx=-0.38, dy=1.02)
+
+    ax_c = fig.add_subplot(gs[1, :])
+    sc_base = sc[~sc.method.str.startswith("limune-")].copy()
+    sc_base["glob_mean"] = sc_base[["spearman", "demap", "centroid_spearman"]].mean(axis=1, skipna=True)
+    pts = sc_base.groupby("method")[["lcmc_raw", "glob_mean", "rnx_auc"]].mean()
+    label_offsets = {
+        "limune": (-0.052, 0.015, "left"),
+        "meridian07": (-0.072, 0.036, "left"),
+        "anchormap": (-0.056, -0.042, "left"),
+        "ncvisplus": (-0.055, -0.025, "left"),
+        "dreams": (-0.048, -0.024, "left"),
+        "tsne": (-0.075, -0.025, "left"),
+        "umap": (-0.018, -0.032, "left"),
+        "pca": (0.008, 0.008, "left"),
+    }
+    for m, r in pts.iterrows():
+        col = _colour(m)
+        ms = 6.2 if m in ("limune", "meridian07", "anchormap", "tsne", "umap") else 4.2
+        ax_c.plot(r.lcmc_raw, r.glob_mean, "o", color=col, ms=ms, mec="black", mew=0.5, zorder=4 if ms > 5 else 2)
+        if m in label_offsets:
+            dx, dy, ha = label_offsets[m]
+            tcol = col if col != "#8C8C8C" else "#444444"
+            if m in ("limune", "meridian07", "anchormap"):
+                ax_c.annotate(
+                    NAMES.get(m, m),
+                    xy=(r.lcmc_raw, r.glob_mean),
+                    xytext=(r.lcmc_raw + dx, r.glob_mean + dy),
+                    fontsize=7.2, fontweight="bold" if m == "limune" else "normal",
+                    color=tcol, ha=ha, va="center",
+                    arrowprops=dict(arrowstyle="-", color=tcol, lw=0.7, shrinkA=0, shrinkB=3.5),
+                    zorder=6,
+                )
+            else:
+                ax_c.text(r.lcmc_raw + dx, r.glob_mean + dy, NAMES.get(m, m), fontsize=6.8, color=tcol, ha=ha, va="center")
+
+    # Overlay LIMUNE lambda trajectory if ablation scores exist
+    abl_p = os.path.join(dev_dir, "ablations_mean.csv")
+    sc_all = pd.concat([sc, pd.read_csv(abl_p)], ignore_index=True) if os.path.exists(abl_p) else sc
+    lam_map = {"limune-lam0": 0.0, "limune-lam0.5": 0.5, "limune-lam1": 1.0, "limune-lam1.5": 1.5, "limune": 2.0, "limune-lam4": 4.0, "limune-lam8": 8.0}
+    lam_rows = []
+    for mk, lv in sorted(lam_map.items(), key=lambda t: t[1]):
+        sub = sc_all[sc_all.method == mk]
+        if len(sub) > 0:
+            gm = sub[["spearman", "demap", "centroid_spearman"]].mean(axis=1, skipna=True).mean()
+            lam_rows.append((lv, float(sub.lcmc_raw.mean()), float(gm)))
+    if len(lam_rows) >= 3:
+        lx = [t[1] for t in lam_rows]
+        ly = [t[2] for t in lam_rows]
+        ax_c.plot(lx, ly, "--", color=C["limune"], lw=1.1, alpha=0.85, label="LIMUNE $\\lambda \\in [0, 8]$ path")
+        ax_c.legend(loc="lower left", fontsize=7)
+    ax_c.set_xlim(0.10, 0.525)
+    ax_c.set_ylim(0.46, 0.845)
+    ax_c.set_xlabel("Mean LCMC@10 across 71 datasets (local fidelity)")
+    ax_c.set_ylabel("Mean global score (Spear., DEMaP, Centr.)")
+    ax_c.set_title("Local-versus-global Pareto frontier on the 71-dataset development suite", loc="left")
+    _letter(ax_c, "c", dx=-0.12, dy=1.03)
+    return fig
+
+
+def fig_gallery(root_dir):
+    dev_dir = os.path.join(root_dir, "phase3_dev")
+    ho_dir = os.path.join(root_dir, "phase4_heldout")
+    npz_p = os.path.join(dev_dir, "gallery_maps.npz")
+    maps = np.load(npz_p)
+    sc_dev = pd.read_csv(os.path.join(dev_dir, "scores_mean.csv"))
+    sc_ho = pd.read_csv(os.path.join(ho_dir, "scores_mean.csv")) if os.path.exists(os.path.join(ho_dir, "scores_mean.csv")) else pd.DataFrame()
+    sc_both = pd.concat([sc_dev, sc_ho], ignore_index=True)
+
+    rows_cfg = [
+        ("merroll", "Swiss roll\n(15k)", "viridis"),
+        ("mammoth", "Mammoth\n(10k)", "tab10"),
+        ("mertree", "Cluster tree\n(30k)", "tab20"),
+        ("hydra", "Hydra atlas\n(28.0k)", "tab20"),
+        ("immune", "Human immune\n(25.4k)", "tab20"),
+        ("mnist", "MNIST\n(70k)", "tab10"),
+    ]
+    cols_cfg = [("umap", "UMAP"), ("tsne", "t-SNE"), ("anchormap", "AnchorMap"), ("meridian07", "MERIDIAN 0.7"), ("limune", "LIMUNE")]
+
+    c13_p = os.path.join(root_dir, "phase4_secondary", "core13_meridian_protocol.csv")
+    c13 = pd.read_csv(c13_p).groupby(["data", "method"], as_index=False).mean(numeric_only=True) if os.path.exists(c13_p) else pd.DataFrame()
+
+    fig = plt.figure(figsize=(WIDTH, 7.6), layout="constrained")
+    sf_top, sf_bot = fig.subfigures(2, 1, height_ratios=[5.5, 1.95])
+    gs_top = sf_top.add_gridspec(len(rows_cfg), len(cols_cfg) + 1, width_ratios=[1.0] * len(cols_cfg) + [1.15])
+
+    for r_idx, (dkey, dlabel, cmap_name) in enumerate(rows_cfg):
+        c_vals = maps[f"{dkey}_c"] if f"{dkey}_c" in maps else None
+        for c_idx, (mkey, mlabel) in enumerate(cols_cfg):
+            ax = sf_top.add_subplot(gs_top[r_idx, c_idx])
+            arr_k = f"{dkey}_{mkey}"
+            if arr_k in maps:
+                Y = maps[arr_k]
+                step = max(1, len(Y) // 20000)
+                Ys = Y[::step]
+                cs = c_vals[::step] if c_vals is not None else "steelblue"
+                ax.scatter(Ys[:, 0], Ys[:, 1], c=cs, cmap=cmap_name if c_vals is not None else None,
+                           s=0.35, lw=0, rasterized=True)
+            ax.set_xticks([])
+            ax.set_yticks([])
+            ax.set_aspect("equal", adjustable="datalim")
+            if r_idx == 0:
+                ax.set_title(mlabel, loc="center", fontsize=8, fontweight="bold", color=_colour(mkey))
+            if c_idx == 0:
+                ax.set_ylabel(dlabel, fontsize=6.6, fontweight="bold", labelpad=3)
+
+        # Right-hand metric bar comparison (LCMC/10-NN & Global Spearman)
+        ax_bar = sf_top.add_subplot(gs_top[r_idx, len(cols_cfg)])
+        sub = sc_both[sc_both.data == dkey].set_index("method")
+        bar_ms = ["umap", "tsne", "anchormap", "meridian07", "limune"]
+        ym = np.arange(len(bar_ms))
+        if not sub.empty:
+            loc_v = [float(sub.loc[m, "knn10"]) if m in sub.index else 0.0 for m in bar_ms]
+            glo_col = "demap" if dkey == "merroll" else "spearman"
+            glo_v = [float(sub.loc[m, glo_col]) if m in sub.index else 0.0 for m in bar_ms]
+        elif not c13.empty and (c13.data == dkey).any():
+            sub_c = c13[c13.data == dkey].set_index("method")
+            loc_v = [float(sub_c.loc[m, "knn15_recall"]) if m in sub_c.index else 0.0 for m in bar_ms]
+            glo_v = [float(sub_c.loc[m, "global_spearman"]) if m in sub_c.index else 0.0 for m in bar_ms]
+        else:
+            loc_v, glo_v = [0.0] * len(bar_ms), [0.0] * len(bar_ms)
+        ax_bar.barh(ym + 0.17, loc_v, height=0.32, color=[_colour(m) for m in bar_ms], alpha=0.95)
+        ax_bar.barh(ym - 0.17, glo_v, height=0.32, color=[_colour(m) for m in bar_ms], alpha=0.42, hatch="//")
+        ax_bar.set_yticks([])
+        ax_bar.set_xlim(0.0, 1.05)
+        if r_idx == 0:
+            ax_bar.set_title("10-NN (solid)\nGlobal (hatch)", loc="left", fontsize=6.8)
+        if r_idx < len(rows_cfg) - 1:
+            ax_bar.set_xticklabels([])
+
+    # Bottom shift-vector panel across all dev (filled) and held-out (open) datasets: MERIDIAN 0.7 -> LIMUNE
+    gs_bot = sf_bot.add_gridspec(1, 2, width_ratios=[1.85, 1.0])
+    ax_sh = sf_bot.add_subplot(gs_bot[0, 0])
+    ax_dl = sf_bot.add_subplot(gs_bot[0, 1])
+    diffs_loc, diffs_glo, is_ho_list = [], [], []
+    for tag_ho, df_s in ((False, sc_dev), (True, sc_ho)):
+        if df_s.empty or not {"limune", "meridian07"}.issubset(set(df_s.method)):
+            continue
+        df_g = df_s.assign(gm=df_s[["spearman", "demap", "centroid_spearman"]].mean(axis=1, skipna=True))
+        pl = df_g.pivot(index="data", columns="method", values="lcmc_raw")[["meridian07", "limune"]].dropna()
+        pg = df_g.pivot(index="data", columns="method", values="gm")[["meridian07", "limune"]].dropna()
+        common = pl.index.intersection(pg.index)
+        for d in common:
+            x0, x1 = float(pl.loc[d, "meridian07"]), float(pl.loc[d, "limune"])
+            y0, y1 = float(pg.loc[d, "meridian07"]), float(pg.loc[d, "limune"])
+            ax_sh.annotate("", xy=(x1, y1), xytext=(x0, y0),
+                           arrowprops=dict(arrowstyle="->", lw=0.55, color=C["limune"], alpha=0.65))
+            ax_sh.plot(x0, y0, "o", ms=2.4, mfc="white" if tag_ho else C["meridian"], mec=C["meridian"], mew=0.6)
+            diffs_loc.append(x1 - x0)
+            diffs_glo.append(y1 - y0)
+            is_ho_list.append(tag_ho)
+    ax_sh.set_xlabel("LCMC@10 (local neighbourhood fidelity)")
+    ax_sh.set_ylabel("Mean global score")
+    ax_sh.set_title("Shift vectors: MERIDIAN 0.7 $\\rightarrow$ LIMUNE (filled: dev; open: held-out)", loc="left", fontsize=7.6)
+    _letter(ax_sh, "g", dx=-0.14, dy=1.04)
+
+    if diffs_loc:
+        dl_arr, dg_arr = np.asarray(diffs_loc), np.asarray(diffs_glo)
+        ax_dl.axvline(0.0, color="black", lw=0.8, ls="--")
+        rng = np.random.default_rng(0)
+        jit = rng.uniform(-0.14, 0.14, len(dl_arr))
+        ax_dl.scatter(dl_arr, np.ones_like(dl_arr) + jit, s=7, c=C["limune"], alpha=0.6)
+        ax_dl.scatter(dg_arr, np.zeros_like(dg_arr) + jit, s=7, c="goldenrod", alpha=0.7)
+        ax_dl.plot([np.median(dl_arr)] * 2, [0.75, 1.25], color="black", lw=1.6)
+        ax_dl.plot([np.median(dg_arr)] * 2, [-0.25, 0.25], color="black", lw=1.6)
+        ax_dl.set_yticks([0, 1])
+        ax_dl.set_yticklabels(["$\\Delta$ Global", "$\\Delta$ LCMC"], fontsize=7)
+        ax_dl.set_xlabel("LIMUNE $-$ MERIDIAN 0.7")
+        ax_dl.set_title("Paired gain", loc="left", fontsize=8)
+    return fig
+
+
+def fig_heldout_audit(root_dir):
+    ho_dir = os.path.join(root_dir, "phase4_heldout")
+    pr = pd.read_csv(os.path.join(ho_dir, "primary_criteria.csv"))
+    gap = pd.read_csv(os.path.join(ho_dir, "overfitting_gap.csv"))
+
+    fig = plt.figure(figsize=(WIDTH, 4.4), layout="constrained")
+    gs = fig.add_gridspec(2, 2, width_ratios=[1.05, 1.15])
+    ax_a = fig.add_subplot(gs[0, 0])
+    ax_b = fig.add_subplot(gs[1, 0])
+    ax_c = fig.add_subplot(gs[:, 1])
+
+    # Panel a: (P1) Bayesian signed-rank posteriors on R_NX AUC
+    p1 = pr[pr.criterion == "P1_rnx_auc"].reset_index(drop=True)
+    y_pos = np.arange(len(p1))
+    for i, r in p1.iterrows():
+        p_win, p_rope, p_lose = float(r.P_ours_better), float(r.P_rope), float(r.P_comp_better)
+        ax_a.barh(i, p_win, color=C["limune"], height=0.48, label="LIMUNE better" if i == 0 else "")
+        ax_a.barh(i, p_rope, left=p_win, color="#D0D0D0", height=0.48, label="ROPE ($\\pm 0.005$)" if i == 0 else "")
+        ax_a.barh(i, p_lose, left=p_win + p_rope, color=_colour(r.comparator), height=0.48, label="Comparator better" if i == 0 else "")
+    ax_a.set_yticks(y_pos)
+    ax_a.set_yticklabels([f"vs {NAMES.get(r.comparator, r.comparator)}" for _, r in p1.iterrows()], fontsize=7)
+    ax_a.set_xlim(0, 1)
+    ax_a.set_xlabel("Posterior probability")
+    ax_a.set_title("(P1) Held-out $R_{NX}$ AUC", loc="left")
+    ax_a.legend(loc="lower center", bbox_to_anchor=(0.5, 1.16), ncol=2, fontsize=6.5)
+    _letter(ax_a, "a", dx=-0.32, dy=1.04)
+
+    # Panel b: (P2) & (P3) non-inferiority forest plot
+    p23 = pr[pr.criterion.isin(["P2_lcmc_noninf", "P3_global_noninf"])].reset_index(drop=True)
+    yb = np.arange(len(p23))
+    labels_b = []
+    for i, r in p23.iterrows():
+        ax_b.plot([r.ci_lo, r.ci_hi], [i, i], color=C["limune"], lw=2.0)
+        ax_b.plot(r.mean_diff, i, "o", color=C["limune"], mec="black", ms=5)
+        ax_b.plot([r.margin, r.margin], [i - 0.28, i + 0.28], color="crimson", lw=1.2, ls="--")
+        labels_b.append("(P2) LCMC\nvs MER 0.7" if "P2" in r.criterion else "(P3) Global\nvs AnchorMap")
+    ax_b.axvline(0.0, color="black", lw=0.7, ls=":")
+    ax_b.set_yticks(yb)
+    ax_b.set_yticklabels(labels_b, fontsize=7)
+    ax_b.set_xlabel("Paired difference (dashed: margin)")
+    ax_b.set_title("Held-out non-inferiority checks", loc="left")
+    _letter(ax_b, "b", dx=-0.32, dy=1.04)
+
+    # Panel c: Overfitting audit (Dev rank vs Held-out rank across all 16 methods)
+    lims = [1.5, max(float(gap[["rank_dev", "rank_heldout"]].max().max()) + 0.8, 12.5)]
+    ax_c.plot(lims, lims, "--", color="#666666", lw=0.9, label="Zero generalisation gap")
+    ho_offsets = {
+        "limune": (0.28, -0.05, "left"),
+        "meridian07": (0.28, -0.02, "left"),
+        "anchormap": (-0.25, 0.25, "right"),
+        "ncvisplus": (0.28, -0.02, "left"),
+        "dreams": (0.28, 0.0, "left"),
+        "tsne": (0.28, 0.0, "left"),
+        "umap": (0.25, 0.0, "left"),
+        "pca": (0.25, 0.0, "left"),
+    }
+    for _, r in gap.iterrows():
+        col = _colour(r.method)
+        ms = 6.0 if r.method in ("limune", "meridian07", "anchormap", "ncvisplus", "dreams", "tsne") else 4.2
+        ax_c.plot(r.rank_dev, r.rank_heldout, "o", color=col, ms=ms, mec="black", mew=0.45)
+        if r.method in ho_offsets:
+            dx, dy, ha = ho_offsets[r.method]
+            ax_c.text(r.rank_dev + dx, r.rank_heldout + dy, NAMES.get(r.method, r.method), fontsize=6.8, va="center", ha=ha,
+                      fontweight="bold" if r.method == "limune" else "normal")
+    ax_c.set_xlim(lims)
+    ax_c.set_ylim(lims)
+    ax_c.set_xlabel("Development suite mean rank (71 sets)")
+    ax_c.set_ylabel("Held-out suite mean rank (32 sets)")
+    ax_c.set_title("Overfitting audit: held-out vs development rank", loc="left")
+    ax_c.legend(loc="upper left", fontsize=7)
+    _letter(ax_c, "c", dx=-0.16, dy=1.02)
+    return fig
+
+
+def fig_ablations(root_dir):
+    dev_dir = os.path.join(root_dir, "phase3_dev")
+    abl_p = os.path.join(dev_dir, "ablations_mean.csv")
+    sc = pd.read_csv(os.path.join(dev_dir, "scores_mean.csv"))
+    if os.path.exists(abl_p):
+        sc = pd.concat([sc, pd.read_csv(abl_p)], ignore_index=True).drop_duplicates(["data", "method"], keep="last")
+    base = sc[sc.method == "limune"].set_index("data")
+
+    arms = [
+        ("bipartite", "Bipartite landmarks ($V \\times \\mathcal{L}$)"),
+        ("lam0", "No global term ($\\lambda=0$)"),
+        ("lam1", "Weight $\\lambda=1$"),
+        ("lam4", "Weight $\\lambda=4$"),
+        ("gauss", "Profile Gaussian ($\\lambda=0.5$)"),
+        ("lognormal", "Log-normal ($\\lambda=1$)"),
+        ("n4scale", "Uniform $N/4$ scales"),
+        ("single30", "Single scale ($K=30$)"),
+        ("auto", "Held-out target (auto)"),
+        ("geodesic", "Always geodesic"),
+        ("diffusion", "Always diffusion"),
+        ("sea", "Symmetric EA (SEA)"),
+        ("ee1", "No early exagg. ($\\rho=1$)"),
+        ("pcainit", "PCA initialisation"),
+        ("nu0.5", "Heavy tail ($\\nu=0.5$)"),
+        ("noprecond", "No preconditioner"),
+    ]
+    mets = [("lcmc_raw", "LCMC"), ("knn10", "10-NN"), ("spearman", "Spear."), ("demap", "DEMaP"),
+            ("centroid_spearman", "Centr."), ("rnx_auc", "$R_{NX}$")]
+
+    present_arms = [(a, lab) for a, lab in arms if (sc.method == f"limune-{a}").any()]
+    mat = np.zeros((len(present_arms), len(mets)))
+    sig = np.zeros_like(mat, dtype=bool)
+    for i, (a, _) in enumerate(present_arms):
+        sub = sc[sc.method == f"limune-{a}"].set_index("data")
+        common = base.index.intersection(sub.index)
+        for j, (col, _) in enumerate(mets):
+            d = (sub.loc[common, col] - base.loc[common, col]).dropna()
+            if len(d) > 0:
+                mat[i, j] = float(d.mean())
+                se = float(d.std(ddof=1) / max(np.sqrt(len(d)), 1.0))
+                sig[i, j] = abs(mat[i, j]) > 2.0 * se
+
+    fig, ax = plt.subplots(figsize=(WIDTH, max(2.8, 0.24 * len(present_arms) + 0.8)), layout="constrained")
+    vmax = max(0.06, float(np.nanpercentile(np.abs(mat), 95)))
+    im = ax.imshow(mat, cmap="RdBu", vmin=-vmax, vmax=vmax, aspect="auto")
+    for i in range(mat.shape[0]):
+        for j in range(mat.shape[1]):
+            v = mat[i, j]
+            txt_col = "white" if abs(v) > 0.6 * vmax else "black"
+            ax.text(j, i, f"{v:+.3f}", ha="center", va="center", fontsize=6.8,
+                    fontweight="bold" if sig[i, j] else "normal", color=txt_col)
+    ax.set_xticks(np.arange(len(mets)))
+    ax.set_xticklabels([lab for _, lab in mets], fontsize=8)
+    ax.set_yticks(np.arange(len(present_arms)))
+    ax.set_yticklabels([lab for _, lab in present_arms], fontsize=7.5)
+    cbar = fig.colorbar(im, ax=ax, shrink=0.82, pad=0.02)
+    cbar.ax.tick_params(labelsize=7)
+    cbar.set_label("Mean $\\Delta$ vs default LIMUNE (blue: better, red: worse)", fontsize=7.5)
+    ax.set_title("Leave-one-out ablations across the 71-dataset development suite (bold: $>2$ SE)", loc="left")
+    return fig
+
+
+def fig_secondary_audits(root_dir):
+    sec_dir = os.path.join(root_dir, "phase4_secondary")
+    fig, axs = plt.subplots(2, 2, figsize=(WIDTH, 4.6), layout="constrained")
+
+    # (a) 50-case unrolling battery
+    ax = axs[0, 0]
+    un_p = os.path.join(sec_dir, "unroll50.csv")
+    if os.path.exists(un_p):
+        u = pd.read_csv(un_p)
+        ms = [m for m in ("limune_auto", "limune_geodesic", "meridian07", "anchormap") if m in set(u.method)]
+        labs = {"limune_auto": "LIMUNE\n(auto)", "limune_geodesic": "LIMUNE\n(geod.)", "meridian07": "MER 0.7", "anchormap": "AnchorMap"}
+        cols = [C["limune"], C["limune"], C["meridian"], C["anchormap"]]
+        sh = u[u.kind == "sheet"].groupby(["case", "method"], as_index=False)["t_sp"].mean()
+        data_box = [sh[sh.method == m]["t_sp"].dropna().values for m in ms]
+        bp = ax.boxplot(data_box, tick_labels=[labs[m] for m in ms], patch_artist=True, widths=0.48)
+        for patch, col in zip(bp["boxes"], cols):
+            patch.set_facecolor(col)
+            patch.set_alpha(0.75)
+        ax.set_ylabel("Sheet $t$-Spearman (26 cases)")
+        ax.set_ylim(0.0, 1.06)
+    ax.set_title("50-case unrolling battery", loc="left")
+    _letter(ax, "a", dx=-0.22, dy=1.04)
+
+    # (b) Multi-atlas novelty realised FDP vs nominal q
+    ax = axs[0, 1]
+    fdr_p = os.path.join(sec_dir, "atlas_fdr_curve.csv")
+    if os.path.exists(fdr_p):
+        fdr = pd.read_csv(fdr_p)
+        ax.plot([0, 0.26], [0, 0.26], "--", color="black", lw=0.8, label="Nominal $q$")
+        cfg = [
+            ("limune_pooled_bh", C["limune"], "o", "LIMUNE pooled (BH)"),
+            ("limune_mondrian_by", "goldenrod", "s", "LIMUNE Mondrian (BY)"),
+            ("meridian07_support_lt_q", C["meridian"], "^", "MERIDIAN 0.7 ($s_{\\mathrm{in}} \\leq q$)"),
+        ]
+        for mkey, col, mk, lab in cfg:
+            sub = fdr[fdr.method == mkey]
+            if not sub.empty:
+                g = sub.groupby("q")["fdp"]
+                ax.plot(g.mean().index, g.mean().values, marker=mk, color=col, ms=3.8, lw=1.1, label=lab)
+        ax.set_xlim(0.0, 0.26)
+        ax.set_ylim(-0.01, max(0.45, float(fdr.groupby(["method", "q"])["fdp"].mean().max()) + 0.14))
+        ax.legend(loc="upper left", fontsize=6.4, frameon=True, framealpha=0.92, edgecolor="none")
+    ax.set_xlabel("Nominal FDR level $q$")
+    ax.set_ylabel("Realised false discovery prop.")
+    ax.set_title("Atlas novelty FDR calibration", loc="left")
+    _letter(ax, "b", dx=-0.22, dy=1.04)
+
+    # (c) Out-of-sample transform() recall & displacement vs full refit
+    ax = axs[1, 0]
+    oos_p = os.path.join(sec_dir, "oos_displacement.csv")
+    if os.path.exists(oos_p):
+        oos = pd.read_csv(oos_p).groupby(["data", "method"], as_index=False).mean(numeric_only=True)
+        for mkey, col, mk, lab in (("limune", C["limune"], "o", "LIMUNE"), ("meridian07", C["meridian"], "s", "MERIDIAN 0.7")):
+            sub = oos[oos.method == mkey]
+            if not sub.empty:
+                ax.scatter(sub.rel_rms_disp_vs_refit, sub.rnx32_oos, color=col, marker=mk, s=20, edgecolor="black", linewidth=0.4, label=lab)
+        ax.legend(loc="lower left", fontsize=7)
+    ax.set_xlabel("RMS displacement vs full refit (rel.)")
+    ax.set_ylabel("Held-out $R_{NX}$ AUC ($K \\leq 32$)")
+    ax.set_title("Out-of-sample placement vs refit", loc="left")
+    _letter(ax, "c", dx=-0.22, dy=1.04)
+
+    # (d) 8-seed pairwise Procrustes R^2 stability
+    ax = axs[1, 1]
+    st_p = os.path.join(sec_dir, "procrustes8.csv")
+    if os.path.exists(st_p):
+        st = pd.read_csv(st_p)
+        order_m = [m for m in ("limune", "limune_rand", "meridian07", "anchormap", "tsne", "umap", "umap_rand") if m in set(st.method)]
+        m_short = {"limune": "LIMUNE", "limune_rand": "LIM\n(rand)", "meridian07": "MER\n0.7",
+                   "anchormap": "Anchor", "tsne": "t-SNE", "umap": "UMAP", "umap_rand": "UMAP\n(rand)"}
+        vals = [st[st.method == m]["median_pairwise"].dropna().values for m in order_m]
+        bp2 = ax.boxplot(vals, tick_labels=[m_short.get(m, m) for m in order_m], patch_artist=True, widths=0.5)
+        ax.tick_params(axis="x", labelsize=6.5)
+        for patch, m in zip(bp2["boxes"], order_m):
+            patch.set_facecolor(_colour(m))
+            patch.set_alpha(0.75)
+        ax.set_ylim(0.0, 1.05)
+    ax.set_ylabel("8-seed Procrustes $R^2$ (median)")
+    ax.set_title("Run-to-run layout stability", loc="left")
+    _letter(ax, "d", dx=-0.22, dy=1.04)
+    return fig
+
+
+def fig_unroll_megascale(root_dir):
+    sec_dir = os.path.join(root_dir, "phase4_secondary")
+    fig = plt.figure(figsize=(WIDTH, 4.9), layout="constrained")
+    gs = fig.add_gridspec(3, 4, height_ratios=[0.95, 0.95, 1.15])
+
+    ug_p = os.path.join(sec_dir, "unroll_gallery.npz")
+    un_csv = os.path.join(sec_dir, "unroll50.csv")
+    u_df = pd.read_csv(un_csv) if os.path.exists(un_csv) else pd.DataFrame()
+    cases = [
+        ("height_x3", "Tall $\\times 3$"),
+        ("holed", "Rect. hole"),
+        ("noise1.0", "Noise $\\sigma=1$"),
+        ("roll+blobs", "Roll + 4 blobs"),
+    ]
+    if os.path.exists(ug_p):
+        ug = np.load(ug_p)
+        for j, (ckey, clab) in enumerate(cases):
+            ax3 = fig.add_subplot(gs[0, j], projection="3d")
+            if f"{ckey}_X" in ug:
+                X3 = ug[f"{ckey}_X"]
+                cc = ug[f"{ckey}_c"]
+                step = max(1, len(X3) // 6000)
+                ax3.scatter(X3[::step, 0], X3[::step, 2], X3[::step, 1], c=cc[::step], cmap="viridis", s=0.4, lw=0, rasterized=True)
+            ax3.set_xticks([])
+            ax3.set_yticks([])
+            ax3.set_zticks([])
+            ax3.view_init(elev=14, azim=-62)
+            ax3.set_title(f"$\\bf{{{'abcd'[j]}}}$  {clab}", loc="left", fontsize=7.5)
+
+            ax2 = fig.add_subplot(gs[1, j])
+            yk = f"{ckey}_limune_geodesic" if f"{ckey}_limune_geodesic" in ug else f"{ckey}_limune_auto"
+            if yk in ug:
+                Y2 = ug[yk]
+                cc = ug[f"{ckey}_c"]
+                step = max(1, len(Y2) // 8000)
+                ax2.scatter(Y2[::step, 0], Y2[::step, 1], c=cc[::step], cmap="viridis", s=0.4, lw=0, rasterized=True)
+            ax2.set_xticks([])
+            ax2.set_yticks([])
+            ax2.set_aspect("equal", adjustable="datalim")
+            if not u_df.empty:
+                sub = u_df[(u_df.case == ckey) & (u_df.method == "limune_geodesic")]
+                if not sub.empty:
+                    ax2.set_xlabel(f"Geod. $t$-Sp {sub.t_sp.mean():.3f}", fontsize=7)
+
+    # Bottom row: 4 full-density single-A10 mega-scale maps
+    ras_p = os.path.join(sec_dir, "scaling_density_maps.npz")
+    sc_p = os.path.join(sec_dir, "scaling_a10.csv")
+    sc_df = pd.read_csv(sc_p) if os.path.exists(sc_p) else pd.DataFrame()
+    if os.path.exists(ras_p):
+        ras = np.load(ras_p)
+        # Pick highest N available for branch, nested, sheet, plus covtype
+        avail_keys = list(ras.files)
+
+        def _best_key(prefix):
+            cand = [k for k in avail_keys if k.startswith(prefix + "_") and k.endswith("_limune")]
+            if not cand:
+                return None
+            return sorted(cand, key=lambda s: int(s.split("_")[1]))[-1]
+
+        panels_d = [
+            (_best_key("branch"), "Branching"),
+            (_best_key("nested"), "Nested clusters"),
+            (_best_key("sheet"), "Curved sheet"),
+            ("covtype_581012_limune" if "covtype_581012_limune" in ras else _best_key("covtype"), "Covertype"),
+        ]
+        for j, (rk, plab) in enumerate(panels_d):
+            axd = fig.add_subplot(gs[2, j])
+            if rk and rk in ras:
+                H = np.log1p(ras[rk])
+                axd.imshow(H, origin="lower", cmap="Blues", interpolation="bilinear")
+                n_val = int(rk.split("_")[1])
+                n_str = f"{n_val // 1_000_000}M" if n_val >= 1_000_000 else f"{n_val // 1000}k"
+                axd.set_title(f"$\\bf{{{'efgh'[j]}}}$  {plab} ({n_str})", loc="left", fontsize=7.2)
+                if not sc_df.empty:
+                    kind = rk.split("_")[0]
+                    sr = sc_df[(sc_df.dataset == kind) & (sc_df.n == n_val) & (sc_df.method == "limune") & (sc_df.status == "ok")]
+                    if not sr.empty:
+                        r0 = sr.iloc[0]
+                        axd.set_xlabel(f"{r0.fit_s:.1f}s, $R_{{15}}$ {r0.knn15_recall:.2f}", fontsize=6.8)
+            axd.set_xticks([])
+            axd.set_yticks([])
+    return fig
+
+
+def fig_scaling(root_dir):
+    sec_dir = os.path.join(root_dir, "phase4_secondary")
+    fig, axs = plt.subplots(1, 3, figsize=(WIDTH, 2.35), layout="constrained")
+
+    sc_p = os.path.join(sec_dir, "scaling_a10.csv")
+    if os.path.exists(sc_p):
+        sc = pd.read_csv(sc_p)
+        br = sc[(sc.dataset == "branch") & (sc.status == "ok")]
+        for m, mk in (("limune", "o"), ("meridian07", "s"), ("anchormap", "^")):
+            sub = br[br.method == m].sort_values("n")
+            if not sub.empty:
+                axs[0].plot(sub.n, sub.fit_s, marker=mk, color=_colour(m), ms=4, lw=1.2, label=NAMES.get(m, m))
+                axs[1].plot(sub.n, sub.peak_alloc_gb, marker=mk, color=_colour(m), ms=4, lw=1.2, label=NAMES.get(m, m))
+        axs[0].set_xscale("log")
+        axs[0].set_yscale("log")
+        axs[1].set_xscale("log")
+        axs[1].axhline(23.0, color="crimson", lw=0.8, ls="--")
+        axs[0].legend(loc="upper left", fontsize=6.5)
+    axs[0].set_xlabel("Points $N$")
+    axs[0].set_ylabel("Fit time on 1x A10G (s)")
+    axs[0].set_title("Single-GPU runtime", loc="left")
+    axs[1].set_xlabel("Points $N$")
+    axs[1].set_ylabel("Peak allocated VRAM (GB)")
+    axs[1].set_title("Bounded GPU memory", loc="left")
+
+    cpu_p = os.path.join(sec_dir, "cpu_races.csv")
+    if os.path.exists(cpu_p):
+        cp = pd.read_csv(cpu_p)
+        med = cp.groupby(["data", "method"], as_index=False)["fit_s"].median()
+        d_order = [d for d in ("mammoth", "immune", "mnistpca") if d in set(med["data"])]
+        m_order = [m for m in ("limune", "meridian07", "anchormap", "umap", "tsne") if m in set(med["method"])]
+        x_base = np.arange(len(d_order))
+        w = 0.8 / max(len(m_order), 1)
+        bar_labels = {"limune": "LIMUNE", "meridian07": "MER 0.7", "anchormap": "AnchorMap", "umap": "UMAP", "tsne": "t-SNE"}
+        for idx_m, m in enumerate(m_order):
+            vals = [float(med[(med.data == d) & (med.method == m)]["fit_s"].iloc[0]) if not med[(med.data == d) & (med.method == m)].empty else np.nan for d in d_order]
+            axs[2].bar(x_base + (idx_m - 0.5 * (len(m_order) - 1)) * w, vals, width=w * 0.9, color=_colour(m), label=bar_labels.get(m, m))
+        axs[2].set_xticks(x_base)
+        axs[2].set_xticklabels([d.replace("pca", "") for d in d_order], fontsize=7)
+        axs[2].set_yscale("log")
+        axs[2].set_ylim(0.7, 12000.0)
+        axs[2].legend(loc="upper left", fontsize=5.8, ncol=2, frameon=False, columnspacing=0.8, handlelength=1.2)
+    axs[2].set_ylabel("Median 8-core CPU time (s)")
+    axs[2].set_title("8-core CPU races", loc="left")
+
+    for ax, l in zip(axs, "abc"):
+        _letter(ax, l, dx=-0.28, dy=1.04)
+    return fig
+
+
+FIGS = {
+    "published_ranks": ("ranks", fig_ranks),
+    "fft": ("res", fig_fft),
+    "digits": ("res", fig_digits),
+    "novelty": ("res", fig_novelty),
+    "roll": ("res", fig_roll),
+    "bench_cd": ("root", fig_bench_cd),
+    "gallery": ("root", fig_gallery),
+    "heldout_audit": ("root", fig_heldout_audit),
+    "ablations": ("root", fig_ablations),
+    "secondary_audits": ("root", fig_secondary_audits),
+    "unroll_megascale": ("root", fig_unroll_megascale),
+    "scaling": ("root", fig_scaling),
+}
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--results", default="results/paper")
+    ap.add_argument("--results-root", default="results")
     ap.add_argument("--ranks", default="results/phase1/ranks71_published")
     ap.add_argument("--out", default="docs/manuscripts/limune-paper/figures")
-    ap.add_argument("figures", nargs="*", default=list(FIGS))
+    ap.add_argument("figures", nargs="*", default=["published_ranks", "fft", "digits", "novelty", "roll"])
     a = ap.parse_args()
     style()
     os.makedirs(a.out, exist_ok=True)
-    for name in a.figures:
+    targets = list(FIGS) if a.figures == ["all"] else a.figures
+    for name in targets:
         src, fn = FIGS[name]
-        fig = fn(a.ranks if src == "ranks" else a.results)
+        arg = a.ranks if src == "ranks" else (a.results_root if src == "root" else a.results)
+        try:
+            fig = fn(arg)
+        except FileNotFoundError as e:
+            print(f"skip {name} (waiting for results): {e}")
+            continue
         fig.savefig(os.path.join(a.out, f"fig_{name}.pdf"))
         plt.close(fig)
         print("wrote", name)

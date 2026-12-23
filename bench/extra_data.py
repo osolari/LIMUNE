@@ -92,5 +92,7 @@ def register(LOADERS: dict, module) -> None:
     )
 
 
-PILOT = ["merroll", "merscurve", "mammoth", "mertree", "digits", "mnistpca", "fmnistpca", "pbmc3k",
-         "pancreas", "hydra", "immune", "heart"]
+# Phase 2 pilot uses ONLY dev-overlapping or synthetic sets so pancreas/hydra/immune/heart/merroll remain untouched held-out sets
+PILOT = ["merscurve", "mammoth", "mertree", "digits", "mnistpca", "fmnistpca", "kmnistpca", "pbmc3k"]
+MERIDIAN_CORE13 = ["merroll", "merscurve", "mammoth", "mertree", "digits", "usps", "mnistpca", "fmnistpca",
+                   "kmnistpca", "pbmc3k", "pancreas", "hydra", "immune", "heart"]
