@@ -19,7 +19,8 @@ from dataclasses import dataclass, field
 
 import torch
 
-from .knn import knn
+from ._triton import triton_available, triton_entropic_rows
+from .knn import IVFIndex, knn
 
 
 # ----------------------------------------------------------------------------------------------
@@ -33,6 +34,8 @@ def entropic_rows(d2: torch.Tensor, perplexity: float, n_iter: int = 64) -> tupl
     Bisection on log(beta), vectorised over rows.
     """
     n, k = d2.shape
+    if triton_available(d2) and 1 < k <= 256:
+        return triton_entropic_rows(d2, perplexity)
     target = math.log(min(perplexity, k - 1e-3)) if k > 1 else 0.0
     d = (d2 - d2[:, :1]).double()
     scale = d[:, -1:].clamp_min(1e-12)            # beta is searched relative to each row's spread
@@ -622,6 +625,8 @@ def conditional_affinities(
     msa: MultiScaleAffinity,
     query_coarse: torch.Tensor | None = None,
     ref_coarse: torch.Tensor | None = None,
+    ivf_fine: IVFIndex | None = None,
+    ivf_coarse: dict[int, IVFIndex] | None = None,
 ) -> tuple[torch.Tensor, torch.Tensor]:
     """Multi-scale conditional distribution p(. | x_*) over reference points for new queries.
 
@@ -635,7 +640,10 @@ def conditional_affinities(
     cols, vals = [], []
     if fine:
         k_fine = min(ref.shape[0], 3 * max(fine))
-        d2, idx = knn(ref, k_fine, query=query)
+        if ivf_fine is not None:
+            d2, idx = ivf_fine.query(query, k_fine)
+        else:
+            d2, idx = knn(ref, k_fine, query=query)
         p_fine = torch.zeros((query.shape[0], k_fine), dtype=torch.float32, device=query.device)
         for K in fine:
             kk = min(k_fine, 3 * K)
@@ -647,7 +655,10 @@ def conditional_affinities(
         S = msa.subsamples[K]
         kc = min(3 * msa.k_coarse, S.shape[0])
         rc, qc = (ref, query) if ref_coarse is None else (ref_coarse, query_coarse)
-        d2c, ic = knn(rc[S], kc, query=qc)
+        if ivf_coarse is not None and K in ivf_coarse:
+            d2c, ic = ivf_coarse[K].query(qc, kc)
+        else:
+            d2c, ic = knn(rc[S], kc, query=qc)
         p, _ = entropic_rows(d2c, msa.k_coarse)
         cols.append(S[ic])
         vals.append(p * scale_w[K])

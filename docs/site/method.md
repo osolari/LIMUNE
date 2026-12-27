@@ -60,3 +60,4 @@ With `target="auto"`, LIMUNE applies a fast (~0.1 s), scale- and dimension-invar
 | `max_scale` | `"adaptive"` | 3-scale ladder \(\{15, K_{\mathrm{mid}}, \min(240, \lfloor\sqrt{N}\rfloor)\}\) |
 | `exaggeration` | `4.0` (250 steps) | Balanced \(\lambda_t = \rho\lambda\) during early phase; exact \(\mathcal{L}(Y)\) after |
 | `max_iter` | `750` | Delta-bar-delta + Jacobi preconditioning + trust region |
+| `atlas_size` | `None` (optional `200_000`) | Full-\(N\) joint fit (`None`) or density-tempered streaming atlas + conditional MAP |

@@ -427,4 +427,56 @@ def test_developability_select_target_sheets_vs_controls():
         assert res["choice"] == "ambient", f"false geodesic trigger on control: {res}"
 
 
+def test_streaming_atlas_and_batched_transform():
+    """Verify density-tempered streaming atlas mode, rare-cluster preservation, batched transform,
+    and out-of-sample novelty p-values."""
+    from scipy.stats import spearmanr
+
+    rng = np.random.default_rng(11)
+    # 3 unbalanced clusters: 600 + 500 + 100 (rare cluster = 8.3%)
+    c0 = rng.normal(loc=[0.0, 0.0, 0.0, 0.0], scale=0.4, size=(600, 4))
+    c1 = rng.normal(loc=[6.0, 0.0, 0.0, 0.0], scale=0.4, size=(500, 4))
+    c2 = rng.normal(loc=[0.0, 7.0, 0.0, 0.0], scale=0.4, size=(100, 4))
+    X = np.vstack([c0, c1, c2]).astype(np.float32)
+    y = np.array([0] * 600 + [1] * 500 + [2] * 100)
+
+    with pytest.raises(ValueError, match="atlas_size"):
+        LIMUNE(atlas_size=16)
+
+    m = LIMUNE(atlas_size=300, max_iter=300, seed=0, device="cpu", novelty=True).fit(X, labels=y)
+    Y = m.embedding_.cpu().numpy()
+    assert Y.shape == (1200, 2)
+    assert np.isfinite(Y).all()
+    assert m.atlas_indices_ is not None and len(m.atlas_indices_) == 300
+    # Zero drift on atlas points
+    assert np.allclose(Y[m.atlas_indices_], m._Y_ref.cpu().numpy(), atol=1e-6)
+    # Density-tempered atlas over-represents the rare cluster (> 8.3% uniform expectation)
+    rare_frac = float((y[m.atlas_indices_] == 2).mean())
+    assert rare_frac > 0.09, f"rare cluster not tempered in atlas: {rare_frac:.3f}"
+    # Global distance Spearman across all 1200 points (including 900 streamed points)
+    sub = rng.choice(1200, 400, replace=False)
+    dx = np.linalg.norm(X[sub, None, :] - X[None, sub, :], axis=-1)
+    dy = np.linalg.norm(Y[sub, None, :] - Y[None, sub, :], axis=-1)
+    iu = np.triu_indices(400, 1)
+    sp = float(spearmanr(dx[iu], dy[iu]).statistic)
+    assert sp > 0.80, f"low global Spearman in streaming atlas mode: {sp:.3f}"
+
+    # Batched transform matches unbatched transform (exact at fixed n_iter, within tol with early stop)
+    X_new = np.vstack([
+        rng.normal(loc=[0.0, 0.0, 0.0, 0.0], scale=0.4, size=(40, 4)),
+        rng.normal(loc=[6.0, 0.0, 0.0, 0.0], scale=0.4, size=(40, 4)),
+    ]).astype(np.float32)
+    Y_one = m.transform(X_new, n_iter=60, tol=0.0, batch_size=1000)
+    Y_bat = m.transform(X_new, n_iter=60, tol=0.0, batch_size=19)
+    assert np.allclose(Y_one, Y_bat, atol=1e-4, rtol=1e-4)
+    assert np.allclose(m.transform(X_new, batch_size=1000), m.transform(X_new, batch_size=19), atol=2e-2)
+
+    # Conformal novelty p-values work cleanly on atlas-fitted model
+    X_ood = rng.normal(loc=[30.0, 30.0, 30.0, 30.0], scale=0.2, size=(20, 4)).astype(np.float32)
+    pv_in = m.novelty_pvalues(X_new[:20])
+    pv_out = m.novelty_pvalues(X_ood)
+    assert float(pv_in.mean()) > 0.25 and float(pv_out.max()) <= 0.06
+
+
+
 

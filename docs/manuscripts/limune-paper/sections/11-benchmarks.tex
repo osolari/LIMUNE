@@ -39,7 +39,10 @@ ranks across 16 methods and 71 sets).
         $-0.008$. As the Pareto path in \cref{fig:bench-cd}c shows, sweeping $\lambda \in [0, 8]$
         moves smoothly along the local-versus-global frontier from pure multi-scale neighbour
         embedding ($\lambda=0$, LCMC 0.490, matching MERIDIAN 0.7) to global-dominant layouts
-        ($\lambda=8$, Spearman 0.842).
+        ($\lambda=8$, Spearman 0.842); on that fixed-$K=10$ local-versus-global plane, MERIDIAN 0.7
+        sits strictly above LIMUNE's single-objective curve (0.488 LCMC, 0.782 global mean versus
+        0.475 and 0.775 at $\lambda=2$), reflecting MERIDIAN's non-conservative near-field
+        repulsion and post-hoc local chart polish (\cref{sec:discussion}).
 \end{itemize}
 
 \input{tables/tab_bench_dev.tex}
@@ -271,6 +274,22 @@ Covertype ($581{,}012 \times 10$), alongside eight-core CPU timing races.
         iteration (11.7 vs 13.2\,ms/iter end-to-end despite three neighbourhood scales and 64
         global pairs per point), and at $3\times10^5$ points full-$N$ LIMUNE finishes in 13.3\,s
         versus 9.3\,s for MERIDIAN's 200k-atlas path.
+  \item \emph{Density-tempered 200k streaming atlas} (\texttt{atlas\_size=200\_000}, teal diamonds
+        in \cref{fig:scaling}a--b). Putting LIMUNE on the same 200k-atlas architectural footing
+        via \cref{sec:algorithm} cuts GPU runtime by $20$ to $25\times$ at $10^7$ points while
+        keeping peak allocated VRAM flat at 9.36 to 9.57\,GB across $10^6$, $3\times10^6$ and
+        $10^7$ points: \texttt{branch} finishes in 10.0\,s ($3\times10^5$), 21.5\,s ($10^6$),
+        44.7\,s ($3\times10^6$, $1.6\times$ faster than AnchorMap's 71.7\,s) and 139.1\,s ($10^7$)
+        with flat Spearman 0.926 to 0.927 (higher than full-$N$ LIMUNE's 0.914 at $10^7$). Across
+        all four $10^7$-point benchmarks (\texttt{branch}, \texttt{nested}, \texttt{sheet},
+        \texttt{normal}), \texttt{LIMUNE (200k atlas)} finishes in 137.6 to 154.8\,s and beats
+        MERIDIAN 0.7 in $10^7$-point global Spearman on three of four datasets: \texttt{nested}
+        (0.829 vs 0.781, with 99.998\% vs 99.76\% 15-NN purity), \texttt{sheet} (0.684 vs 0.675)
+        and \texttt{normal} (0.293 vs 0.117). The remaining $5$ to $6\times$ runtime difference
+        against MERIDIAN 0.7 at $10^7$ points (138 to 155\,s vs 19 to 25\,s) reflects LIMUNE's 45
+        damped diagonal Newton iterations solving the exact multi-scale conditional MAP
+        \cref{eq:transform} across 180 fine and 36 coarse atlas neighbours plus 128 landmarks per
+        point, rather than single-pass projection with 20 local 1{,}024-point tile steps.
   \item \emph{Eight-core CPU races (\cref{fig:scaling}c).} Across warmed eight-core CPU runs on
         \texttt{mammoth} (10k), \texttt{immune} (25.4k) and \texttt{mnistpca} (70k), LIMUNE
         matches t-SNE and MERIDIAN 0.7 in 15-NN purity (\texttt{mammoth}: 0.934 vs 0.933;
@@ -314,11 +333,11 @@ Novelty FDR at $q=0.10$ (6 atlases) & FDP 0.000--0.049 (0.022) & FDP 0.114--0.56
 OOS refit drift (12 datasets) & 0.231 ($R_{15}$ 0.440) & 0.283 ($R_{15}$ 0.414) & LIMUNE ($18.6\%$ less drift) \\
 8-seed stability (median $R^2$) & 0.935 & 0.913 & LIMUNE \\
 Geodesic unrolling (26 sheets) & 21/26, $t$-Sp 0.917 & 21/26, $t$-Sp 0.866 & LIMUNE (geodesic) \\
-$10^7$ global Spear. (sheet/normal) & 0.712 / 0.525 (br. 0.914) & 0.675 / 0.117 (br. 0.943) & Split (LIMUNE on 2/4 sets) \\
+$10^7$ global Spear. (nest/sh/norm) & 0.829 / 0.684 / 0.293 (200k) & 0.781 / 0.675 / 0.117 & LIMUNE (3/4 at $10^7$) \\
 Fixed-$K=10$ LCMC (Dev / HO) & 0.475 / 0.450 & 0.488 / 0.470 & MERIDIAN 0.7 ($+0.013$ / $+0.020$) \\
 7-metric rank (Dev / Held-out) & 5.50 / 5.27 (\#3; $-0.22$) & 4.27 / 4.09 (\#1; $-0.18$) & MERIDIAN 0.7 \\
 Auto sheet unrolling (50-case) & 21/26, $t$-Sp 0.906 (24/24 ctrl) & 21/26, $t$-Sp 0.866 (24/24 ctrl) & LIMUNE ($+0.040$ $t$-Sp) \\
-GPU speed (300k/1M/10M, A10G) & 13 / 80--127 / 2.9--3.5k\,s (full-$N$) & 9 / 11--12 / 19--25\,s (200k atlas) & MERIDIAN (atlas streaming) \\
+GPU speed (300k/1M/3M/10M) & 10/19--35/45/138--155\,s (200k) & 9/11--12/15/19--25\,s (200k) & MERIDIAN (faster at $10^7$) \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -340,8 +359,11 @@ GPU speed (300k/1M/10M, A10G) & 13 / 80--127 / 2.9--3.5k\,s (full-$N$) & 9 / 11-
   \centering
   \includegraphics[width=\textwidth]{fig_scaling.pdf}
   \caption{Scaling and timing. (a)~Wall-clock fit time on one NVIDIA A10G GPU for \texttt{branch}
-  ($D=48$) from $10^5$ to $10^7$ points. (b)~Peak allocated GPU VRAM versus $N$ against the 23\,GB
-  A10G budget (dashed red). (c)~Median eight-core CPU fit time on warmed runs. \MeasuredTag}
+  ($D=48$) from $10^5$ to $10^7$ points, comparing pure-PyTorch full-$N$ LIMUNE (dashed), fused
+  Triton full-$N$ LIMUNE (blue circles), fused Triton 200k-atlas streaming LIMUNE (teal diamonds),
+  MERIDIAN 0.7 (200k atlas above 250k) and AnchorMap. (b)~Peak allocated GPU VRAM versus $N$
+  against the 23\,GB A10G budget (dashed red); 200k-atlas LIMUNE stays flat at 9.5\,GB from $10^6$
+  to $10^7$. (c)~Median eight-core CPU fit time on warmed runs. \MeasuredTag}
   \label{fig:scaling}
 \end{figure}
 \FloatBarrier

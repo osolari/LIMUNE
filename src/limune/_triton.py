@@ -472,6 +472,219 @@ if HAS_TRITON:
         tl.store(F_ptr + o64 * 2, gx, mask=mask)
         tl.store(F_ptr + o64 * 2 + 1, gy, mask=mask)
 
+    @triton.jit
+    def _entropic_rows_kernel(
+        d2_ptr,
+        p_ptr,
+        beta_ptr,
+        target,
+        n_rows,
+        k_cols,
+        N_ITER: tl.constexpr,
+        BLOCK_K: tl.constexpr,
+    ):
+        """One program per row: loads k squared distances into registers, runs float64 bisection."""
+        r = tl.program_id(0).to(tl.int64)
+        lane = tl.arange(0, BLOCK_K)
+        mask = lane < k_cols
+        row_off = r * k_cols
+
+        d_raw = tl.load(d2_ptr + row_off + lane, mask=mask, other=0.0).to(tl.float64)
+        d0 = tl.load(d2_ptr + row_off).to(tl.float64)
+        d_last = tl.load(d2_ptr + row_off + (k_cols - 1)).to(tl.float64)
+        scale = tl.maximum(d_last - d0, 1e-12)
+        dn = (d_raw - d0) / scale
+
+        lo = tl.full((), -20.0, tl.float64)
+        hi = tl.full((), 20.0, tl.float64)
+        for _ in range(N_ITER):
+            mid = 0.5 * (lo + hi)
+            beta = tl.exp(mid)
+            logits = tl.where(mask, -beta * dn, -1e30)
+            mmax = tl.max(logits, axis=0)
+            ex = tl.where(mask, tl.exp(logits - mmax), 0.0)
+            sum_ex = tl.sum(ex, axis=0)
+            logz = mmax + tl.log(sum_ex)
+            p_row = ex / sum_ex
+            H = logz + beta * tl.sum(p_row * dn, axis=0)
+            too_flat = H > target
+            lo = tl.where(too_flat, mid, lo)
+            hi = tl.where(too_flat, hi, mid)
+
+        beta = tl.exp(0.5 * (lo + hi))
+        logits = tl.where(mask, -beta * dn, -1e30)
+        mmax = tl.max(logits, axis=0)
+        ex = tl.where(mask, tl.exp(logits - mmax), 0.0)
+        p_row = ex / tl.sum(ex, axis=0)
+        tl.store(p_ptr + row_off + lane, p_row.to(tl.float32), mask=mask)
+        tl.store(beta_ptr + r, beta / scale)
+
+    @triton.jit
+    def _transform_step_2d_kernel(
+        Y_ptr,
+        Yref_ptr,
+        cols_cm_ptr,
+        probs_cm_ptr,
+        phi_w_ptr,
+        phi_fx_ptr,
+        phi_fy_ptr,
+        Yout_ptr,
+        Yl_ptr,
+        Teff_lm_ptr,
+        out_flag_ptr,
+        step_norm_ptr,
+        n_q,
+        C_cols,
+        n_out_ref,
+        L_land,
+        lo_x,
+        lo_y,
+        hi_x,
+        hi_y,
+        inv_h,
+        G,
+        nu,
+        c_const,
+        gamma,
+        lam,
+        alpha_g,
+        beta_g,
+        inv_s2,
+        damping,
+        cap,
+        eps2_g,
+        HAS_OUT_REF: tl.constexpr,
+        USE_GLOB: tl.constexpr,
+        BLOCK_M: tl.constexpr,
+    ):
+        """Fused 2-D damped diagonal Newton step for conditional MAP placement eq. (9)."""
+        pid = tl.program_id(0)
+        rows = pid * BLOCK_M + tl.arange(0, BLOCK_M)
+        mask = rows < n_q
+        r64 = rows.to(tl.int64)
+        m64 = tl.full((), n_q, tl.int64)
+
+        yx = tl.load(Y_ptr + r64 * 2, mask=mask, other=0.0)
+        yy = tl.load(Y_ptr + r64 * 2 + 1, mask=mask, other=0.0)
+
+        in_box = (yx >= lo_x) & (yx <= hi_x) & (yy >= lo_y) & (yy <= hi_y)
+        active = mask & in_box
+        tl.store(out_flag_ptr + r64, tl.where(in_box, 0, 1).to(tl.int8), mask=mask)
+
+        # 1. Multi-scale conditional KL attraction & curvature
+        ax = tl.zeros([BLOCK_M], dtype=tl.float32)
+        ay = tl.zeros([BLOCK_M], dtype=tl.float32)
+        katt = tl.zeros([BLOCK_M], dtype=tl.float32)
+        inv_nu = 1.0 / nu
+        for j in range(0, C_cols):
+            off = j * m64 + r64
+            p = tl.load(probs_cm_ptr + off, mask=active, other=0.0)
+            c_idx = tl.load(cols_cm_ptr + off, mask=active, other=0).to(tl.int64)
+            rx = tl.load(Yref_ptr + c_idx * 2, mask=active, other=0.0)
+            ry = tl.load(Yref_ptr + c_idx * 2 + 1, mask=active, other=0.0)
+            dx = yx - rx
+            dy = yy - ry
+            u = 1.0 / (1.0 + (dx * dx + dy * dy) * inv_nu)
+            pu = p * u
+            ax += pu * dx
+            ay += pu * dy
+            katt += pu
+
+        # 2. Frozen reference FFT bilinear gather (potential z and repulsive force F)
+        fx_g = (yx - lo_x) * inv_h
+        fy_g = (yy - lo_y) * inv_h
+        max_i = G - 2
+        ix = tl.minimum(tl.maximum(tl.floor(fx_g).to(tl.int32), 0), max_i)
+        iy = tl.minimum(tl.maximum(tl.floor(fy_g).to(tl.int32), 0), max_i)
+        tx = tl.minimum(tl.maximum(fx_g - ix.to(tl.float32), 0.0), 1.0)
+        ty = tl.minimum(tl.maximum(fy_g - iy.to(tl.float32), 0.0), 1.0)
+        omx = 1.0 - tx
+        omy = 1.0 - ty
+        w00 = omx * omy
+        w10 = tx * omy
+        w01 = omx * ty
+        w11 = tx * ty
+
+        G64 = G.to(tl.int64)
+        base = ix.to(tl.int64) * G64 + iy.to(tl.int64)
+        i00 = base
+        i10 = base + G64
+        i01 = base + 1
+        i11 = base + G64 + 1
+
+        z = (
+            tl.load(phi_w_ptr + i00, mask=active, other=0.0) * w00
+            + tl.load(phi_w_ptr + i10, mask=active, other=0.0) * w10
+            + tl.load(phi_w_ptr + i01, mask=active, other=0.0) * w01
+            + tl.load(phi_w_ptr + i11, mask=active, other=0.0) * w11
+        )
+        rep_x = (
+            tl.load(phi_fx_ptr + i00, mask=active, other=0.0) * w00
+            + tl.load(phi_fx_ptr + i10, mask=active, other=0.0) * w10
+            + tl.load(phi_fx_ptr + i01, mask=active, other=0.0) * w01
+            + tl.load(phi_fx_ptr + i11, mask=active, other=0.0) * w11
+        )
+        rep_y = (
+            tl.load(phi_fy_ptr + i00, mask=active, other=0.0) * w00
+            + tl.load(phi_fy_ptr + i10, mask=active, other=0.0) * w10
+            + tl.load(phi_fy_ptr + i01, mask=active, other=0.0) * w01
+            + tl.load(phi_fy_ptr + i11, mask=active, other=0.0) * w11
+        )
+
+        # Optional exact contribution from reference outliers outside the FFT box
+        if HAS_OUT_REF:
+            exp_w = -0.5 * (nu + 1.0)
+            for o in range(0, n_out_ref):
+                ox = tl.load(Yout_ptr + o * 2)
+                oy = tl.load(Yout_ptr + o * 2 + 1)
+                dx = yx - ox
+                dy = yy - oy
+                d2 = dx * dx + dy * dy
+                t = 1.0 + d2 * inv_nu
+                w_o = tl.exp(exp_w * tl.log(t))
+                g_o = w_o / t
+                z += w_o
+                rep_x += g_o * dx
+                rep_y += g_o * dy
+
+        inv_z = 1.0 / tl.maximum(z, 1e-30)
+        gx = c_const * (ax - gamma * rep_x * inv_z)
+        gy = c_const * (ay - gamma * rep_y * inv_z)
+        curv = c_const * katt
+
+        # 3. Optional conditional global distance likelihood (copula or affine Gaussian)
+        if USE_GLOB:
+            ggx = tl.zeros([BLOCK_M], dtype=tl.float32)
+            ggy = tl.zeros([BLOCK_M], dtype=tl.float32)
+            for l in range(0, L_land):
+                lx = tl.load(Yl_ptr + l * 2)
+                ly = tl.load(Yl_ptr + l * 2 + 1)
+                tval = tl.load(Teff_lm_ptr + l * m64 + r64, mask=active, other=0.0)
+                dx = yx - lx
+                dy = yy - ly
+                d = tl.sqrt(dx * dx + dy * dy + eps2_g)
+                res = tval - alpha_g - beta_g * d
+                coef = (res * (-beta_g) * inv_s2) / d
+                ggx += coef * dx
+                ggy += coef * dy
+            gx += lam * ggx
+            gy += lam * ggy
+            curv += lam * (L_land * beta_g * beta_g * inv_s2)
+
+        # 4. Capped damped diagonal Newton update
+        inv_curv = -damping / tl.maximum(curv, 1e-12)
+        sx = gx * inv_curv
+        sy = gy * inv_curv
+        snorm = tl.sqrt(sx * sx + sy * sy)
+        s_scale = tl.where(snorm > cap, cap / tl.maximum(snorm, 1e-30), 1.0)
+        sx *= s_scale
+        sy *= s_scale
+
+        tl.store(Y_ptr + r64 * 2, yx + sx, mask=active)
+        tl.store(Y_ptr + r64 * 2 + 1, yy + sy, mask=active)
+        eff_norm = tl.where(active, snorm * s_scale, 0.0)
+        tl.store(step_norm_ptr + pid, tl.max(eff_norm, axis=0))
+
 
 @torch.no_grad()
 def build_directed_csr(
@@ -730,3 +943,110 @@ def triton_cic_gather_2d(
         float(lo_x), float(lo_y), float(1.0 / h), int(G), n, BLOCK=BLOCK,
     )
     return F
+
+
+@torch.no_grad()
+def triton_entropic_rows(
+    d2: torch.Tensor,
+    perplexity: float,
+    n_iter: int = 40,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Fused GPU row-wise entropic affinity bisection (k <= 256, float64 registers)."""
+    assert HAS_TRITON
+    import math as _math
+
+    d2_c = d2.contiguous()
+    n, k = d2_c.shape
+    target = _math.log(min(perplexity, k - 1e-3)) if k > 1 else 0.0
+    p = torch.empty((n, k), device=d2_c.device, dtype=torch.float32)
+    beta = torch.empty((n,), device=d2_c.device, dtype=torch.float64)
+    block_k = triton.next_power_of_2(max(k, 16))
+    _entropic_rows_kernel[(n,)](
+        d2_c, p, beta, float(target), n, k, N_ITER=n_iter, BLOCK_K=block_k,
+    )
+    return p, beta
+
+
+@torch.no_grad()
+def triton_transform_step_2d(
+    y: torch.Tensor,
+    Yref: torch.Tensor,
+    cols_cm: torch.Tensor,
+    probs_cm: torch.Tensor,
+    phi_w: torch.Tensor,
+    phi_fx: torch.Tensor,
+    phi_fy: torch.Tensor,
+    lo_x: float,
+    lo_y: float,
+    h: float,
+    G: int,
+    nu: float,
+    gamma: float,
+    lam: float,
+    damping: float,
+    cap: float,
+    Yout: torch.Tensor | None = None,
+    Yl: torch.Tensor | None = None,
+    Teff_lm: torch.Tensor | None = None,
+    alpha_g: float = 0.0,
+    beta_g: float = 0.0,
+    inv_s2: float = 0.0,
+    eps2_g: float = 1e-12,
+) -> tuple[torch.Tensor, float]:
+    """Run one fused 2-D damped diagonal Newton step in-place on ``y`` for in-box points.
+
+    Returns ``(out_flag, max_in_box_step_norm)`` where ``out_flag`` is int8 (1 = outside FFT box).
+    """
+    assert HAS_TRITON
+    n_q = int(y.shape[0])
+    C_cols = int(cols_cm.shape[0])
+    use_glob = (Yl is not None) and (Teff_lm is not None) and (lam > 0.0)
+    has_out_ref = (Yout is not None) and (int(Yout.shape[0]) > 0)
+    n_out_ref = int(Yout.shape[0]) if has_out_ref and Yout is not None else 0
+    L_land = int(Yl.shape[0]) if use_glob and Yl is not None else 0
+    dummy = y
+    out_flag = torch.empty(n_q, device=y.device, dtype=torch.int8)
+    BLOCK_M = 128
+    grid_m = (n_q + BLOCK_M - 1) // BLOCK_M
+    step_norm = torch.empty(grid_m, device=y.device, dtype=torch.float32)
+    hi_x = lo_x + h * (G - 1)
+    hi_y = lo_y + h * (G - 1)
+    c_const = 2.0 * (nu + 1.0) / nu
+    _transform_step_2d_kernel[(grid_m,)](
+        y,
+        Yref,
+        cols_cm,
+        probs_cm,
+        phi_w,
+        phi_fx,
+        phi_fy,
+        Yout if has_out_ref and Yout is not None else dummy,
+        Yl if use_glob and Yl is not None else dummy,
+        Teff_lm if use_glob and Teff_lm is not None else dummy,
+        out_flag,
+        step_norm,
+        n_q,
+        C_cols,
+        n_out_ref,
+        L_land,
+        float(lo_x),
+        float(lo_y),
+        float(hi_x),
+        float(hi_y),
+        float(1.0 / h),
+        int(G),
+        float(nu),
+        float(c_const),
+        float(gamma),
+        float(lam),
+        float(alpha_g),
+        float(beta_g),
+        float(inv_s2),
+        float(damping),
+        float(cap),
+        float(eps2_g),
+        HAS_OUT_REF=has_out_ref,
+        USE_GLOB=use_glob,
+        BLOCK_M=BLOCK_M,
+    )
+    return out_flag, float(step_norm.max().item()) if grid_m > 0 else 0.0

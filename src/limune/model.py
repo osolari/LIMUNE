@@ -32,11 +32,12 @@ from ._triton import (
     triton_attract_csr_2d,
     triton_available,
     triton_dbd_step_2d,
+    triton_transform_step_2d,
 )
 from ._utils import InputScaler, as_float_tensor, get_device
 from .affinities import conditional_affinities, multiscale_affinities
 from .globalterm import DistanceLikelihood, point_loss_grad
-from .knn import knn
+from .knn import IVFIndex, knn
 from .novelty import ConformalNovelty
 from .repulsion import FrozenReference, repulsion
 from .targets import (
@@ -71,6 +72,12 @@ class LIMUNE:
     max_scale : largest neighbourhood size K_H: 'n/4', 'sqrt' or an int; a list gives explicit scales.
     exact_threshold : 'auto' (1024 on CPU, 4096 on CUDA; 2048 in 3-D on CUDA) or an integer cutoff
         below which repulsion uses exact blocked sums instead of the particle-mesh FFT.
+    atlas_size : optional integer cap on the jointly optimised atlas size (e.g. ``200_000``). When
+        set and ``N > atlas_size``, LIMUNE selects a density-tempered atlas of ``atlas_size``
+        points (sampling weight proportional to cell size ``n_c^{-1/2}``), fits the exact joint
+        objective on the atlas, and streams the remaining points through the exact conditional MAP
+        ``transform()`` objective with bounded memory and linear wall-clock scaling. ``None``
+        (default) jointly optimises all ``N`` points.
     lam, nu and the target are the method's knobs; the rest are numerical settings.
     """
 
@@ -103,6 +110,7 @@ class LIMUNE:
         precondition: bool = True,
         exact_threshold: int | str = "auto",
         knn_method: str = "auto",
+        atlas_size: int | None = None,
         novelty: bool = True,
         device: str = "auto",
         seed: int = 0,
@@ -135,6 +143,7 @@ class LIMUNE:
         self.precondition = precondition
         self.exact_threshold = exact_threshold
         self.knn_method = knn_method
+        self.atlas_size = None if atlas_size is None else int(atlas_size)
         self.novelty = novelty
         self.device = device
         self.seed = seed
@@ -173,6 +182,8 @@ class LIMUNE:
             raise ValueError("init_scale, repulsion_weight, exaggeration and step_cap must be > 0")
         if self.max_iter < 1:
             raise ValueError(f"max_iter must be >= 1, got {self.max_iter}")
+        if self.atlas_size is not None and self.atlas_size < 32:
+            raise ValueError(f"atlas_size must be None or >= 32, got {self.atlas_size}")
 
     def get_params(self, deep: bool = True) -> dict:
         sig = inspect.signature(self.__init__)
@@ -207,6 +218,77 @@ class LIMUNE:
             return T, diff_st
         raise ValueError(f"unknown target {target!r}")
 
+    @staticmethod
+    @torch.no_grad()
+    def _select_atlas_indices(
+        X_raw,
+        scaler: InputScaler,
+        atlas_size: int,
+        seed: int,
+        dev: torch.device,
+    ) -> np.ndarray:
+        """Density-tempered atlas sampling (weight proportional to cell size n_c^{-1/2}).
+
+        Partitions the input by deterministic 8-iteration Lloyd k-means on a subsample, counts
+        full-dataset cell occupancies in bounded chunks, and draws ``atlas_size`` indices without
+        replacement via Efraimidis-Spirakis exponential keys so expected representation per cell
+        scales as sqrt(n_c), preserving rare populations without hard quotas.
+        """
+        n = int(X_raw.shape[0])
+        rng = np.random.default_rng(seed + 17)
+        n_cells = min(512, max(8, int(round(math.sqrt(atlas_size)))))
+        m_train = min(n, max(65_536, min(200_000, atlas_size)))
+        train_idx = np.unique(rng.integers(0, n, size=m_train, dtype=np.int64))
+        Xtr = scaler.transform(X_raw[train_idx], dev)
+        d = int(Xtr.shape[1])
+        n_cells = min(n_cells, max(1, int(Xtr.shape[0]) // 4))
+        # Deterministic k-means++ seeding on up to 8,192 random rows so rare clusters get cells
+        m_seed = min(int(Xtr.shape[0]), 8192)
+        seed_perm = torch.as_tensor(rng.choice(int(Xtr.shape[0]), m_seed, replace=False), device=dev, dtype=torch.long)
+        Xseed = Xtr[seed_perm]
+        centroids = torch.empty((n_cells, d), device=dev, dtype=Xtr.dtype)
+        centroids[0] = Xseed[int(rng.integers(0, m_seed))]
+        min_d2 = ((Xseed - centroids[0]) ** 2).sum(dim=1)
+        for ci in range(1, n_cells):
+            probs_c = min_d2.double()
+            s_p = float(probs_c.sum().item())
+            if s_p > 0.0:
+                p_np = (probs_c / s_p).cpu().numpy()
+                pick = int(rng.choice(m_seed, p=p_np))
+            else:
+                pick = int(rng.integers(0, m_seed))
+            centroids[ci] = Xseed[pick]
+            d2_new = ((Xseed - centroids[ci]) ** 2).sum(dim=1)
+            min_d2 = torch.minimum(min_d2, d2_new)
+        del Xseed, min_d2
+        for _ in range(8):
+            _, assign_tr = knn(centroids, 1, query=Xtr, method="exact")
+            assign_tr = assign_tr.squeeze(1)
+            cnt = torch.bincount(assign_tr, minlength=n_cells)
+            sums = torch.zeros((n_cells, d), device=dev, dtype=torch.float32)
+            sums.index_add_(0, assign_tr, Xtr.float())
+            nz = cnt > 0
+            centroids[nz] = sums[nz] / cnt[nz, None].float()
+        del Xtr
+
+        assign_cpu = np.empty(n, dtype=np.int16)
+        c_sq = (centroids * centroids).sum(1)
+        step = 262_144
+        for s0 in range(0, n, step):
+            e0 = min(n, s0 + step)
+            xb = scaler.transform(X_raw[s0:e0], dev)
+            d2 = (xb * xb).sum(1, keepdim=True) + c_sq[None, :] - 2.0 * (xb @ centroids.T)
+            assign_cpu[s0:e0] = d2.argmin(dim=1).to(torch.int16).cpu().numpy()
+            del xb, d2
+
+        counts = np.bincount(assign_cpu.astype(np.int64), minlength=n_cells).astype(np.float64)
+        w_cell = np.where(counts > 0, np.maximum(counts, 1.0) ** -0.5, 0.0).astype(np.float32)
+        u = rng.random(n, dtype=np.float32)
+        np.clip(u, 1e-7, 1.0 - 1e-7, out=u)
+        keys = np.log(u) / w_cell[assign_cpu]
+        top_idx = np.argpartition(keys, -atlas_size)[-atlas_size:]
+        return np.sort(top_idx.astype(np.int64))
+
     # ------------------------------------------------------------------------------------------
     def fit(self, X, y=None, labels=None) -> "LIMUNE":
         self._validate_params()
@@ -214,14 +296,35 @@ class LIMUNE:
         dev = get_device(self.device)
         torch.manual_seed(self.seed)
         self.scaler_ = InputScaler(self.metric)
-        Xt = self.scaler_.fit_transform(X, dev, min_samples=8)
-        self.n_features_in_ = self.scaler_.n_features_in_
+        X_arr = X if isinstance(X, torch.Tensor) else np.ascontiguousarray(X)
+        if X_arr.ndim != 2 or X_arr.shape[0] < 8 or X_arr.shape[1] < 1:
+            # Delegate validation error formatting to InputScaler
+            self.scaler_.fit_transform(X, dev, min_samples=8)
+        n_total = int(X_arr.shape[0])
+        use_atlas = self.atlas_size is not None and n_total > self.atlas_size
+        timings: dict[str, float] = {}
+
+        if use_atlas:
+            assert self.atlas_size is not None
+            t_sel = time.perf_counter()
+            self.scaler_.fit(X_arr, dev, min_samples=8)
+            self.n_features_in_ = self.scaler_.n_features_in_
+            atlas_idx = self._select_atlas_indices(X_arr, self.scaler_, self.atlas_size, self.seed, dev)
+            X_atlas_raw = X_arr[atlas_idx]
+            Xt = self.scaler_.transform(X_atlas_raw, dev)
+            timings["atlas_select"] = time.perf_counter() - t_sel
+            target = select_target(self, X_atlas_raw)["choice"] if self.target == "auto" else self.target
+            knn_method_fit = "ivf" if (self.knn_method == "auto" and Xt.shape[0] >= 100_000) else self.knn_method
+        else:
+            atlas_idx = None
+            Xt = self.scaler_.fit_transform(X_arr, dev, min_samples=8)
+            self.n_features_in_ = self.scaler_.n_features_in_
+            target = select_target(self, X_arr)["choice"] if self.target == "auto" else self.target
+            knn_method_fit = self.knn_method
+
         n = Xt.shape[0]
-        target = self.target
-        if target == "auto":
-            target = select_target(self, X)["choice"]
         self.target_ = target
-        timings = {}
+        self.atlas_indices_ = atlas_idx
 
         t = time.perf_counter()
         gen = torch.Generator(device="cpu").manual_seed(self.seed + 1)
@@ -259,7 +362,7 @@ class LIMUNE:
         t = time.perf_counter()
         self.msa_ = multiscale_affinities(
             Xt, self.max_scale, self.k_dense, self.k_coarse, self.affinity, self.seed,
-            X_coarse=self._Xcoarse, knn_method=self.knn_method,
+            X_coarse=self._Xcoarse, knn_method=knn_method_fit,
         )
         timings["affinities"] = time.perf_counter() - t
         if dev.type == "cuda" and n > 250_000:
@@ -416,7 +519,8 @@ class LIMUNE:
                     break
         timings["optimise"] = time.perf_counter() - t
 
-        self.embedding_ = Y.detach()
+        self._Y_ref = Y.detach()
+        self.embedding_ = self._Y_ref
         self.n_iter_, self.converged_ = it, converged
         self.loss_history_ = np.asarray(hist)
         self.capped_history_ = np.asarray(capped_hist)
@@ -426,9 +530,41 @@ class LIMUNE:
         self.global_params_ = glob.fit_params(Y) if glob is not None else None
         self._X = Xt
         self._frozen = None
+        self._ivf_fine = None
+        self._ivf_coarse = None
+        del glob, csr_ptr, csr_cols, csr_vals, upd, gains
+
+        if use_atlas:
+            assert atlas_idx is not None
+            if dev.type == "cuda":
+                torch.cuda.empty_cache()
+            t_proj = time.perf_counter()
+            self._ensure_transform_caches()
+            Y_full = torch.empty((n_total, self.n_components), device=dev, dtype=self._Y_ref.dtype)
+            atlas_t = torch.as_tensor(atlas_idx, device=dev, dtype=torch.long)
+            Y_full[atlas_t] = self._Y_ref
+            rest_mask = np.ones(n_total, dtype=bool)
+            rest_mask[atlas_idx] = False
+            rest_idx = np.flatnonzero(rest_mask)
+            stream_batch = 131_072 if dev.type == "cuda" else 16_384
+            for s0 in range(0, len(rest_idx), stream_batch):
+                e0 = min(len(rest_idx), s0 + stream_batch)
+                idx_b = rest_idx[s0:e0]
+                Xq_b = self.scaler_.transform(X_arr[idx_b], dev)
+                Yq_b = self._transform_batch(Xq_b, n_iter=45, damping=0.5, tol=1e-3)
+                Y_full[torch.as_tensor(idx_b, device=dev, dtype=torch.long)] = Yq_b
+                del Xq_b, Yq_b
+            self.embedding_ = Y_full
+            timings["stream_project"] = time.perf_counter() - t_proj
+
         if self.novelty:
             t = time.perf_counter()
-            self.novelty_ = ConformalNovelty(seed=self.seed).fit(Xt, labels)
+            if use_atlas and labels is not None:
+                assert atlas_idx is not None
+                labels_fit = np.asarray(labels)[atlas_idx]
+            else:
+                labels_fit = labels
+            self.novelty_ = ConformalNovelty(seed=self.seed).fit(Xt, labels_fit)
             timings["novelty"] = time.perf_counter() - t
         timings["total"] = time.perf_counter() - t0
         self.timings_ = timings
@@ -440,6 +576,24 @@ class LIMUNE:
 
     # ------------------------------------------------------------------------------------------
     @torch.no_grad()
+    def _ensure_transform_caches(self) -> None:
+        if self._frozen is None:
+            self._frozen = FrozenReference(self._Y_ref, self.nu, self.exact_threshold)
+        n_ref = int(self._X.shape[0])
+        use_ivf = (self.knn_method == "ivf") or (self.knn_method == "auto" and n_ref >= 50_000)
+        if use_ivf and self._ivf_fine is None:
+            n_lists = min(1024, max(32, int(round(math.sqrt(n_ref)))))
+            self._ivf_fine = IVFIndex.build(self._X, n_lists=n_lists, n_probe=14, seed=self.seed)
+        if use_ivf and self._ivf_coarse is None:
+            ivf_c: dict[int, IVFIndex] = {}
+            rc = self._X if self._Xcoarse is None else self._Xcoarse
+            for K, S in self.msa_.subsamples.items():
+                if int(S.shape[0]) >= 8192:
+                    nl = min(128, max(16, int(round(math.sqrt(int(S.shape[0]))))))
+                    ivf_c[K] = IVFIndex.build(rc[S], n_lists=nl, n_probe=10, seed=self.seed + K)
+            self._ivf_coarse = ivf_c
+
+    @torch.no_grad()
     def _query_geometry(self, Xq: torch.Tensor, need_targets: bool) -> tuple[torch.Tensor | None, torch.Tensor | None]:
         """Compute out-of-sample coarse intrinsic coordinates and landmark target distances consistently."""
         if self.target_ == "ambient":
@@ -448,7 +602,10 @@ class LIMUNE:
 
         if self.target_ == "geodesic":
             k = min(self.graph_k, self._X.shape[0])
-            d2, idx = knn(self._X, k, query=Xq)
+            if self._ivf_fine is not None:
+                d2, idx = self._ivf_fine.query(Xq, k)
+            else:
+                d2, idx = knn(self._X, k, query=Xq)
             d = d2.clamp_min(0.0).sqrt()
             Tq = (d[:, :, None] + self.targets_[idx]).min(1).values
             assert self._lmds_state is not None
@@ -463,48 +620,148 @@ class LIMUNE:
 
         raise ValueError(f"unknown target {self.target_!r}")
 
-    def transform(self, X, n_iter: int = 200, damping: float = 0.5, tol: float = 1e-4) -> np.ndarray:
-        """Place new points by the conditional MAP of the same objective, reference held fixed."""
-        self._check_is_fitted()
-        dev = self.embedding_.device
-        Xq = self.scaler_.transform(X, dev)
-        Yref = self.embedding_
+    @torch.no_grad()
+    def _transform_batch(
+        self,
+        Xq: torch.Tensor,
+        n_iter: int = 200,
+        damping: float = 0.5,
+        tol: float = 1e-4,
+    ) -> torch.Tensor:
+        """Exact conditional MAP placement for one device-resident batch ``Xq``."""
+        Yref = self._Y_ref
         use_glob = self.global_params_ is not None and self.lam > 0
         qc, Tq = self._query_geometry(Xq, need_targets=use_glob)
-        cols, probs = conditional_affinities(Xq, self._X, self.msa_, qc, self._Xcoarse)
-        if self._frozen is None:
-            self._frozen = FrozenReference(Yref, self.nu, self.exact_threshold)
+        cols, probs = conditional_affinities(
+            Xq, self._X, self.msa_, qc, self._Xcoarse,
+            ivf_fine=self._ivf_fine, ivf_coarse=self._ivf_coarse,
+        )
+        assert self._frozen is not None
         top = torch.topk(probs, min(10, probs.shape[1]), dim=1).indices
-        y = Yref[torch.gather(cols, 1, top)].median(dim=1).values
-        if use_glob:
-            Yl = Yref[self.landmarks_]
+        y = Yref[torch.gather(cols, 1, top)].median(dim=1).values.contiguous()
+        Yl = Yref[self.landmarks_].contiguous() if use_glob else None
         nu, c = self.nu, 2.0 * (self.nu + 1.0) / self.nu
         gamma = self.repulsion_weight
-        rms_ref = max(float(Yref.pow(2).sum(1).mean().sqrt()), 1e-6)
+        rms_ref = max(float(Yref.pow(2).sum(1).mean().sqrt().item()), 1e-6)
         cap = max(0.05 * rms_ref, 0.5)
         stop_thresh = tol * rms_ref
-        # damped diagonal Newton on the per-point conditional objective (reference fixed): step =
-        # -damping * grad / (k + lam * h). Gradient steps oscillate when h is large (r near 1).
-        with torch.no_grad():
+
+        can_triton = (
+            triton_available(Yref)
+            and self.n_components == 2
+            and (not self._frozen.exact)
+            and (not use_glob or self.global_params_["model"] in ("copula", "gauss"))
+        )
+        if can_triton:
+            cols_cm = cols.to(torch.int32).T.contiguous()
+            probs_cm = probs.to(torch.float32).T.contiguous()
+            Yout = Yref[self._frozen.O].contiguous() if self._frozen.O.numel() else None
+            grid = self._frozen.grid
+            lo_x = float(grid.lo[0].item())
+            lo_y = float(grid.lo[1].item())
+            phi_w = self._frozen.field.phi_w.contiguous()
+            phi_fx = self._frozen.field.phi_f[0].contiguous()
+            phi_fy = self._frozen.field.phi_f[1].contiguous()
+            Teff_lm = None
+            alpha_g = beta_g = inv_s2 = 0.0
+            eps2_g = max(1e-12 * rms_ref * rms_ref, 1e-30)
+            if use_glob:
+                assert Tq is not None and Yl is not None and self.global_params_ is not None
+                params = self.global_params_
+                L = int(Yl.shape[0])
+                if params["model"] == "copula":
+                    knots = params["cdf_knots"].to(Tq.device)
+                    k_knots = float(max(knots.numel() - 1, 1))
+                    teff = torch.searchsorted(knots, Tq.float().contiguous()).float().clamp_(0.0, k_knots) / k_knots
+                    s2 = L * max(params.get("vt", 1.0 / 12.0), 1e-6)
+                else:
+                    teff = Tq.float()
+                    s2 = L * max(params["sigma2"], 1e-30)
+                Teff_lm = teff.T.contiguous()
+                alpha_g = float(params["alpha"])
+                beta_g = float(params["beta"])
+                inv_s2 = 1.0 / s2
+
             for it in range(n_iter):
-                diff = y[:, None, :] - Yref[cols]
-                u = 1.0 / (1.0 + (diff * diff).sum(-1) / nu)
-                A = ((probs * u)[..., None] * diff).sum(1)
-                z, F = self._frozen.at(y)
-                grad = c * (A - gamma * F / z.clamp_min(1e-30)[:, None].to(y.dtype))
-                curv = c * (probs * u).sum(1)
-                if use_glob:
-                    assert Tq is not None
-                    gg, hh = point_loss_grad(y, Yl, Tq, self.global_params_, return_curvature=True)
-                    grad = grad + self.lam * gg
-                    curv = curv + self.lam * hh
-                step = -damping * grad / curv.clamp_min(1e-12)[:, None]
-                norm = step.norm(dim=1, keepdim=True)
-                step = torch.where(norm > cap, step * (cap / norm.clamp_min(1e-30)), step)
-                y = y + step
-                if it >= 15 and tol > 0.0 and float(norm.max()) <= stop_thresh:
+                out_flag, max_step = triton_transform_step_2d(
+                    y, Yref, cols_cm, probs_cm, phi_w, phi_fx, phi_fy,
+                    lo_x, lo_y, grid.h, grid.G, nu, gamma, self.lam, damping, cap,
+                    Yout=Yout, Yl=Yl, Teff_lm=Teff_lm,
+                    alpha_g=alpha_g, beta_g=beta_g, inv_s2=inv_s2, eps2_g=eps2_g,
+                )
+                out_any = bool(out_flag.any().item())
+                if out_any:
+                    o_idx = torch.nonzero(out_flag != 0).squeeze(1)
+                    yo = y[o_idx]
+                    diff = yo[:, None, :] - Yref[cols[o_idx]]
+                    u = 1.0 / (1.0 + (diff * diff).sum(-1) / nu)
+                    A = ((probs[o_idx] * u)[..., None] * diff).sum(1)
+                    zo, Fo = self._frozen.at(yo)
+                    grad = c * (A - gamma * Fo / zo.clamp_min(1e-30)[:, None].to(yo.dtype))
+                    curv = c * (probs[o_idx] * u).sum(1)
+                    if use_glob:
+                        assert Tq is not None and Yl is not None and self.global_params_ is not None
+                        gg, hh = point_loss_grad(yo, Yl, Tq[o_idx], self.global_params_, return_curvature=True)
+                        grad = grad + self.lam * gg
+                        curv = curv + self.lam * hh
+                    step = -damping * grad / curv.clamp_min(1e-12)[:, None]
+                    norm = step.norm(dim=1, keepdim=True)
+                    step = torch.where(norm > cap, step * (cap / norm.clamp_min(1e-30)), step)
+                    y[o_idx] = yo + step
+                    max_step = max(max_step, float(norm.max().item()))
+                if it >= 15 and tol > 0.0 and (it % 5 == 0) and max_step <= stop_thresh:
                     break
-        return y.cpu().numpy()
+            return y
+
+        # Exact PyTorch path (CPU, 3-D, small exact reference, or lognormal model)
+        Y_nb = Yref[cols]
+        for it in range(n_iter):
+            diff = y[:, None, :] - Y_nb
+            u = 1.0 / (1.0 + (diff * diff).sum(-1) / nu)
+            A = ((probs * u)[..., None] * diff).sum(1)
+            z, F = self._frozen.at(y)
+            grad = c * (A - gamma * F / z.clamp_min(1e-30)[:, None].to(y.dtype))
+            curv = c * (probs * u).sum(1)
+            if use_glob:
+                assert Tq is not None and Yl is not None and self.global_params_ is not None
+                gg, hh = point_loss_grad(y, Yl, Tq, self.global_params_, return_curvature=True)
+                grad = grad + self.lam * gg
+                curv = curv + self.lam * hh
+            step = -damping * grad / curv.clamp_min(1e-12)[:, None]
+            norm = step.norm(dim=1, keepdim=True)
+            step = torch.where(norm > cap, step * (cap / norm.clamp_min(1e-30)), step)
+            y = y + step
+            if it >= 15 and tol > 0.0 and float(norm.max().item()) <= stop_thresh:
+                break
+        return y
+
+    def transform(
+        self,
+        X,
+        n_iter: int = 200,
+        damping: float = 0.5,
+        tol: float = 1e-4,
+        batch_size: int = 65_536,
+    ) -> np.ndarray:
+        """Place new points by the conditional MAP of the same objective, reference held fixed."""
+        self._check_is_fitted()
+        self._ensure_transform_caches()
+        dev = self._Y_ref.device
+        X_arr = X if isinstance(X, torch.Tensor) else np.ascontiguousarray(X)
+        if X_arr.ndim != 2 or X_arr.shape[0] < 1:
+            Xq = self.scaler_.transform(X, dev)
+            return self._transform_batch(Xq, n_iter=n_iter, damping=damping, tol=tol).cpu().numpy()
+        n_q = int(X_arr.shape[0])
+        if n_q <= batch_size:
+            Xq = self.scaler_.transform(X_arr, dev)
+            return self._transform_batch(Xq, n_iter=n_iter, damping=damping, tol=tol).cpu().numpy()
+        out = np.empty((n_q, self.n_components), dtype=np.float32)
+        for s0 in range(0, n_q, batch_size):
+            e0 = min(n_q, s0 + batch_size)
+            Xq_b = self.scaler_.transform(X_arr[s0:e0], dev)
+            out[s0:e0] = self._transform_batch(Xq_b, n_iter=n_iter, damping=damping, tol=tol).cpu().numpy()
+            del Xq_b
+        return out
 
     def novelty_pvalues(self, X) -> np.ndarray:
         """Split-conformal p-values for 'X comes from the reference distribution' (small = novel)."""

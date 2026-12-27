@@ -33,8 +33,17 @@ Y = model.fit_transform(X)          # (N, 2) float32 array
 # Graph-geodesic target (unrolls developable sheets, e.g. Swiss roll, holed sheets)
 Y_geo = LIMUNE(lam=2.0, target="geodesic", seed=0).fit_transform(X_sheet)
 
-# Automatic held-out target selection (zero false unrolling across 24/24 controls)
+# Automatic Gauss-developability target selection (21/26 sheets, 24/24 zero false unrolling)
 Y_auto = LIMUNE(lam=2.0, target="auto", seed=0).fit_transform(X)
+```
+
+## Mega-Scale Streaming Atlas (\(10^6\) to \(10^7\) Points)
+
+```python
+# Optional density-tempered 200k-point atlas + fused Triton conditional MAP projection:
+# 1M points in 19-35 s, 3M in 44.7 s, 10M in 138-155 s inside a flat 9.5 GB VRAM budget
+model_big = LIMUNE(lam=2.0, atlas_size=200_000, novelty=False, seed=0)
+Y_big = model_big.fit_transform(X_10M)
 ```
 
 ## Out-of-Sample Placement & Conformal Novelty Testing

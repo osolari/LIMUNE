@@ -306,23 +306,29 @@ def write_secondary_tables(sec_dir: str, out_dir: str) -> None:
         with open(os.path.join(out_dir, "tab_novelty_atlas.tex"), "w") as f:
             f.write("\n".join(lines))
 
-    # 3. Single-A10 GPU scaling table (prefer v02_triton fused-kernel timings when available)
+    # 3. Single-A10 GPU scaling table (prefer v02_atlas with both full-N & 200k-atlas Triton rows)
+    atlas_sc_p = os.path.join(os.path.dirname(sec_dir), "v02_atlas", "scaling_a10.csv")
     triton_sc_p = os.path.join(os.path.dirname(sec_dir), "v02_triton", "scaling_a10.csv")
-    sc_p = triton_sc_p if os.path.exists(triton_sc_p) else os.path.join(sec_dir, "scaling_a10.csv")
+    sc_p = atlas_sc_p if os.path.exists(atlas_sc_p) else (triton_sc_p if os.path.exists(triton_sc_p) else os.path.join(sec_dir, "scaling_a10.csv"))
     if os.path.exists(sc_p):
         sc = pd.read_csv(sc_p)
         sc = sc[sc.status == "ok"]
         if not sc.empty:
+            has_atlas = "limune_atlas" in set(sc.method)
+            m_order = {"limune": 0, "limune_atlas": 1, "meridian07": 2, "anchormap": 3}
+            sc = sc.assign(_mo=sc["method"].map(lambda m: m_order.get(m, 9)))
             lines = [
                 "\\begin{table}[t]",
                 "\\centering",
                 "\\caption{Single-GPU (1$\\times$ NVIDIA A10G, 24\\,GB) scaling from $10^5$ to $10^7$ points "
-                "and Forest Covertype ($581{,}012 \\times 10$). LIMUNE uses its fused Triton GPU kernels "
-                "(identical objective and stationary points to the pure-PyTorch reference). Exact 15-NN recall "
-                "searches all $N$ rows in float64 on 3{,}000 fixed probes. \\MeasuredTag}",
+                "and Forest Covertype ($581{,}012 \\times 10$). LIMUNE (full-$N$) jointly optimises all $N$ "
+                "points with fused Triton kernels; LIMUNE (200k atlas) fits a density-tempered 200k atlas "
+                "and streams the remaining rows through the exact conditional MAP \\cref{eq:transform}. "
+                "Exact 15-NN recall searches all $N$ rows in float64 on 3{,}000 fixed probes. \\MeasuredTag}",
                 "\\label{tab:scaling}",
                 "\\scriptsize",
-                "\\setlength{\\tabcolsep}{5pt}",
+                "\\setlength{\\tabcolsep}{4.5pt}",
+                "\\renewcommand{\\arraystretch}{0.92}",
                 "\\begin{tabular}{@{}lrccccc@{}}",
                 "\\toprule",
                 "\\SAIMTableHead{Dataset} & \\SAIMTableHead{$N$} & \\SAIMTableHead{Method} "
@@ -330,8 +336,15 @@ def write_secondary_tables(sec_dir: str, out_dir: str) -> None:
                 "& \\SAIMTableHead{Exact 15-NN} & \\SAIMTableHead{Global Spear.} \\\\",
                 "\\midrule",
             ]
-            for _, r in sc.sort_values(["dataset", "n", "method"]).iterrows():
-                m_disp = DISPLAY.get(r.method, r.method)
+            for _, r in sc.sort_values(["dataset", "n", "_mo"]).iterrows():
+                if r.method == "limune_atlas":
+                    if int(r.n) <= 200_000:
+                        continue  # identical to full-N when N <= atlas_size
+                    m_disp = "LIMUNE (200k atlas)"
+                elif r.method == "limune" and has_atlas:
+                    m_disp = "LIMUNE (full-$N$)"
+                else:
+                    m_disp = DISPLAY.get(r.method, r.method)
                 ds_esc = str(r.dataset).replace("_", "\\_")
                 lines.append(
                     f"{ds_esc} & {int(r.n):,} & {m_disp} & {r.fit_s:.2f} & {r.peak_alloc_gb:.2f} "

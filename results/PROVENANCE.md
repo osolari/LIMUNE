@@ -62,6 +62,10 @@ reusing cached competitor rows:
 - `results/v02_auto/`: Gauss-developability `target="auto"` evaluation (`unroll50.csv` reusing
   cached embeddings across all 50 cases: 21/26 sheets, mean $t$-Spearman 0.906, 24/24 zero false
   unrolling, plus `gallery_merroll_auto.npz` for Figure 9 Row 1).
+- `results/v02_atlas/`: v1.1 density-tempered 200k-atlas streaming scaling on isolated 1x A10G
+  (`scaling_a10.csv` and `scaling_density_maps.npz`), running ONLY `limune_atlas`
+  (`atlas_size=200_000`) and reusing all cached `limune` (full-N Triton), `meridian07`, and
+  `anchormap` rows from `results/v02_triton/scaling_a10.csv`.
 
 ## 5. Compute Hardware Record
 

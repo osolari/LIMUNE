@@ -115,6 +115,10 @@ def run_gpu_scaling(
                     max_it = 600 if n >= 3_000_000 else 750
                     model = LIMUNE(device="cuda", seed=0, max_iter=max_it, novelty=False).fit(X)
                     Y = model.embedding_.cpu().numpy()
+                elif m == "limune_atlas":
+                    from limune import LIMUNE
+                    model = LIMUNE(device="cuda", seed=0, atlas_size=200_000, novelty=False).fit(X)
+                    Y = model.embedding_.cpu().numpy()
                 elif m == "meridian07":
                     from meridian import MERIDIAN
                     Y = np.asarray(MERIDIAN(device="cuda", seed=42).fit_transform(X), dtype=np.float32)

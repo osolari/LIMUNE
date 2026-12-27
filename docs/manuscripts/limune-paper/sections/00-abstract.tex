@@ -27,6 +27,11 @@ post-hoc chart polish boosts fixed-$K=10$ recall outside any single objective. O
 LIMUNE's split-conformal novelty filter keeps realised false discovery proportion at or below
 0.049 at nominal $q=0.10$, whereas MERIDIAN 0.7's support heuristic violates $q=0.10$ on five of
 six atlases (up to 0.560). Out-of-sample placement lowers refit displacement by 18.6\%, and
-fused Triton GPU kernels with chunked streaming accelerate single-A10G runs by $3.1$ to
-$7.0\times$ up to $3\times10^6$ points ($80$ to $127$\,s at $10^6$) and scale cleanly to $10^7$
-points inside 24\,GB VRAM with flat global distance fidelity (branching Spearman 0.914 at $10^7$).}
+fused Triton GPU kernels accelerate full-$N$ single-A10G runs by $3.1$ to $7.0\times$ up to
+$3\times10^6$ points ($80$ to $127$\,s at $10^6$) and scale cleanly to $10^7$ points inside 24\,GB
+VRAM. Pairing the same objective with an optional density-tempered $200{,}000$-point streaming
+atlas (\texttt{atlas\_size=200\_000}) and fused conditional MAP Newton projection embeds $10^6$
+points in $19$ to $35$\,s, $3\times10^6$ points in $44.7$\,s (faster than AnchorMap's $71.7$\,s)
+and $10^7$ points in $138$ to $155$\,s inside a flat $9.4$ to $9.6$\,GB VRAM budget while leading
+MERIDIAN 0.7 in $10^7$-point global Spearman on nested clusters (0.829 vs 0.781), curved sheets
+(0.684 vs 0.675) and high-dimensional Gaussians (0.293 vs 0.117).}

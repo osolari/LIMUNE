@@ -40,20 +40,31 @@ iterations, after at least 250 iterations, or at 750 iterations.
 \end{algorithmic}
 \end{algorithm}
 
-\paragraph{Cost and mega-scale streaming ($N>250{,}000$).}
+\paragraph{Cost, full-$N$ streaming and optional streaming atlas mode ($N>250{,}000$).}
 Per iteration, attraction costs $O(\mathrm{nnz}(P))$. Under the adaptive three-scale schedule
 ($k_d=64$, $k_c=12$), fine scales contribute at most $3\times64=192$ entries per row and coarse
 scales $3\times12=36$ entries per scale, so $\mathrm{nnz}(P)$ is bounded at $O(N)$ regardless of
 $N$. The regular-pair distance term costs $O(N K_{\mathrm{glob}})$ and repulsion
 $O(N+G^m\log G)$ in $m\in\{2,3\}$ dimensions. For every dataset with $N\le250{,}000$ (all 71
 development and all 32 held-out benchmark sets), neighbour search is 100\% exact via double-blocked
-matrix products. Above $N=250{,}000$ (\texttt{knn\_method="auto"}), LIMUNE preserves the exact
-same objective $\Lobj(Y)$ while capping GPU memory via three mechanisms: (i) a pure-PyTorch GPU
-IVF-Flat index ($C=\min(4{,}096,2\lceil\sqrt N\rceil)$ k-means centroids, 24 probes, $>97\%$ exact
-recall); (ii) compact upper-triangular \texttt{int32}/\texttt{float32} undirected edge storage
-streamed in 16M-edge chunks from pinned host memory when $N>10^6$; and (iii) 250k-row chunked
-evaluation of the regular-pair distance likelihood with empirical CDF knots. On a single 24\,GB
-NVIDIA A10G GPU, this scales cleanly to $N=10^7$ points (\cref{sec:benchmarks}).
+matrix products. Above $N=250{,}000$ (\texttt{knn\_method="auto"}), LIMUNE offers two regimes on
+one 24\,GB GPU (\cref{sec:benchmarks}):
+\begin{enumerate}
+  \item \emph{Full-$N$ joint optimisation} (\texttt{atlas\_size=None}, default): preserves the
+        exact unsubsampled $N$-point objective $\Lobj(Y)$ via a pure-PyTorch GPU IVF-Flat index
+        ($C=\min(4{,}096,2\lceil\sqrt N\rceil)$ k-means centroids, 24 probes, $>97\%$ recall),
+        compact upper-triangular \texttt{int32}/\texttt{float32} undirected edges streamed in
+        16M-edge chunks when $N>10^6$, and 250k-row chunked regular-pair evaluation.
+  \item \emph{Density-tempered streaming atlas} (\texttt{atlas\_size=200\_000}): for sub-three-minute
+        $10^7$-point turnaround in flat $O(1)$ GPU memory ($\approx9.5$\,GB), LIMUNE fits a
+        $k$-means++ Voronoi partition ($C\le512$ cells), samples $N_{\mathrm{atlas}}=200{,}000$
+        rows without replacement using Efraimidis--Spirakis weights $w_i=n_{c(i)}^{-1/2}$ (so
+        expected cell representation scales as $\sqrt{n_c}$, preserving rare clusters without hard
+        quotas), optimises the exact joint objective $\Lobj$ on the atlas, and streams the
+        remaining $N-N_{\mathrm{atlas}}$ rows through \cref{eq:transform} in 131k-row batches using
+        a cached atlas IVF index and fused Triton \texttt{entropic\_rows} and damped diagonal
+        Newton kernels (45 iterations, zero reference drift on atlas points).
+\end{enumerate}
 
 \paragraph{Placing new points.}
 \Cref{eq:transform} is minimised by a damped diagonal Newton method: each point moves by

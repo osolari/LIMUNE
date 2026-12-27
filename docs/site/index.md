@@ -86,8 +86,8 @@ $$
   </div>
 </div>
 
-!!! tip "Fused Triton GPU Kernels (v1.1)"
-    All four per-iteration hot paths (Parseval FFT CIC deposit/gather, coalesced `(K, N)` regular-pair moments and gradients, zero-atomic CSR sparse attraction, and fused delta-bar-delta + Jacobi preconditioning) run in fused Triton CUDA kernels verified to \(10^{-8}\) equivalence against the pure-PyTorch reference, delivering **3.5&times; to 7.0&times; end-to-end A10G speedups** without changing a single mathematical equation.
+!!! tip "Fused Triton GPU Kernels & Streaming Atlas Mode (v1.1)"
+    All hot paths (Parseval FFT CIC deposit/gather, coalesced `(K, N)` regular-pair moments and gradients, zero-atomic CSR sparse attraction, delta-bar-delta + Jacobi preconditioning, plus `entropic_rows` and conditional MAP Newton steps) run in fused Triton CUDA kernels verified to \(10^{-6}\)--\(10^{-8}\) equivalence against PyTorch. Full-\(N\) joint optimisation accelerates **3.1&times; to 7.0&times;** up to 3M points, and optional density-tempered atlas streaming (`atlas_size=200_000`) embeds **1M points in 19-35 s**, **3M points in 44.7 s** (faster than AnchorMap), and **10M points in 138-155 s** inside a flat **9.5 GB VRAM** budget.
 
 ## Quickstart
 
