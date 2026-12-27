@@ -2,7 +2,7 @@
 from .model import LIMUNE, rnx_auc_cross, select_target
 from .novelty import ConformalNovelty, benjamini_hochberg, benjamini_yekutieli
 
-__version__ = "0.1.0"
+__version__ = "1.1.0"
 __all__ = [
     "LIMUNE",
     "ConformalNovelty",

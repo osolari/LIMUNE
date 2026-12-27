@@ -147,7 +147,7 @@ def render_png_figures() -> None:
     os.makedirs(FIG_OUT, exist_ok=True)
     pf.style()
     names = [
-        "bench_cd", "multiscale_dominance", "heldout_audit", "gallery",
+        "overview", "bench_cd", "multiscale_dominance", "heldout_audit", "gallery",
         "ablations", "secondary_audits", "novelty_calibration",
         "unroll_megascale", "scaling", "megascale_scorecard",
     ]

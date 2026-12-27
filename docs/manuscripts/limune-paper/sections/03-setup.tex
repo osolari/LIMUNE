@@ -67,7 +67,7 @@ are the method's knobs; the rest are numerical settings.}
 \midrule
 $\lambda$ & 2 & Weight of the global distance term \\
 $\nu$ & 1 & Degrees of freedom of the map kernel \\
-Target & ambient & Ambient, geodesic, diffusion or held-out selection \\
+Target & ambient & Ambient, geodesic, diffusion or Gauss-developability auto-selection \\
 \midrule
 Scales & adaptive 3-scale & $\{15,\mathrm{round}(\sqrt{15K_{\max}}),K_{\max}\}$, $K_{\max}=\min(240,\lfloor\sqrt N\rfloor)$ \\
 $k_d$, $k_c$ & 64, 12 & Exact-neighbourhood cut-off and coarse subsample perplexity \\
@@ -89,6 +89,7 @@ Exact repulsion up to & $N=1{,}024$ (CPU), $4{,}096$ (GPU) & Particle mesh above
 Grid & spacing $0.1\sqrt\nu$, $64\le G\le1{,}024$ & Over $[q_{0.001},q_{0.999}]$ ($0.22\sqrt\nu$, $G\le128$ in 3-D) \\
 Novelty & 10th neighbour; $|C|=5\%$ of $N$ in $[200,5{,}000]$ & Split-conformal (stratified per class if labelled) \\
 New points & $\le200$ damped Newton steps, damping 0.5, tol $10^{-4}$ & \cref{eq:transform} \\
+Streaming atlas & none (optional $200{,}000$) & Full-$N$ joint fit, or density-tempered atlas $+$ conditional MAP \\
 \bottomrule
 \end{tabularx}
 \end{table}

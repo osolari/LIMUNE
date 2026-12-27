@@ -83,18 +83,23 @@ the step cap and the stopping rule. All defaults were frozen on the development 
 held-out dataset was evaluated (\cref{sec:protocol}).
 
 \paragraph{Implementation and fused Triton GPU kernels.}
-LIMUNE is written in PyTorch and runs on CPU or GPU. On CUDA devices in two dimensions, the four
-per-iteration hot paths are compiled as fused Triton kernels (\texttt{src/limune/\_triton.py})
-that compute the exact same objective and stationary points (verified to $10^{-8}$ relative error
-against the double-precision reference) without changing a single mathematical equation:
+LIMUNE is written in PyTorch and runs on CPU or GPU. On CUDA devices in two dimensions, six
+hot paths are compiled as fused Triton kernels (\texttt{src/limune/\_triton.py}) that compute the
+exact same objective and stationary points (verified to $3\times10^{-8}$--$2\times10^{-6}$
+equivalence against the PyTorch reference) without changing a single mathematical equation:
 (i)~Parseval particle-mesh CIC deposition and force gather;
 (ii)~a coalesced $(K_{\mathrm{glob}}, N)$ regular-pair moments and gradient kernel using FP32
 vector loads with FP64 block reductions (33$\times$ faster global-term evaluation at
 $N=3\times10^5$, from 59.9\,ms to 1.8\,ms per iteration);
 (iii)~zero-atomic row-block sparse attraction over a GPU-resident directed CSR built by a
 zero-temporary-memory Triton counting sort (falling back smoothly to GPU-resident or
-pinned-host-streamed COO when $N=10^7$ approaches the GPU memory headroom); and
+pinned-host-streamed COO when $N=10^7$ approaches the GPU memory headroom);
 (iv)~a fused delta-bar-delta, Jacobi preconditioning, trust-region cap and coordinate update
-kernel. On non-CUDA devices, LIMUNE transparently falls back to the identical pure-PyTorch path.
-The repository vendors AnchorMap's benchmark harness and MERIDIAN's code, with their licences, so
-that all methods are scored by the same code (\cref{app:repro}).
+kernel;
+(v)~a register-resident float64 row-bisection kernel (\texttt{triton\_entropic\_rows}) for fast
+multi-scale perplexity calibration; and
+(vi)~a fused conditional MAP damped diagonal Newton step (\texttt{triton\_transform\_step\_2d}) for
+out-of-sample and 200k-atlas streaming placement. On non-CUDA devices, LIMUNE transparently falls
+back to the identical pure-PyTorch path. The repository vendors AnchorMap's benchmark harness and
+MERIDIAN's code, with their licences, so that all methods are scored by the same code
+(\cref{app:repro}).

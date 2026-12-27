@@ -8,7 +8,7 @@ GPUs: 5{,}680 five-seed embeddings on AnchorMap's 71-dataset development suite (
 2{,}560 five-seed embeddings on the strictly disjoint 32-dataset held-out suite (16 methods, zero
 post-freeze tuning), and five secondary audits covering developable unrolling, multi-atlas
 conformal novelty, out-of-sample placement, eight-seed stability and single-GPU scaling. Every
-table and figure below is generated directly from archived CSVs and NumPy outputs. \MeasuredTag
+table and figure below is generated directly from archived CSVs and NumPy outputs.
 
 \subsection{Development suite (71 datasets, five seeds)}
 \label{sec:bench-dev}
@@ -61,7 +61,7 @@ ranks across 16 methods and 71 sets).
   rank with 95\% dataset bootstrap intervals and Nemenyi critical difference (2.74). (b)~All-scale
   $\RNX$ AUC mean rank, where LIMUNE ranks first (1.41). (c)~Fixed-$K=10$ local (LCMC@10) versus
   three-metric global mean across all 16 methods, overlaid with LIMUNE's single-parameter
-  $\lambda\in[0,8]$ Pareto trajectory (dashed blue). \MeasuredTag}
+  $\lambda\in[0,8]$ Pareto trajectory (dashed blue).}
   \label{fig:bench-cd}
 \end{figure}
 
@@ -79,7 +79,7 @@ ranks across 16 methods and 71 sets).
   across the meso-scale neighbourhood band ($K=20$ to $120$, shaded) and leads t-SNE and UMAP by
   more than $+0.22$ at macro scales. (d)~Sorted paired $\Delta\RNX$ AUC across all 103 datasets
   (Dev 71 plus Held-out 32): LIMUNE beats AnchorMap on 95/103 datasets (92.2\%) and MERIDIAN 0.7
-  on 70/103 datasets (68.0\%; 54/71 on Dev 71). \MeasuredTag}
+  on 70/103 datasets (68.0\%; 54/71 on Dev 71).}
   \label{fig:multiscale-dominance}
 \end{figure}
 \FloatBarrier
@@ -137,7 +137,7 @@ frozen prior to any held-out run. \Cref{tab:bench-heldout}, \cref{tab:bench-prim
   ($P(\text{LIMUNE})=1.00$) and MERIDIAN 0.7 ($P(\text{ROPE})=0.95$). (b)~Paired 95\% bootstrap
   intervals for non-inferiority criteria (P2) and (P3) against their pre-registered margins
   (dashed red). (c)~Overfitting audit comparing development mean rank against held-out mean rank
-  across all 16 methods; points below the diagonal improve on unseen data. \MeasuredTag}
+  across all 16 methods; points below the diagonal improve on unseen data.}
   \label{fig:heldout-audit}
 \end{figure}
 
@@ -152,7 +152,7 @@ frozen prior to any held-out run. \Cref{tab:bench-heldout}, \cref{tab:bench-prim
   $t$-Spearman 1.000 and DEMaP 0.984) while selecting ambient geometry on all five remaining rows.
   Bottom panels~(g): paired shift vectors from MERIDIAN 0.7 to frozen ambient LIMUNE across all 71
   development (filled) and 32 held-out (open) datasets and distributions of paired LCMC and global
-  differences. \MeasuredTag}
+  differences.}
   \label{fig:gallery}
 \end{figure}
 
@@ -199,8 +199,7 @@ clear improvement ($>2$ standard errors):
   \includegraphics[width=\textwidth]{fig_ablations.pdf}
   \caption{Leave-one-out ablation heatmap across the 71-dataset development suite (five seeds per
   arm). Cells report paired mean difference from frozen default LIMUNE (blue: higher than default;
-  red: lower than default; bold: magnitude exceeds two standard errors across datasets).
-  \MeasuredTag}
+  red: lower than default; bold: magnitude exceeds two standard errors across datasets).}
   \label{fig:ablations}
 \end{figure}
 \FloatBarrier
@@ -220,7 +219,7 @@ methodological audits beyond static embedding quality.
   Mondrian BY remain strictly below nominal $q$, whereas MERIDIAN 0.7's support heuristic exceeds
   nominal $q$ across the entire curve. (c)~Out-of-sample placement across 12 datasets: relative
   RMS displacement against a full refit versus held-out $\RNX$ AUC ($K\le32$). (d)~Median
-  pairwise Procrustes $R^2$ across eight random seeds on 12 datasets. \MeasuredTag}
+  pairwise Procrustes $R^2$ across eight random seeds on 12 datasets.}
   \label{fig:secondary-audits}
 \end{figure}
 
@@ -268,7 +267,7 @@ methodological audits beyond static embedding quality.
   against full refit across 12 datasets (18.6\% lower mean drift for LIMUNE, 0.231 vs 0.283).
   (c)~Paired 71-dataset gains of LIMUNE's symmetric regular pair graph over bipartite landmarks
   ($V\times\mathcal{L}$, error bars $\pm1.96$ SE), eliminating radial landmark hub inflation
-  ($1.41\times\to1.08\times$ on MNIST). \MeasuredTag}
+  ($1.41\times\to1.08\times$ on MNIST).}
   \label{fig:novelty-calibration}
 \end{figure}
 \FloatBarrier
@@ -366,14 +365,14 @@ AnchorMap rank and $10^7$-point GPU wall-clock throughput.
   MERIDIAN 0.7 on three of four datasets (\texttt{nested}: 0.829 vs 0.781 with 99.998\% purity;
   \texttt{sheet}: 0.712 full-$N$ / 0.684 atlas vs 0.675; \texttt{normal}: 0.525 full-$N$ / 0.293
   atlas vs 0.117). (b)~Summary profile of all 12 benchmark and audit dimensions contrasting
-  LIMUNE's nine leads (blue) against MERIDIAN 0.7's three leads (red). \MeasuredTag}
+  LIMUNE's nine leads (blue) against MERIDIAN 0.7's three leads (red).}
   \label{fig:megascale-scorecard}
 \end{figure}
 
 \begin{table}[t]
 \centering
 \caption{Honest head-to-head scorecard of LIMUNE (v1.1 with fused Triton kernels) versus MERIDIAN
-0.7 across all 12 benchmark and audit dimensions. \MeasuredTag}
+0.7 across all 12 benchmark and audit dimensions.}
 \label{tab:scorecard}
 \scriptsize
 \setlength{\tabcolsep}{3.5pt}
@@ -406,7 +405,7 @@ GPU speed (300k/1M/3M/10M) & 10/19--35/45/138--155\,s (200k) & 9/11--12/15/19--2
   high-noise $\sigma=1$ shortcut failure (0.318, shared with MERIDIAN 0.7 at 0.283), and coiled
   roll plus four blobs (0.993). (e)--(h)~Log-density $512\times512$ rasters of LIMUNE fits on a
   single 24\,GB A10G GPU at $10^7$ points (branching, nested clusters, curved sheet) and Forest
-  Covertype ($581{,}012$ points). \MeasuredTag}
+  Covertype ($581{,}012$ points).}
   \label{fig:unroll-megascale}
 \end{figure}
 
@@ -418,7 +417,7 @@ GPU speed (300k/1M/3M/10M) & 10/19--35/45/138--155\,s (200k) & 9/11--12/15/19--2
   Triton full-$N$ LIMUNE (blue circles), fused Triton 200k-atlas streaming LIMUNE (teal diamonds),
   MERIDIAN 0.7 (200k atlas above 250k) and AnchorMap. (b)~Peak allocated GPU VRAM versus $N$
   against the 23\,GB A10G budget (dashed red); 200k-atlas LIMUNE stays flat at 9.5\,GB from $10^6$
-  to $10^7$. (c)~Median eight-core CPU fit time on warmed runs. \MeasuredTag}
+  to $10^7$. (c)~Median eight-core CPU fit time on warmed runs.}
   \label{fig:scaling}
 \end{figure}
 \FloatBarrier

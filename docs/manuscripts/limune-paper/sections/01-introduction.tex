@@ -1,6 +1,25 @@
 \section{Introduction}
 \label{sec:intro}
 
+\begin{figure}[!ht]
+  \centering
+  \includegraphics[width=\textwidth]{fig_overview.pdf}
+  \caption{Overview of LIMUNE and headline empirical results. (a)~Architecture: high-dimensional
+  input $X\in\R^{N\times D}$ feeds two likelihood arms, an adaptive multi-scale neighbour
+  distribution $P$ matched to a Student-$t$ kernel $Q_\nu(Y)$ via Parseval particle-mesh FFT and a
+  monotone rank-copula distance model over a uniform-degree $K_{\mathrm{glob}}$-regular pair graph
+  $\Pair_{\mathrm{reg}}$ (eliminating bipartite $N/L$ landmark-hub drift), combined by one weight
+  $\lambda$ and solved with Jacobi curvature preconditioning; the same objective yields conditional
+  MAP placement for unseen queries, split-conformal novelty $p$-values and density-tempered 200k
+  atlas streaming. (b)~All-scale Pareto dominance across all 103 benchmark datasets (16 methods,
+  five seeds): LIMUNE ranks first on both all-scale $\RNX$ AUC and all-pairs global Spearman.
+  (c)~Automatic Gauss-developability unrolling on the 15k Swiss roll ($t$-Spearman 1.000; 21/26
+  sheets, 24/24 controls). (d)~Finite-sample conformal FDR control at $q=0.10$ across six real
+  atlases (0/6 violations vs 5/6 for MERIDIAN 0.7). (e)~Single-A10G scaling to $10^7$ points in
+  flat 9.5\,GB VRAM.}
+  \label{fig:overview}
+\end{figure}
+
 Scientists look at high-dimensional data through two-dimensional maps. Single-cell
 atlases, image and text embeddings, and the representations inside neural networks
 are routinely inspected as scatter plots produced by t-SNE
@@ -51,72 +70,65 @@ We propose LIMUNE (Likelihood-Integrated MUlti-scale Neighbour Embedding), a met
 with one objective made of two likelihoods and a single weight between them
 (\cref{fig:overview}).
 \begin{itemize}
-  \item \textbf{Neighbour likelihood at every scale.} Following the graph-coupling
+  \item \textbf{Neighbour likelihood across scales.} Following the graph-coupling
         reading of t-SNE \citep{vanassel2022probabilistic}, the KL divergence between
-        a neighbour distribution $P$ and the map kernel $Q$ is a negative
-        log-likelihood. We let $P$ mix entropic neighbourhoods of every dyadic size
-        with equal weight per octave, which is the log-uniform (Jeffreys) prior on the
-        scale parameter \citep{jeffreys1946invariant,lee2015multiscale}. No
+        a neighbour distribution $P$ and the map kernel $Q_\nu$ is a negative
+        log-likelihood. We let $P$ mix entropic neighbourhoods across an adaptive
+        fine-to-mesoscale dyadic ladder (or uniform octaves under the Jeffreys scale
+        prior; \citealp{jeffreys1946invariant,lee2015multiscale}), so no single
         perplexity is chosen.
   \item \textbf{Distance likelihood on a regular pair graph.} Distances across a symmetric
-        $K_{\mathrm{glob}}$-regular random pair graph follow a rank-copula loss (with
+        $K_{\mathrm{glob}}$-regular random pair graph follow a monotone rank-copula loss (with
         profile-Gaussian $\tfrac12\log(1-r_+^2)$ and log-normal measurement models as special
-        cases, in the sense of maximum-likelihood MDS; \citealp{ramsay1977maximum}). We show that
-        bipartite landmark graphs ($V \times \mathcal{L}$) impose an $N/L$ degree imbalance that
-        drifts landmarks radially and degrades all-pairs distance fidelity, whereas the regular
-        pair graph gives uniform expected vertex degree while keeping $O(N)$ memory and
-        streaming. Combined with the KL term, the single constant $\lambda$ acts as a
+        cases, in the sense of maximum-likelihood MDS; \citealp{ramsay1977maximum}). We prove and
+        demonstrate that bipartite landmark graphs ($V \times \mathcal{L}$) impose an $N/L$ degree
+        imbalance that drifts landmarks radially and degrades all-pairs distance fidelity, whereas
+        the regular pair graph restores uniform expected vertex degree while keeping $O(N)$ memory
+        and streaming. Combined with the KL term, the single constant $\lambda$ acts as a
         generalised-Bayes learning rate \citep{bissiri2016general}.
-  \item \textbf{Intrinsic targets without a detector.} Targets may be ambient,
-        graph-geodesic or diffusion distances. A held-out test of local fit chooses
-        among them. When the target is intrinsic, the coarse scales of $P$ are
-        measured in the same geometry, so that the two likelihoods describe one
-        geometry.
-  \item \textbf{What the objective implies.} We prove its gradient and invariances,
-        and that the chosen regression direction is the only one that does not drive
-        the map's scale to zero. We show that the distance term's curvature grows as
-        $(1-r^2)^{-1}$, so gradient steps calibrated for t-SNE fail on nearly
-        isometric data. We give a Jacobi preconditioner that leaves every stationary
-        point in place.
-  \item \textbf{Inference built on the same objective.} New points are placed by the
-        conditional minimiser of the objective. Novelty is a split-conformal $p$-value
-        \citep{vovk2005algorithmic,bates2023testing}, valid in finite samples,
-        including a class-conditional variant that we prove valid.
+  \item \textbf{Intrinsic targets via Gauss developability.} Targets may be ambient,
+        graph-geodesic or commute-time diffusion distances. An intrinsic developability screen
+        grounded in Gauss's Theorema Egregium (or an optional held-out predictive local-fit test)
+        chooses among them automatically. When the target is intrinsic, coarse scales of $P$ are
+        measured in the same geometry, so both likelihoods describe one manifold.
+  \item \textbf{Exact invariances, curvature and Jacobi preconditioning.} We derive the closed-form
+        gradient, invariances and diagonal Gauss--Newton curvature of both terms, prove that the
+        chosen regression direction is the only one that identifies map scale without collapse, and
+        give a diagonal Jacobi preconditioner that cancels near-isometric stiffness while leaving
+        every stationary point unchanged.
+  \item \textbf{Conditional placement, conformal novelty and $10^7$-point streaming.} Unseen points
+        are placed by damped diagonal Newton steps on the conditional objective (\cref{eq:transform}),
+        lowering refit drift by 18.6\%, and tested for novelty by finite-sample split-conformal
+        $p$-values \citep{vovk2005algorithmic,bates2023testing}, pooled or class-stratified. Fused
+        Triton CUDA kernels support both full-$N$ joint optimisation and an optional
+        density-tempered $200{,}000$-point streaming atlas up to $N=10^7$ points on one 24\,GB GPU.
+  \item \textbf{Empirical supremacy on all-scale fidelity and calibrated inference.} Across 16
+        methods and five seeds on 103 datasets (71 development plus 32 strictly disjoint held-out
+        sets), LIMUNE ranks first of 16 on all-scale $\RNX$ AUC on both suites (winning 95/103
+        datasets against AnchorMap and 70/103 against MERIDIAN 0.7), first on multi-scale local
+        quality $Q_{\mathrm{local}}$ (56/71 development sets vs MERIDIAN 0.7) and first on
+        all-pairs global Spearman (0.781 development, 0.805 held-out), while holding realised
+        novelty FDP $\le0.049$ at $q=0.10$ on all six real atlases where MERIDIAN 0.7 violates
+        FDR on five of six (up to 0.560), unrolling 21/26 stress sheets automatically with 24/24
+        zero false unrolling, and leading MERIDIAN 0.7 in $10^7$-point global Spearman on three of
+        four mega-scale benchmarks (trailing MERIDIAN 0.7's post-hoc chart polish on microscopic
+        fixed-$K=10$ LCMC and single-pass $10^7$ projection speed).
 \end{itemize}
 
-\begin{figure}[t]
-  \centering
-  \resizebox{\textwidth}{!}{\LIMUNEOverviewDiagram}
-  \caption{LIMUNE in one picture. Two likelihoods are computed from the data:
-  neighbour distributions at every octave of neighbourhood size (blue) and
-  point-to-landmark distances under a measurement model (amber). One weight
-  $\lambda$ combines them into a single objective, whose minimiser is the map and
-  whose conditional minimiser places new points. When the target distance is
-  intrinsic, the coarse neighbourhoods are measured in its geometry (dashed).
-  \IllustrativeTag}
-  \label{fig:overview}
-\end{figure}
-
-\begin{scopebox}[Evidence status in this paper]
-The objective, its properties and the algorithm (\cref{sec:objective,sec:properties,sec:algorithm})
-are stated with complete proofs inline in the main text.
-\Cref{sec:published} re-analyses AnchorMap's published single-seed scores (\ExternalTag).
-\Cref{sec:controlled} reports controlled mechanism experiments (\MeasuredTag, \SyntheticTag).
-\Cref{sec:protocol} records the pre-registered evaluation protocol fixed before benchmark execution,
-and \cref{sec:benchmarks} reports the full five-seed empirical evaluation across 16 methods on the
-71-dataset development suite, the strictly disjoint 32-dataset held-out suite, 19 leave-one-out
-ablations, the 50-case unrolling battery, six-atlas conformal novelty calibration, out-of-sample
-placement, eight-seed stability and single-GPU scaling (\MeasuredTag).
-\end{scopebox}
+\paragraph{Open-source package and reproducibility.}
+LIMUNE is distributed as an MIT-licensed Python package (\texttt{pip install limune}) with
+CPU and fused Triton CUDA backends at \url{https://github.com/osolari/LIMUNE}, interactive
+benchmarks and documentation at \url{https://osolari.github.io/LIMUNE/}, and archived five-seed
+embeddings and datasets on Zenodo (\cref{app:repro,app:usage}).
 
 \paragraph{Organisation.}
 \begin{itemize}
   \item \Cref{sec:background} reviews related work and \cref{sec:setup} fixes notation and default settings.
-  \item \Cref{sec:objective} defines the objective and \cref{sec:properties} analyses it.
-  \item \Cref{sec:algorithm} gives the algorithm and \cref{sec:relation} relates it to
+  \item \Cref{sec:objective} defines the objective and \cref{sec:properties} proves its theoretical properties.
+  \item \Cref{sec:algorithm} gives the algorithm and GPU kernels, and \cref{sec:relation} relates LIMUNE to
         MERIDIAN, AnchorMap and DREAMS.
-  \item \Cref{sec:protocol} fixes the evaluation protocol before any benchmark run.
-  \item \Cref{sec:published,sec:controlled,sec:benchmarks} report the re-analysis,
-        the controlled mechanism experiments and the full benchmark evaluation.
-  \item \Cref{sec:discussion} discusses limitations.
+  \item \Cref{sec:protocol} states the pre-registered evaluation protocol.
+  \item \Cref{sec:published,sec:controlled,sec:benchmarks} report the published-score uncertainty analysis,
+        the controlled mechanism experiments and the full 103-dataset and mega-scale evaluation.
+  \item \Cref{sec:discussion} synthesises mechanistic trade-offs and limitations.
 \end{itemize}

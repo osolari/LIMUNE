@@ -149,7 +149,7 @@ def write_primary_table(prim_csv: str, gap_csv: str, out_tex: str) -> None:
         "\\begin{table}[t]",
         "\\centering",
         "\\caption{Pre-registered primary criteria and overfitting audit on the 32-dataset held-out suite "
-        "(five seeds per method and dataset). Negative rank differences favour LIMUNE. \\MeasuredTag}",
+        "(five seeds per method and dataset). Negative rank differences favour LIMUNE.}",
         "\\label{tab:bench-primary}",
         "\\small",
         "\\begin{tabularx}{\\textwidth}{@{}L{4.9cm}YY@{}}",
@@ -184,7 +184,7 @@ def write_ablations_table(scores_csv: str, out_tex: str) -> None:
         "\\begin{table}[t]",
         "\\centering",
         "\\caption{Leave-one-out ablations across the 71-dataset development suite (top row: default mean; "
-        "subsequent rows: paired mean difference from default across shared datasets). \\MeasuredTag}",
+        "subsequent rows: paired mean difference from default across shared datasets).}",
         "\\label{tab:ablations}",
         "\\footnotesize",
         "\\begin{tabular}{@{}lccccc@{}}",
@@ -246,7 +246,7 @@ def write_secondary_tables(sec_dir: str, out_dir: str) -> None:
             "\\centering",
             "\\caption{Summary of the 50-case developable unrolling battery (26 coiled-sheet stress cases and "
             "24 non-sheet controls). Sheet pass criterion follows MERIDIAN's per-case $t$-Spearman threshold; "
-            "control pass means geodesic unrolling is not triggered. \\MeasuredTag\\ \\SyntheticTag}",
+            "control pass means geodesic unrolling is not triggered.}",
             "\\label{tab:unroll50}",
             "\\footnotesize",
             "\\begin{tabular}{@{}lcccc@{}}",
@@ -279,7 +279,7 @@ def write_secondary_tables(sec_dir: str, out_dir: str) -> None:
             "\\centering",
             "\\caption{Multi-split class-holdout novelty detection across heterogeneous atlases. AUROC compares "
             "LIMUNE split-conformal $p$-values, MERIDIAN 0.7's two-reading score, and plain 15-NN distance; "
-            "FDP@0.10 reports realised false discovery proportion at nominal level $q=0.10$. \\MeasuredTag}",
+            "FDP@0.10 reports realised false discovery proportion at nominal level $q=0.10$.}",
             "\\label{tab:novelty-atlas}",
             "\\scriptsize",
             "\\setlength{\\tabcolsep}{4.5pt}",
@@ -324,7 +324,7 @@ def write_secondary_tables(sec_dir: str, out_dir: str) -> None:
                 "and Forest Covertype ($581{,}012 \\times 10$). LIMUNE (full-$N$) jointly optimises all $N$ "
                 "points with fused Triton kernels; LIMUNE (200k atlas) fits a density-tempered 200k atlas "
                 "and streams the remaining rows through the exact conditional MAP \\cref{eq:transform}. "
-                "Exact 15-NN recall searches all $N$ rows in float64 on 3{,}000 fixed probes. \\MeasuredTag}",
+                "Exact 15-NN recall searches all $N$ rows in float64 on 3{,}000 fixed probes.}",
                 "\\label{tab:scaling}",
                 "\\scriptsize",
                 "\\setlength{\\tabcolsep}{4.5pt}",
@@ -369,7 +369,7 @@ def write_secondary_tables(sec_dir: str, out_dir: str) -> None:
                 "\\begin{table}[htb]",
                 "\\centering",
                 "\\caption{Comparison under MERIDIAN's Table~1 protocol (exact 15-NN recall on 3{,}000 full-$N$ "
-                "probes and 50{,}000-pair global Spearman, five-seed mean). \\MeasuredTag}",
+                "probes and 50{,}000-pair global Spearman, five-seed mean).}",
                 "\\label{tab:core13}",
                 "\\scriptsize",
                 "\\begin{tabular}{@{}l" + "cc" * len(keep_m) + "@{}}",
@@ -410,7 +410,7 @@ def main() -> None:
             os.path.join(a.out, "tab_bench_dev.tex"),
             "Development suite, 71 datasets, five seeds per method and dataset. Means over datasets (centroid "
             "Spearman over labelled sets); overall mean rank over AnchorMap's seven metrics with 95\\% dataset "
-            "bootstrap interval. \\MeasuredTag",
+            "bootstrap interval.",
             "tab:bench-dev",
         )
         write_ablations_table(os.path.join(dev_dir, "ablations_mean.csv") if os.path.exists(os.path.join(dev_dir, "ablations_mean.csv")) else os.path.join(dev_dir, "scores_mean.csv"), os.path.join(a.out, "tab_ablations.tex"))
@@ -423,7 +423,7 @@ def main() -> None:
             os.path.join(ho_dir, "bootstrap_ranks.csv"),
             os.path.join(a.out, "tab_bench_heldout.tex"),
             "Held-out suite, 32 pre-registered datasets disjoint from the development suite, five seeds per method "
-            "and dataset, zero post-freeze tuning. \\MeasuredTag",
+            "and dataset, zero post-freeze tuning.",
             "tab:bench-heldout",
         )
     if os.path.exists(os.path.join(ho_dir, "primary_criteria.csv")):

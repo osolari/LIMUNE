@@ -1,6 +1,6 @@
 \begin{table}[t]
 \centering
-\caption{Single-GPU (1$\times$ NVIDIA A10G, 24\,GB) scaling from $10^5$ to $10^7$ points and Forest Covertype ($581{,}012 \times 10$). LIMUNE (full-$N$) jointly optimises all $N$ points with fused Triton kernels; LIMUNE (200k atlas) fits a density-tempered 200k atlas and streams the remaining rows through the exact conditional MAP \cref{eq:transform}. Exact 15-NN recall searches all $N$ rows in float64 on 3{,}000 fixed probes. \MeasuredTag}
+\caption{Single-GPU (1$\times$ NVIDIA A10G, 24\,GB) scaling from $10^5$ to $10^7$ points and Forest Covertype ($581{,}012 \times 10$). LIMUNE (full-$N$) jointly optimises all $N$ points with fused Triton kernels; LIMUNE (200k atlas) fits a density-tempered 200k atlas and streams the remaining rows through the exact conditional MAP \cref{eq:transform}. Exact 15-NN recall searches all $N$ rows in float64 on 3{,}000 fixed probes.}
 \label{tab:scaling}
 \scriptsize
 \setlength{\tabcolsep}{4.5pt}

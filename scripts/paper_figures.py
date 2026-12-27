@@ -54,6 +54,216 @@ def _letter(ax, s, dx=-0.16, dy=1.04):
     ax.text(dx, dy, s, transform=ax.transAxes, fontsize=10, fontweight="bold", va="bottom", ha="left")
 
 
+def fig_overview(root_dir):
+    """Multifaceted Figure 1 right after the abstract: (a) LIMUNE architectural schematic
+    (one objective, two likelihoods, Jacobi preconditioning, conditional MAP & conformal novelty)
+    paired with (b)-(e) four headline empirical results across 103 datasets, 50-case unrolling,
+    6-atlas conformal FDR, and 10^7-point single-GPU scaling."""
+    from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
+
+    dev_dir = os.path.join(root_dir, "phase3_dev")
+    ho_dir = os.path.join(root_dir, "phase4_heldout")
+    sec_dir = os.path.join(root_dir, "phase4_secondary")
+
+    fig = plt.figure(figsize=(WIDTH, 4.95), layout="constrained")
+    gs = fig.add_gridspec(2, 4, height_ratios=[1.18, 1.0])
+
+    # ---------------- Panel (a): Architectural schematic ----------------
+    ax_a = fig.add_subplot(gs[0, :])
+    ax_a.set_xlim(0, 100)
+    ax_a.set_ylim(0, 44)
+    ax_a.axis("off")
+
+    def _box(x, y, w, h, fc, ec, lw=0.9):
+        p = FancyBboxPatch(
+            (x, y), w, h, boxstyle="round,pad=0.35,rounding_size=1.4",
+            facecolor=fc, edgecolor=ec, linewidth=lw, zorder=2,
+        )
+        ax_a.add_patch(p)
+
+    def _arr(x0, y0, x1, y1, col="#1e293b", ls="-", lw=0.95):
+        ar = FancyArrowPatch(
+            (x0, y0), (x1, y1), arrowstyle="-|>,head_length=3.2,head_width=2.0",
+            color=col, linestyle=ls, linewidth=lw, shrinkA=0, shrinkB=0, zorder=3,
+        )
+        ax_a.add_patch(ar)
+
+    # 1. Input box
+    _box(0.6, 13.0, 14.0, 18.0, "#f8fafc", "#475569", lw=0.95)
+    ax_a.text(7.6, 27.6, "Input Data", ha="center", va="center", fontsize=6.9, fontweight="bold", color="#0f172a")
+    ax_a.text(7.6, 22.3, "$X \\in \\mathbb{R}^{N \\times D}$", ha="center", va="center", fontsize=6.7, color="#0f172a")
+    ax_a.text(7.6, 16.7, "64-bit affine\nstd. $(\\mu, s)$", ha="center", va="center", fontsize=5.5, color="#475569")
+
+    # 2A. Multi-scale neighbour likelihood arm
+    _box(18.0, 24.6, 33.2, 17.4, "#eff6ff", "#2563eb", lw=1.0)
+    ax_a.text(34.6, 38.8, "1. Multi-Scale Neighbour Arm", ha="center", va="center",
+              fontsize=6.6, fontweight="bold", color="#1d4ed8")
+    ax_a.text(34.6, 33.3, "$P = \\sum_h w_h P^{(K_h)}$,  $K \\in \\{15, K_{\\mathrm{mid}}, K_{\\max}\\}$",
+              ha="center", va="center", fontsize=5.8, color="#0f172a")
+    ax_a.text(34.6, 27.8, "Student-$t$ Parseval FFT $\\to$ $\\mathrm{KL}(P \\,\\|\\, Q_\\nu(Y))$",
+              ha="center", va="center", fontsize=5.7, color="#1e3a8a")
+
+    # 2B. Regular-pair distance likelihood arm
+    _box(18.0, 2.0, 33.2, 17.4, "#f0fdfa", "#0f766e", lw=1.0)
+    ax_a.text(34.6, 16.2, "2. Regular-Pair Global Arm", ha="center", va="center",
+              fontsize=6.6, fontweight="bold", color="#0f766e")
+    ax_a.text(34.6, 10.9, "$\\mathcal{M}_{\\mathrm{reg}}$ ($K_{\\mathrm{glob}}=64$ peers/pt, deg 128)",
+              ha="center", va="center", fontsize=5.7, color="#0f172a")
+    ax_a.text(34.6, 5.5, "Gauss screen $\\cdot$ $\\ell_{\\mathrm{glob}}(Y) = 1 - r_+(d, u(\\delta))$",
+              ha="center", va="center", fontsize=5.6, color="#115e59")
+
+    # Intrinsic geometry coupling between arms
+    _arr(34.6, 19.7, 34.6, 24.3, col="#475569", ls="--", lw=0.8)
+    ax_a.text(33.5, 22.0, "intrinsic coarse geometry", ha="right", va="center", fontsize=5.3,
+              color="#475569", style="italic")
+
+    # 3. Central single objective & preconditioner
+    _box(54.6, 8.5, 22.6, 27.0, "#f8fafc", "#1e3a8a", lw=1.35)
+    ax_a.text(65.9, 32.0, "Single Objective", ha="center", va="center",
+              fontsize=7.0, fontweight="bold", color="#1e3a8a")
+    ax_a.text(65.9, 26.3, "$\\mathcal{L}(Y) = \\mathrm{KL} + \\lambda\\,\\ell_{\\mathrm{glob}}$",
+              ha="center", va="center", fontsize=6.7, fontweight="bold", color="#0f172a")
+    ax_a.text(65.9, 19.5, "Jacobi curvature step:\n$\\tilde{g}_i = \\frac{k_i}{k_i + \\lambda h_i}\\,g_i$",
+              ha="center", va="center", fontsize=5.9, color="#1e293b")
+    ax_a.text(65.9, 11.8, "Fused Triton CUDA\n(full-$N$ or 200k atlas)", ha="center", va="center",
+              fontsize=5.4, color="#475569")
+
+    # 4A. Embedding output
+    _box(80.6, 24.2, 18.8, 17.8, "#f0fdf4", "#15803d", lw=1.0)
+    ax_a.text(90.0, 38.6, "Map $Y \\in \\mathbb{R}^{N\\times 2}$", ha="center", va="center",
+              fontsize=6.5, fontweight="bold", color="#166534")
+    ax_a.text(90.0, 30.8, "Exact stationary pt.\nZero post-hoc polish\nScales to $10^7$ pts",
+              ha="center", va="center", fontsize=5.4, color="#14532d")
+
+    # 4B. Inference output
+    _box(80.6, 2.0, 18.8, 17.8, "#f0fdf4", "#15803d", lw=1.0)
+    ax_a.text(90.0, 16.4, "New Queries $X_*$", ha="center", va="center",
+              fontsize=6.5, fontweight="bold", color="#166534")
+    ax_a.text(90.0, 8.6, "Cond. MAP (eq. 9)\n$-18.6\\%$ refit drift\nConformal $\\mathrm{FDR}\\leq\\alpha$",
+              ha="center", va="center", fontsize=5.4, color="#14532d")
+
+    # Flow arrows
+    _arr(14.9, 25.5, 17.7, 32.5)
+    _arr(14.9, 18.5, 17.7, 11.5)
+    _arr(51.5, 32.5, 54.3, 26.0, col="#2563eb")
+    _arr(51.5, 11.5, 54.3, 18.0, col="#0f766e")
+    _arr(77.5, 26.0, 80.3, 32.5, col="#15803d")
+    _arr(77.5, 18.0, 80.3, 11.5, col="#15803d")
+    ax_a.text(-0.01, 1.01, "a", transform=ax_a.transAxes, fontsize=10, fontweight="bold", va="bottom", ha="left")
+
+    # ---------------- Panel (b): 103-dataset all-scale Pareto ----------------
+    ax_b = fig.add_subplot(gs[1, 0])
+    sc_dev = pd.read_csv(os.path.join(dev_dir, "scores_mean.csv"))
+    sc_ho = pd.read_csv(os.path.join(ho_dir, "scores_mean.csv"))
+    both = pd.concat([sc_dev, sc_ho], ignore_index=True)
+    both = both[~both.method.str.startswith("limune-")]
+    pts = both.groupby("method")[["rnx_auc", "spearman"]].mean()
+    lx, ly = float(pts.loc["limune", "rnx_auc"]), float(pts.loc["limune", "spearman"])
+    ax_b.axvspan(0.24, lx, ymin=0.0, ymax=(ly - 0.42) / (0.83 - 0.42), color="steelblue", alpha=0.09, zorder=0)
+    for m, r in pts.iterrows():
+        is_lim = m == "limune"
+        is_key = m in ("limune", "meridian07", "anchormap", "tsne", "umap", "ncvisplus", "pca")
+        ax_b.plot(
+            r.rnx_auc, r.spearman, "*" if is_lim else "o",
+            color=_colour(m), ms=8.0 if is_lim else (4.4 if is_key else 2.8),
+            mec="black", mew=0.45, zorder=6 if is_lim else 3,
+        )
+    ax_b.text(lx - 0.01, ly + 0.016, "LIMUNE (#1)", fontsize=5.8, fontweight="bold", color="steelblue", ha="right")
+    ax_b.text(pts.loc["meridian07", "rnx_auc"] - 0.012, pts.loc["meridian07", "spearman"] - 0.042,
+              "MER 0.7", fontsize=5.5, color="crimson", ha="right")
+    ax_b.text(pts.loc["anchormap", "rnx_auc"] - 0.005, pts.loc["anchormap", "spearman"] - 0.075,
+              "AnchorMap", fontsize=5.5, color="#b45309", ha="right")
+    ax_b.text(pts.loc["tsne", "rnx_auc"] - 0.01, pts.loc["tsne", "spearman"] - 0.036,
+              "t-SNE", fontsize=5.3, color="forestgreen", ha="right")
+    ax_b.text(pts.loc["umap", "rnx_auc"], pts.loc["umap", "spearman"] - 0.038,
+              "UMAP", fontsize=5.3, color="black", ha="center")
+    ax_b.set_xlim(0.245, 0.51)
+    ax_b.set_ylim(0.42, 0.83)
+    ax_b.set_xlabel("$R_{NX}$ AUC (103 sets)", fontsize=7.2)
+    ax_b.set_ylabel("Global Spearman", fontsize=7.2)
+    ax_b.set_title("103-set Pareto (#1)", loc="left", fontsize=7.8)
+    _letter(ax_b, "b", dx=-0.28, dy=1.04)
+
+    # ---------------- Panel (c): Auto Gauss-developability unrolling ----------------
+    ax_c = fig.add_subplot(gs[1, 1])
+    auto_npz = os.path.join(root_dir, "v02_auto", "gallery_merroll_auto.npz")
+    gal_npz = os.path.join(dev_dir, "gallery_maps.npz")
+    if os.path.exists(auto_npz) and os.path.exists(gal_npz):
+        za = np.load(auto_npz)
+        zg = np.load(gal_npz)
+        Ya = za["merroll_limune_auto"]
+        c_roll = zg["merroll_c"]
+        sub = np.random.default_rng(0).choice(len(Ya), min(3500, len(Ya)), replace=False)
+        ys = Ya[sub].copy()
+        # Orient major axis horizontally for compact display
+        yc = ys - ys.mean(0)
+        _, _, vt = np.linalg.svd(yc, full_matrices=False)
+        yr = yc @ vt.T
+        if np.corrcoef(yr[:, 0], c_roll[sub])[0, 1] < 0:
+            yr[:, 0] = -yr[:, 0]
+        ax_c.scatter(yr[:, 0], yr[:, 1], c=c_roll[sub], cmap="viridis", s=1.1, alpha=0.85, rasterized=True)
+        ylo, yhi = float(yr[:, 1].min()), float(yr[:, 1].max())
+        ax_c.set_ylim(ylo - 0.34 * (yhi - ylo), yhi + 0.08 * (yhi - ylo))
+        ax_c.text(0.5, 0.11, "$t$-Sp 1.000 (21/26)",
+                  transform=ax_c.transAxes, ha="center", va="center", fontsize=5.3, fontweight="bold",
+                  color="#1e3a8a", bbox=dict(boxstyle="round,pad=0.18", fc="#f8fafc", ec="#cbd5e1", lw=0.5))
+    ax_c.set_xticks([])
+    ax_c.set_yticks([])
+    ax_c.set_xlabel("LIMUNE (target='auto')", fontsize=7.2)
+    ax_c.set_title("Auto sheet unrolling", loc="left", fontsize=7.8)
+    _letter(ax_c, "c", dx=-0.16, dy=1.04)
+
+    # ---------------- Panel (d): 6-atlas conformal novelty FDR ----------------
+    ax_d = fig.add_subplot(gs[1, 2])
+    fdr = pd.read_csv(os.path.join(sec_dir, "atlas_fdr_curve.csv"))
+    f10 = fdr[np.isclose(fdr["q"], 0.10)]
+    atlases = ["immune", "hydra", "heart", "pancreas", "llm_banking77", "fmnistpca"]
+    xa = np.arange(len(atlases))
+    v_lim = [float(f10[(f10.data == a) & (f10.method == "limune_pooled_bh")]["fdp"].mean()) for a in atlases]
+    v_mer = [float(f10[(f10.data == a) & (f10.method == "meridian07_support_lt_q")]["fdp"].mean()) for a in atlases]
+    ax_d.bar(xa - 0.17, v_lim, width=0.32, color="steelblue", edgecolor="black", lw=0.3, label="LIMUNE")
+    ax_d.bar(xa + 0.17, v_mer, width=0.32, color="crimson", edgecolor="black", lw=0.3, label="MER 0.7")
+    for xi, vl in enumerate(v_lim):
+        if vl <= 1e-6:
+            ax_d.plot(xi - 0.17, 0.01, "o", ms=2.6, color="steelblue", mec="black", mew=0.3)
+    ax_d.axhline(0.10, color="black", lw=0.8, ls="--")
+    ax_d.text(1.0, 0.118, "$q=0.10$", fontsize=5.2, color="black", ha="center")
+    ax_d.set_xticks(xa)
+    ax_d.set_xticklabels(["imm", "hyd", "hrt", "pan", "bnk", "fmn"], fontsize=5.6, rotation=28, ha="right")
+    ax_d.set_ylim(0, 0.61)
+    ax_d.set_ylabel("Realised FDP", fontsize=7.2)
+    ax_d.set_title("Conformal FDR (6/6)", loc="left", fontsize=7.8)
+    ax_d.legend(loc="upper left", fontsize=5.4, handlelength=1.0, labelspacing=0.2)
+    _letter(ax_d, "d", dx=-0.28, dy=1.04)
+
+    # ---------------- Panel (e): Single-A10G scaling to 10^7 points ----------------
+    ax_e = fig.add_subplot(gs[1, 3])
+    sc_p = os.path.join(root_dir, "v02_atlas", "scaling_a10.csv")
+    if os.path.exists(sc_p):
+        sc = pd.read_csv(sc_p)
+        br = sc[(sc.dataset == "branch") & (sc.status == "ok")]
+        for m, mk, col, lab in [
+            ("limune", "o", "steelblue", "Full-$N$"),
+            ("limune_atlas", "D", "#0d9488", "200k atlas"),
+            ("meridian07", "s", "crimson", "MER 0.7"),
+            ("anchormap", "^", "goldenrod", "AnchorMap"),
+        ]:
+            sub = br[br.method == m].sort_values("n")
+            if not sub.empty:
+                ax_e.plot(sub.n, sub.fit_s, marker=mk, color=col, ms=3.0, lw=1.1, label=lab)
+        ax_e.set_xscale("log")
+        ax_e.set_yscale("log")
+        ax_e.set_ylim(1.2, 6500)
+        ax_e.text(0.97, 0.04, "9.5 GB flat\n3/4 @ $10^7$",
+                  transform=ax_e.transAxes, ha="right", va="bottom", fontsize=5.0, color="#0f766e", fontweight="bold")
+        ax_e.legend(loc="upper left", fontsize=5.1, handlelength=1.1, labelspacing=0.18)
+    ax_e.set_xlabel("Points $N$ (to $10^7$)", fontsize=7.2)
+    ax_e.set_ylabel("1x A10G time (s)", fontsize=7.2)
+    ax_e.set_title("$10^7$-pt GPU scaling", loc="left", fontsize=7.8)
+    _letter(ax_e, "e", dx=-0.28, dy=1.04)
+    return fig
+
+
 # ----------------------------------------------------------------------------------------------
 def fig_ranks(ranks_dir):
     b = pd.read_csv(os.path.join(ranks_dir, "bootstrap_ranks.csv"))
@@ -1154,6 +1364,7 @@ def fig_megascale_scorecard(root_dir):
 
 
 FIGS = {
+    "overview": ("root", fig_overview),
     "published_ranks": ("ranks", fig_ranks),
     "fft": ("res", fig_fft),
     "digits": ("res", fig_digits),

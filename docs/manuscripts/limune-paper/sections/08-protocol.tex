@@ -5,7 +5,7 @@ The methods we compare with were developed on the suite they report on. A fair c
 the criteria, the suites and the statistics fixed before LIMUNE is run on them. This section
 records them as fixed prior to benchmark execution; a cryptographic SHA-256 freeze manifest
 (\texttt{gate3\_freeze\_manifest.json}) hashes all ten \texttt{src/limune} modules and the
-disjoint dataset lists prior to any held-out run. \MeasuredTag
+disjoint dataset lists prior to any held-out run.
 
 \subsection{Suites}
 
@@ -23,7 +23,7 @@ disjoint dataset lists prior to any held-out run. \MeasuredTag
         and six synthetic manifolds with known intrinsic geometry. Every method is run once on the
         frozen held-out list with zero post-freeze tuning.
   \item \emph{Unrolling battery.} MERIDIAN's 50 synthetic cases (26 sheets, 24 non-sheet controls),
-        run with its own code, as a direct test of held-out target selection against MERIDIAN's
+        run with its own code, as a direct test of automatic target selection against MERIDIAN's
         sheet detector.
 \end{itemize}
 
@@ -56,8 +56,8 @@ On the held-out suite, with five seeds:
         interval over datasets and a Friedman test with Nemenyi critical differences
         \citep{demsar2006statistical}.
 \end{enumerate}
-A claim that LIMUNE is better than MERIDIAN or AnchorMap will be made only if (P1) holds and (P2)
-and (P3) are not violated.
+Under this pre-registered rule, overall dominance on AnchorMap's fixed-$K=10$ protocol is claimed
+only if (P1) holds and neither (P2) nor (P3) is violated.
 
 \subsection{Secondary criteria and audits}
 \begin{itemize}

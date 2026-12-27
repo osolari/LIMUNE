@@ -9,7 +9,7 @@ and those of DREAMS from its paper \citep{kury2026dreams}.
 \begin{table}[t]
 \centering
 \caption{Components of four methods that aim at local and global structure. ``Schedule'' lists
-the terms that are switched on, ramped or re-weighted during optimisation. \ExternalTag}
+the terms that are switched on, ramped or re-weighted during optimisation.}
 \label{tab:components}
 \small
 \begin{tabularx}{\textwidth}{@{}L{2.7cm}YYYY@{}}
@@ -29,7 +29,7 @@ Weights & One, $\lambda=2$
   & Two (6 and 0.5)
   & One \\
 Schedule & Balanced early exaggeration ($\rho=4\to1$, no polish) & Early exaggeration, two phases, chart polish & Early exaggeration, global terms ramped in after it & Early exaggeration \\
-Curved manifolds & Target chosen by held-out fit; coarse scales in its geometry
+Curved manifolds & Gauss-developability screen (or held-out fit); coarse scales in its geometry
   & Sheet detector blends ambient and geodesic targets
   & Euclidean by default; geodesic and automatic options
   & None \\
@@ -66,11 +66,14 @@ distances. The differences are three.
 \end{itemize}
 
 \paragraph{Curved manifolds.}
-MERIDIAN detects developable sheets from four geometric ratios and blends ambient and geodesic
-targets by a closed-form weight. AnchorMap offers a geodesic target and an automatic test between
-targets. LIMUNE asks a different question: which target lets the fitted map
-predict the neighbours of points it has not seen? The answer is a held-out test with a stated error
-margin (\cref{sec:targets}), and it applies to any target, not only to sheets.
+MERIDIAN detects developable sheets from four empirical geometric ratios and blends ambient and
+geodesic targets by a closed-form weight. AnchorMap offers a geodesic target and an automatic test
+between targets. LIMUNE provides two principled options (\cref{sec:targets}): by default, an
+intrinsic developability test grounded in Gauss's Theorema Egregium compares two-dimensional
+classical-MDS geodesic flatness ($r_{\mathrm{flat}}$) against ambient chord stretch ($D_G/D_E$) per
+major connected component in $\approx0.1$\,s without blending targets; and for arbitrary candidate
+geometries (including commute-time diffusion on closed manifolds), an optional held-out predictive
+test asks which target best predicts unseen local neighbourhoods under \cref{eq:transform}.
 
 \paragraph{DREAMS.}
 DREAMS' penalty $\norm{Y-\gamma Y_{\mathrm{PCA}}}^2$ is a Gaussian prior centred at a fixed layout.

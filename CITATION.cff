@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "If you use LIMUNE in your research, please cite the software and preprint below."
+title: "LIMUNE: Multi-Scale Neighbour Embedding with a Distance Likelihood for Local and Global Structure"
+version: 1.1.0
+date-released: "2026-12-27"
+license: MIT
+repository-code: "https://github.com/osolari/LIMUNE"
+url: "https://osolari.github.io/LIMUNE/"
+authors:
+  - family-names: "Solari"
+    given-names: "Omid Shams"
+    affiliation: "sAIm Labs"
+keywords:
+  - dimensionality reduction
+  - neighbour embedding
+  - t-SNE
+  - multidimensional scaling
+  - conformal inference
+  - Triton GPU kernels
+preferred-citation:
+  type: article
+  title: "Multi-Scale Neighbour Embedding with a Distance Likelihood for Local and Global Structure"
+  authors:
+    - family-names: "Solari"
+      given-names: "Omid Shams"
+      affiliation: "sAIm Labs"
+  year: 2026
+  url: "https://github.com/osolari/LIMUNE/releases/tag/v1.1.0"

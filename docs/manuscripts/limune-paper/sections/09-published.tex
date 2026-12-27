@@ -4,7 +4,7 @@
 Before running anything, we asked how much uncertainty the benchmark itself carries. AnchorMap
 publishes per-dataset scores for itself and 14 other methods on its 71 datasets, one seed each
 \citep{gildenblat2026anchormap}. Its MERIDIAN rows are of version 0.4.0. We reproduced its rank
-table and added the uncertainty it omits. \ExternalTag
+table and added the uncertainty it omits.
 
 \paragraph{Reproduction.}
 Our scorer, run on the published CSV, matches AnchorMap's \texttt{ranks71.py} exactly (largest
@@ -19,13 +19,13 @@ $(4\times4.356+3\times3.528)/7$, so its aggregation is consistent with this rule
   \caption{Overall mean rank of the 15 methods on AnchorMap's published scores, with 95\% bootstrap
   intervals over datasets (2{,}000 resamples). The bar at the top is the Nemenyi critical
   difference at $\alpha=0.05$ for 15 methods and 71 datasets. MERIDIAN's rows are of version 0.4.0.
-  One seed per method and dataset. \ExternalTag}
+  One seed per method and dataset.}
   \label{fig:published}
 \end{figure}
 
 \begin{table}[t]
 \centering
-\caption{The five best methods on AnchorMap's published scores. \ExternalTag}
+\caption{The five best methods on AnchorMap's published scores.}
 \label{tab:published}
 \small
 \begin{tabular}{@{}lccc@{}}

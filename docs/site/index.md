@@ -7,7 +7,7 @@ hide:
 <div class="limune-hero">
   <div class="limune-hero-grid">
     <div>
-      <div class="limune-pill"><span class="limune-pill-dot"></span> v1.1 &middot; Fused Triton Kernels &middot; 16 Methods &middot; 103 Datasets</div>
+      <div class="limune-pill"><span class="limune-pill-dot"></span> v1.1.0 &middot; PyPI &middot; Fused Triton Kernels &middot; 16 Methods &middot; 103 Datasets</div>
       <h1>One Objective for Local&nbsp;&amp;&nbsp;Global Embedding</h1>
       <p class="lead">
         <strong>LIMUNE</strong> (<em>Likelihood-Integrated MUlti-scale Neighbour Embedding</em>) combines a
@@ -17,8 +17,9 @@ hide:
       </p>
       <div class="limune-cta-row">
         <a class="limune-btn limune-btn-primary" href="benchmarks/">Explore Live Benchmarks</a>
-        <a class="limune-btn limune-btn-secondary" href="assets/limune-paper.pdf" target="_blank">Read Paper PDF (v1.1)</a>
-        <a class="limune-btn limune-btn-secondary" href="quickstart/">Quickstart &amp; API</a>
+        <a class="limune-btn limune-btn-secondary" href="assets/limune-paper.pdf" target="_blank">Read Paper PDF (v1.1.0)</a>
+        <a class="limune-btn limune-btn-secondary" href="https://github.com/osolari/LIMUNE/releases/tag/v1.1.0" target="_blank">GitHub Release &amp; Archives</a>
+        <a class="limune-btn limune-btn-secondary" href="quickstart/">Quickstart &amp; PyPI</a>
       </div>
     </div>
     <div class="limune-sim-box">
@@ -67,6 +68,11 @@ $$
 \mathcal{L}(Y) \;=\; \mathrm{KL}\!\left(P \,\Vert\, Q_\nu(Y)\right) \;+\; \lambda\,\ell_{\mathrm{glob}}(Y).
 $$
 
+<div class="limune-fig-frame" style="margin: 1.25rem 0 1.75rem 0;">
+  <img src="assets/figures/fig_overview.png" alt="LIMUNE architectural overview and headline empirical results">
+  <div class="limune-fig-cap"><strong>Figure 1.</strong> LIMUNE architectural schematic (one objective, two likelihoods, Jacobi curvature preconditioning, conditional MAP placement, and split-conformal novelty) alongside headline empirical results across 103 datasets, 50-case sheet unrolling, 6-atlas conformal FDR calibration, and \(10^7\)-point single-A10G scaling.</div>
+</div>
+
 <div class="limune-feature-grid">
   <div class="limune-feature">
     <h3>1. One Explicit, Analysed Objective</h3>
@@ -89,7 +95,11 @@ $$
 !!! tip "Fused Triton GPU Kernels & Streaming Atlas Mode (v1.1)"
     All hot paths (Parseval FFT CIC deposit/gather, coalesced `(K, N)` regular-pair moments and gradients, zero-atomic CSR sparse attraction, delta-bar-delta + Jacobi preconditioning, plus `entropic_rows` and conditional MAP Newton steps) run in fused Triton CUDA kernels verified to \(10^{-6}\)--\(10^{-8}\) equivalence against PyTorch. Full-\(N\) joint optimisation accelerates **3.1&times; to 7.0&times;** up to 3M points, and optional density-tempered atlas streaming (`atlas_size=200_000`) embeds **1M points in 19-35 s**, **3M points in 44.7 s** (faster than AnchorMap), and **10M points in 138-155 s** inside a flat **9.5 GB VRAM** budget.
 
-## Quickstart
+## Install, Links & Citation
+
+- **PyPI:** `pip install limune` (<https://pypi.org/project/limune/>)
+- **GitHub & Release `v1.1.0`:** <https://github.com/osolari/LIMUNE> &middot; <https://github.com/osolari/LIMUNE/releases/tag/v1.1.0>
+- **Zenodo Benchmark Archive & arXiv Preprint:** metadata in `.zenodo.json` & `CITATION.cff` (<https://zenodo.org/search?q=LIMUNE> &middot; <https://arxiv.org/search/?query=LIMUNE+Multi-Scale+Neighbour+Embedding&searchtype=all>)
 
 ```python
 import limune

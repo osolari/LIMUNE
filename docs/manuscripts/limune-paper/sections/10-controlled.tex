@@ -5,19 +5,23 @@ These experiments test the claims of \cref{sec:objective,sec:properties} on data
 is known or the comparison is direct. They ran on CPU (Apple M4 Pro), seed 0, with particle-mesh
 repulsion active above the CPU threshold of 1{,}024 points. They say nothing about comparative
 performance on the benchmark suites. The script \texttt{scripts/paper\_experiments.py} reproduces
-them (\cref{app:repro}). \MeasuredTag
+them (\cref{app:repro}).
 
 \subsection{Checks of the derivations}
-The 28-test suite checks the KL gradient \cref{eq:klgrad} against finite differences for
+The 37-test suite checks the KL gradient \cref{eq:klgrad} against finite differences for
 $\nu\in\{0.6,1,3\}$ (relative error below $10^{-5}$), the closed-form analytical distance gradients
-against 64-bit finite differences for both the Gaussian and log-normal models (relative error below
-$10^{-8}$), exact scale invariance across sixteen orders of magnitude and degree $-1$ gradient
-homogeneity with zero radial component (\cref{prop:direction,prop:homog}), exact affine input
-invariance of fits, placements and conformal $p$-values, Parseval identity for $Z$ and 2-D/3-D
-particle-mesh accuracy with outliers, convergence of the Newton-PCG and Schur-complement SEA solver
-across every dyadic perplexity $K\in\{2,4,8,16,32\}$ on digits, exact out-of-sample Landmark-MDS
-triangulation and Coifman--Lafon Nystr\"om extension, and rare-class validity of stratified Mondrian
-conformal splitting.
+against 64-bit finite differences for the rank-copula, affine Gaussian and log-normal models
+(relative error below $10^{-8}$, plus exact monotone invariance of the rank-copula loss and exact
+chunked equivalence on regular pair graphs), exact scale invariance across sixteen orders of
+magnitude and degree $-1$ gradient homogeneity with zero radial component
+(\cref{prop:direction,prop:homog}), exact affine input invariance of fits, placements and conformal
+$p$-values, Parseval identity for $Z$ and 2-D/3-D particle-mesh accuracy with outliers, convergence
+of the Newton-PCG and Schur-complement SEA solver across every dyadic perplexity
+$K\in\{2,4,8,16,32\}$ on digits, exact out-of-sample Landmark-MDS triangulation and Coifman--Lafon
+Nystr\"om extension, Gauss-developability automatic sheet detection with zero false triggers on
+non-sheet controls, rare-class preservation and batched conditional MAP equivalence in the
+density-tempered streaming atlas mode, and rare-class validity of stratified Mondrian conformal
+splitting.
 
 \subsection{Particle-mesh repulsion}
 \label{sec:exp-fft}
@@ -39,7 +43,7 @@ matching the default CPU switch at 1{,}024.
   \includegraphics[width=\textwidth]{fig_fft.pdf}
   \caption{Particle-mesh repulsion against exact sums. (a,b) Relative $L_2$ error of the field and
   of the normaliser for three tail weights, on 4{,}096 points in eight clusters with 16 far
-  outliers. (c) Time per evaluation, best of three, one CPU thread, $\nu=1$, $G=512$. \MeasuredTag}
+  outliers. (c) Time per evaluation, best of three, one CPU thread, $\nu=1$, $G=512$.}
   \label{fig:fft}
 \end{figure}
 
@@ -60,14 +64,14 @@ are those of capped runs.
   correlation of data and map distances (200{,}000 random pairs), along $\lambda\in\{0,0.1,0.3,1,3,
   10\}$ (labels), with symmetric entropic affinities (SEA), the log-normal model, a single scale
   and scikit-learn's t-SNE for reference. (b) $\RNX$ AUC over all $K$ along the same path. (c--e)
-  Maps at $\lambda=0$, 1 and 10, coloured by digit. One seed. \MeasuredTag}
+  Maps at $\lambda=0$, 1 and 10, coloured by digit. One seed.}
   \label{fig:digits}
 \end{figure}
 
 \begin{table}[t]
 \centering
 \caption{Digits, one seed. Recall and trustworthiness at $K=10$; Spearman over 200{,}000 random
-pairs; $\RNX$ AUC over all $K$ with weights $1/K$. \MeasuredTag}
+pairs; $\RNX$ AUC over all $K$ with weights $1/K$.}
 \label{tab:digits}
 \small
 \begin{tabular}{@{}lcccc@{}}
@@ -147,6 +151,6 @@ the reference size.
   \caption{Split-conformal novelty on digits with 8 and 9 unseen. (a) False positive rate on
   known digits against the nominal level. (b) Power on unseen digits. Points are means over 20
   splits and bars standard deviations. Pooled: one calibration set; class-conditional: stratified
-  per-class calibration and the maximum over classes. \MeasuredTag}
+  per-class calibration and the maximum over classes.}
   \label{fig:novelty}
 \end{figure}

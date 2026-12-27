@@ -1,4 +1,5 @@
-We tested the held-out selection rule of \cref{sec:targets} across eight data sets: four cases with
+We also tested the optional held-out predictive selection mode (\texttt{method="holdout"}) of
+\cref{sec:targets} across eight data sets: four cases with
 bent developable sheets from MERIDIAN's unrolling battery (the standard Swiss roll, a Swiss roll
 with a central rectangular hole, an S-curve, and a multi-component mixture pairing a coiled roll
 with four Gaussian clusters) and four data sets with no flat sheet to unroll (a sphere, a torus,
@@ -9,7 +10,7 @@ isotropic 20-dimensional Gaussian clusters, and the handwritten digits). Each us
 \centering
 \caption{Held-out target selection across eight data sets. Mean $\RNX$ AUC over $K\le32$ of the
 held-out points, the paired difference from ambient with its standard error, and the rule's choice
-(ambient unless a target improves on it by more than two standard errors). One seed. \MeasuredTag}
+(ambient unless a target improves on it by more than two standard errors). One seed.}
 \label{tab:select}
 \small
 \begin{tabular}{@{}lccccccc@{}}
@@ -38,6 +39,8 @@ but shortest-path detours around the non-convex hole kept the margin at $1.86$ s
 below the conservative $2$-SE threshold. Among non-sheet manifolds, the rule kept ambient on the
 sphere, the 20-dimensional clusters and the digits, while selecting commute-time diffusion on the
 torus ($+2.8$ standard errors), where spectral random-walk coordinates separate opposite walls of
-the inner ring without cutting the closed loop along a geodesic antipode. Eight cases illustrate
-both the generality and the boundary conditions of predictive selection; MERIDIAN's full 50-case
-unrolling battery is evaluated in \cref{sec:bench-secondary} (\cref{tab:unroll50}).
+the inner ring without cutting the closed loop along a geodesic antipode. Eight cases illustrate both the generality (including diffusion selection on closed loops) and the
+short-horizon boundary conditions of predictive selection; the default Gauss-developability screen
+(\texttt{method="developability"}), which tests global 2-D geodesic flatness directly in
+$\approx0.1$\,s and resolves holed sheets cleanly, is evaluated across MERIDIAN's full 50-case
+unrolling battery in \cref{sec:bench-secondary} (\cref{tab:unroll50}).
