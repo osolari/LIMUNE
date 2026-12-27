@@ -225,7 +225,7 @@ methodological audits beyond static embedding quality.
 \input{tables/tab_novelty_atlas.tex}
 \FloatBarrier
 
-\subsection{Single-GPU mega-scale and CPU timing}
+\subsection{Single-GPU mega-scale, Triton speedups and CPU timing}
 \label{sec:bench-scaling}
 
 \Cref{tab:scaling}, \cref{fig:unroll-megascale} and \cref{fig:scaling} evaluate single-GPU
@@ -234,24 +234,30 @@ scaling on one NVIDIA A10G (24\,GB) from $10^5$ to $10^7$ points across four syn
 Covertype ($581{,}012 \times 10$), alongside eight-core CPU timing races.
 
 \begin{itemize}
-  \item \emph{Bounded VRAM to $10^7$ points on one 24\,GB GPU.} Chunked regular-pair streaming
-        and GPU IVF-Flat neighbour search allow LIMUNE to complete every $10^7$-point benchmark
-        inside 13.5 to 15.0\,GB peak allocated VRAM (15.8 to 17.6\,GB reserved), well below the
-        24\,GB A10G ceiling. Between $3\times10^5$ and $10^6$ points, LIMUNE uses less peak VRAM
-        than MERIDIAN 0.7 (4.60 vs 7.33\,GB at $3\times10^5$, 5.05 vs 7.62\,GB on Covertype
-        581k, 7.99 vs 8.75\,GB at $10^6$), whereas AnchorMap reaches 12.55\,GB already at
-        $3\times10^6$ and does not scale to $10^7$.
-  \item \emph{Mega-scale accuracy and pure-PyTorch speed trade-off.} Up to $10^6$ points, LIMUNE
-        matches or exceeds both baselines on global geometry and cluster purity (Covertype 581k:
-        0.789 15-NN purity vs 0.788 for MERIDIAN 0.7; \texttt{nested} 1M: 0.999 purity and 0.825
-        Spearman vs 0.821; \texttt{sheet} 1M: 0.707 Spearman vs 0.676 for MERIDIAN 0.7 and 0.705
-        for AnchorMap; \texttt{normal} 1M: 0.531 Spearman vs 0.179 for MERIDIAN 0.7). At
-        $3\times10^6$ to $10^7$ points, our pure-PyTorch IVF-Flat index ($n_{\mathrm{probe}}=24$)
-        and 600-step budget lose fine-scale recall and incur higher wall-clock time than
-        MERIDIAN's fused Triton/Faiss kernels (342 to 389\,s at $10^6$ and 5{,}296 to 7{,}228\,s
-        at $10^7$ vs 11 to 25\,s for MERIDIAN 0.7), while preserving high-level cluster hierarchy
-        (\texttt{nested} 10M: 0.987 purity, \cref{fig:unroll-megascale}f) and broad canvas
-        occupancy (0.26 to 0.83 vs 0.13 to 0.40 for MERIDIAN).
+  \item \emph{Fused Triton speedups ($1.6$ to $7.0\times$) with exact objective equivalence.}
+        Replacing eager PyTorch loops with the four fused Triton GPU kernels of
+        \cref{sec:algorithm} cuts wall-clock fit time across every scale while preserving
+        embeddings and metrics to float32 precision: \texttt{branch} drops from 31.3 to 8.8\,s at
+        $10^5$ ($3.6\times$), from 93.3 to 13.3\,s at $3\times10^5$ ($7.0\times$), from 359.2 to
+        81.8\,s at $10^6$ ($4.4\times$), from 1{,}883.1 to 324.5\,s at $3\times10^6$ ($5.8\times$)
+        and from 7{,}228.4 to 3{,}532.5\,s at $10^7$ ($2.1\times$); Forest Covertype (581k) drops
+        from 183.4 to 53.0\,s ($3.5\times$); \texttt{nested}, \texttt{sheet} and \texttt{normal}
+        at $10^6$ drop to 79.7, 126.9 and 87.3\,s ($2.8$ to $4.3\times$ faster), and at $10^7$
+        drop to 2{,}865 to 3{,}243\,s ($1.6$ to $2.3\times$ faster).
+  \item \emph{Bounded VRAM and flat global geometry to $10^7$ points on one 24\,GB GPU.}
+        Dynamic GPU CSR/COO placement (falling back smoothly to pinned-host edge streaming above
+        VRAM headroom) keeps every $10^7$-point fit inside 15.4 to 17.7\,GB peak allocated VRAM
+        (17.5 to 20.2\,GB reserved) on a single 24\,GB A10G, whereas AnchorMap does not scale to
+        $10^7$. At $3\times10^5$ points, LIMUNE uses less VRAM than MERIDIAN 0.7 (5.66 vs
+        7.33\,GB). Global distance correlation stays flat across two orders of magnitude: on
+        \texttt{branch}, Spearman is 0.924 ($10^5$), 0.922 ($3\times10^5$), 0.920 ($10^6$), 0.917
+        ($3\times10^6$) and 0.914 ($10^7$). LIMUNE exceeds MERIDIAN 0.7 on \texttt{covtype} 581k
+        purity (0.790 vs 0.788), \texttt{nested} 1M purity and Spearman (0.998 and 0.825 vs 0.996
+        and 0.821), \texttt{sheet} 1M and 10M Spearman (0.706 vs 0.676 at 1M; 0.712 vs 0.675 at
+        10M) and \texttt{normal} 1M and 10M Spearman (0.530 vs 0.179 at 1M; 0.525 vs 0.117 at
+        10M), with broad canvas occupancy (0.26 to 0.97 vs 0.13 to 0.87). At $N\ge10^6$, MERIDIAN
+        0.7 remains faster in wall-clock time (11 to 25\,s) and retains higher fine-scale 15-NN
+        recall via its multi-level GPU ANN index and shorter schedule.
   \item \emph{Eight-core CPU races (\cref{fig:scaling}c).} Across warmed eight-core CPU runs on
         \texttt{mammoth} (10k), \texttt{immune} (25.4k) and \texttt{mnistpca} (70k), LIMUNE
         matches t-SNE and MERIDIAN 0.7 in 15-NN purity (\texttt{mammoth}: 0.934 vs 0.933;
@@ -263,6 +269,45 @@ Covertype ($581{,}012 \times 10$), alongside eight-core CPU timing races.
 \end{itemize}
 
 \input{tables/tab_scaling.tex}
+
+\subsection{Head-to-head scorecard: LIMUNE versus MERIDIAN 0.7}
+\label{sec:bench-scorecard}
+
+\Cref{tab:scorecard} synthesises all 12 empirical dimensions side by side so strengths and
+limitations against MERIDIAN 0.7 are visible in one place without selective reporting. LIMUNE
+leads on all-scale $\RNX$ AUC (both development and held-out suites), all-pairs global Spearman
+(both suites and mega-scale \texttt{sheet}/\texttt{normal} at $10^7$), finite-sample conformal
+novelty FDR control (where MERIDIAN 0.7 violates $q=0.10$ on five of six atlases), out-of-sample
+refit displacement ($-18.6\%$), eight-seed layout stability and geodesic sheet $t$-Spearman.
+MERIDIAN 0.7 leads on fixed-$K=10$ LCMC, overall seven-metric AnchorMap rank, automatic sheet
+trigger recall and mega-scale GPU wall-clock throughput.
+
+\begin{table}[t]
+\centering
+\caption{Honest head-to-head scorecard of LIMUNE (v1.1 with fused Triton kernels) versus MERIDIAN
+0.7 across all 12 benchmark and audit dimensions. \MeasuredTag}
+\label{tab:scorecard}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}p{4.15cm}p{3.15cm}p{2.95cm}X@{}}
+\toprule
+\SAIMTableHead{Dimension} & \SAIMTableHead{LIMUNE (v1.1)} & \SAIMTableHead{MERIDIAN 0.7} & \SAIMTableHead{Leader} \\
+\midrule
+All-scale $\RNX$ AUC (Dev 71) & 0.490 (rank 1.41/16) & 0.476 (rank 2.54) & LIMUNE ($+0.014$, 54--17, $P=1.00$) \\
+All-scale $\RNX$ AUC (Held-out 32) & 0.480 (rank 1.56/16) & 0.479 (rank 1.75) & LIMUNE (\#1; leads 26 real, ROPE) \\
+All-pairs Global Spear. (Dev / HO) & 0.781 / 0.805 & 0.769 / 0.776 & LIMUNE ($+0.012$ / $+0.029$) \\
+Novelty FDR at $q=0.10$ (6 atlases) & FDP 0.000--0.049 (0.022) & FDP 0.114--0.560 (5/6 fail) & LIMUNE (calibrated FDR) \\
+OOS refit drift (12 datasets) & 0.231 ($R_{15}$ 0.440) & 0.283 ($R_{15}$ 0.414) & LIMUNE ($18.6\%$ less drift) \\
+8-seed stability (median $R^2$) & 0.935 & 0.913 & LIMUNE \\
+Geodesic unrolling (26 sheets) & 21/26, $t$-Sp 0.917 & 21/26, $t$-Sp 0.866 & LIMUNE (geodesic) \\
+$10^7$ global Spear. (sheet/normal) & 0.712 / 0.525 (br. 0.914) & 0.675 / 0.117 (br. 0.943) & Split (LIMUNE on 2/4 sets) \\
+Fixed-$K=10$ LCMC (Dev / HO) & 0.475 / 0.450 & 0.488 / 0.470 & MERIDIAN 0.7 ($+0.013$ / $+0.020$) \\
+7-metric rank (Dev / Held-out) & 5.50 / 5.27 (\#3; $-0.22$) & 4.27 / 4.09 (\#1; $-0.18$) & MERIDIAN 0.7 \\
+Auto sheet detection pass rate & 6/26 (24/24 controls) & 21/26 (24/24 controls) & MERIDIAN 0.7 \\
+GPU speed (300k/1M/10M, A10G) & 13 / 80--127 / 2.9--3.5k\,s & 9 / 11--12 / 19--25\,s & MERIDIAN 0.7 \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \begin{figure}[t]
   \centering

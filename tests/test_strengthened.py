@@ -379,3 +379,22 @@ def test_heldout_suite_disjoint_from_dev71_and_pilot():
     assert dev71.isdisjoint(heldout), f"overlap between dev71 and heldout: {dev71 & set(heldout)}"
     assert set(extra_data.PILOT).isdisjoint(heldout), f"overlap between PILOT and heldout: {set(extra_data.PILOT) & set(heldout)}"
 
+
+def test_pair_targets_multichunk_exactness():
+    """Verify pair_targets matches exact pairwise Euclidean distances across multiple blocks
+    even when peers reside on CPU and X resides on GPU (catches async D2H DMA races)."""
+    from limune.targets import pair_targets, regular_pair_graph
+
+    rng = np.random.default_rng(42)
+    n, d, k = 1500, 16, 32
+    dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    X = torch.tensor(rng.normal(size=(n, d)), dtype=torch.float32, device=dev)
+    peers_cpu = regular_pair_graph(n, k, seed=7, device=torch.device("cpu"))
+    out = pair_targets(X, peers_cpu, block=256)
+    assert out.device.type == "cpu"
+    X_cpu = X.cpu()
+    for idx in (0, 255, 256, 700, 1499):
+        ref = (X_cpu[idx][None, :] - X_cpu[peers_cpu[idx].long()]).norm(dim=-1)
+        assert float((out[idx] - ref).abs().max()) < 1e-5
+
+

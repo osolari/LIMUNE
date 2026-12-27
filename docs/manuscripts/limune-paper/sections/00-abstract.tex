@@ -27,5 +27,6 @@ post-hoc chart polish boosts fixed-$K=10$ recall outside any single objective. O
 LIMUNE's split-conformal novelty filter keeps realised false discovery proportion at or below
 0.049 at nominal $q=0.10$, whereas MERIDIAN 0.7's support heuristic violates $q=0.10$ on five of
 six atlases (up to 0.560). Out-of-sample placement lowers refit displacement by 18.6\%, and
-chunked streaming scales on a single 24\,GB A10G GPU to multi-million-point maps with lower peak
-VRAM than MERIDIAN 0.7.}
+fused Triton GPU kernels with chunked streaming accelerate single-A10G runs by $3.1$ to
+$7.0\times$ up to $3\times10^6$ points ($80$ to $127$\,s at $10^6$) and scale cleanly to $10^7$
+points inside 24\,GB VRAM with flat global distance fidelity (branching Spearman 0.914 at $10^7$).}

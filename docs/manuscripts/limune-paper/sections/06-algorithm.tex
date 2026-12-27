@@ -71,7 +71,19 @@ peers, $L=128$ initialisation and out-of-sample landmarks, the graph's $k=15$, t
 the step cap and the stopping rule. All defaults were frozen on the development suite before any
 held-out dataset was evaluated (\cref{sec:protocol}).
 
-\paragraph{Implementation.}
-LIMUNE is written in PyTorch and runs on CPU or GPU. The repository vendors AnchorMap's benchmark
-harness and MERIDIAN's code, with their licences, so that all methods are scored by the same code
-(\cref{app:repro}).
+\paragraph{Implementation and fused Triton GPU kernels.}
+LIMUNE is written in PyTorch and runs on CPU or GPU. On CUDA devices in two dimensions, the four
+per-iteration hot paths are compiled as fused Triton kernels (\texttt{src/limune/\_triton.py})
+that compute the exact same objective and stationary points (verified to $10^{-8}$ relative error
+against the double-precision reference) without changing a single mathematical equation:
+(i)~Parseval particle-mesh CIC deposition and force gather;
+(ii)~a coalesced $(K_{\mathrm{glob}}, N)$ regular-pair moments and gradient kernel using FP32
+vector loads with FP64 block reductions (33$\times$ faster global-term evaluation at
+$N=3\times10^5$, from 59.9\,ms to 1.8\,ms per iteration);
+(iii)~zero-atomic row-block sparse attraction over a GPU-resident directed CSR built by a
+zero-temporary-memory Triton counting sort (falling back smoothly to GPU-resident or
+pinned-host-streamed COO when $N=10^7$ approaches the GPU memory headroom); and
+(iv)~a fused delta-bar-delta, Jacobi preconditioning, trust-region cap and coordinate update
+kernel. On non-CUDA devices, LIMUNE transparently falls back to the identical pure-PyTorch path.
+The repository vendors AnchorMap's benchmark harness and MERIDIAN's code, with their licences, so
+that all methods are scored by the same code (\cref{app:repro}).

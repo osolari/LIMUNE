@@ -69,11 +69,11 @@ def pair_targets(X: torch.Tensor, peers: torch.Tensor, block: int = 4096) -> tor
     blk = max(256, min(block, int(32_000_000 // max(k * d, 1))))
     for s in range(0, n, blk):
         e = min(n, s + blk)
-        pb = peers[s:e].to(dev, non_blocking=True).long()
+        pb = peers[s:e].to(dev).long()
         xi = X[s:e]
         xj = X[pb]
         dist = (xi[:, None, :] - xj).norm(dim=-1)
-        out[s:e] = dist.to(out_dev, non_blocking=True)
+        out[s:e] = dist.to(out_dev)
     return out
 
 

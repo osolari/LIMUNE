@@ -15,8 +15,7 @@ jobs/*.logs/
 jobs/*.pid
 jobs/*.out
 results/**/shards/
-results/phase3_dev/*.npz
-results/phase4_secondary/*.npz
+results/**/*.npz
 /site/
 
 # Overleaf mirror clones

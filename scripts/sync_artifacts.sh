@@ -35,12 +35,14 @@ case "$CMD" in
         echo "Pulled results/ from $HOST:$REMOTE_DIR/results/"
         ;;
     pull-npz)
-        mkdir -p "$ROOT/results/phase3_dev" "$ROOT/results/phase4_secondary"
+        mkdir -p "$ROOT/results/phase3_dev" "$ROOT/results/phase4_secondary" "$ROOT/results/v02_triton"
         rsync -avz "$HOST:$REMOTE_DIR/results/phase3_dev/gallery_maps.npz" "$ROOT/results/phase3_dev/"
         rsync -avz "$HOST:$REMOTE_DIR/results/phase4_secondary/unroll_gallery.npz" \
                    "$HOST:$REMOTE_DIR/results/phase4_secondary/scaling_density_maps.npz" \
                    "$ROOT/results/phase4_secondary/"
-        echo "Pulled figure .npz archives (~13 MB) from $HOST"
+        rsync -avz "$HOST:$REMOTE_DIR/results/v02_triton/scaling_density_maps.npz" \
+                   "$ROOT/results/v02_triton/" 2>/dev/null || true
+        echo "Pulled figure .npz archives from $HOST"
         ;;
     pull-runs)
         PATTERN="${1:-*.npy}"

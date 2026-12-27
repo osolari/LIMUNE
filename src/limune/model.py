@@ -26,6 +26,13 @@ import time
 import numpy as np
 import torch
 
+from ._triton import (
+    build_directed_csr,
+    triton_attract_2d,
+    triton_attract_csr_2d,
+    triton_available,
+    triton_dbd_step_2d,
+)
 from ._utils import InputScaler, as_float_tensor, get_device
 from .affinities import conditional_affinities, multiscale_affinities
 from .globalterm import DistanceLikelihood, point_loss_grad
@@ -229,27 +236,6 @@ class LIMUNE:
             self._Xcoarse, self._lmds_state = intrinsic_coordinates(T, landmarks, return_state=True)
         else:
             self._Xcoarse = None
-        if self.lam > 0:
-            if self.pair_graph == "regular":
-                peers = regular_pair_graph(n, self.n_global_pairs, self.seed, dev)
-                X_pair = Xt if self._Xcoarse is None else self._Xcoarse
-                T_pair = pair_targets(X_pair, peers)
-                glob = DistanceLikelihood(T_pair, model=self.global_model, peers=peers)
-            else:
-                glob = DistanceLikelihood(T, landmarks=landmarks, model=self.global_model)
-        else:
-            glob = None
-        timings["targets"] = time.perf_counter() - t
-
-        t = time.perf_counter()
-        self.msa_ = multiscale_affinities(
-            Xt, self.max_scale, self.k_dense, self.k_coarse, self.affinity, self.seed,
-            X_coarse=self._Xcoarse, knn_method=self.knn_method,
-        )
-        timings["affinities"] = time.perf_counter() - t
-        rows, cols, P = self.msa_.rows, self.msa_.cols, self.msa_.vals
-        undirected_msa = self.msa_.undirected
-        plogp = self.msa_.plogp
 
         if self.init == "lmds":
             Y = landmark_mds(T, landmarks, self.n_components)
@@ -262,9 +248,66 @@ class LIMUNE:
         else:
             raise ValueError(f"unknown init {self.init!r}")
         if self.pair_graph == "regular" and target == "ambient" and n > 250_000:
-            T = None  # free (N, L) init table at mega-scale; transform() uses _X[landmarks_] directly
+            T = None  # free (N, L) init table before affinities & global term; transform() uses _X[landmarks_]
+            if dev.type == "cuda":
+                torch.cuda.empty_cache()
         Y = (Y - Y.mean(0)) / Y[:, 0].std().clamp_min(1e-12) * self.init_scale
         Y = Y.contiguous()
+        t_init_targets = time.perf_counter() - t
+
+        t = time.perf_counter()
+        self.msa_ = multiscale_affinities(
+            Xt, self.max_scale, self.k_dense, self.k_coarse, self.affinity, self.seed,
+            X_coarse=self._Xcoarse, knn_method=self.knn_method,
+        )
+        timings["affinities"] = time.perf_counter() - t
+        if dev.type == "cuda" and n > 250_000:
+            torch.cuda.empty_cache()
+        rows, cols, P = self.msa_.rows, self.msa_.cols, self.msa_.vals
+        undirected_msa = self.msa_.undirected
+        plogp = self.msa_.plogp
+
+        t = time.perf_counter()
+        if self.lam > 0:
+            if self.pair_graph == "regular":
+                peers = regular_pair_graph(n, self.n_global_pairs, self.seed, dev)
+                X_pair = Xt if self._Xcoarse is None else self._Xcoarse
+                T_pair = pair_targets(X_pair, peers)
+                glob = DistanceLikelihood(T_pair, model=self.global_model, peers=peers)
+            else:
+                assert T is not None
+                glob = DistanceLikelihood(T, landmarks=landmarks, model=self.global_model)
+        else:
+            glob = None
+        timings["targets"] = t_init_targets + (time.perf_counter() - t)
+
+        use_triton_attr = triton_available(Xt) and self.n_components == 2
+        csr_ptr = csr_cols = csr_vals = None
+        if use_triton_attr and n <= 2_147_483_647:
+            if dev.type == "cuda":
+                torch.cuda.empty_cache()
+            n_dir_edges = int(P.shape[0]) * (2 if undirected_msa else 1)
+            free_mem = torch.cuda.mem_get_info(dev)[0] if dev.type == "cuda" else 0
+            csr_bytes = n_dir_edges * 8 + (n + 1) * 8 + n * 4
+            coo_bytes = int(P.shape[0]) * 12
+            headroom = 5_000_000_000
+            if n_dir_edges <= 2_100_000_000 and csr_bytes + headroom < free_mem:
+                try:
+                    csr_ptr, csr_cols, csr_vals = build_directed_csr(rows, cols, P, n, undirected_msa, dev)
+                except torch.cuda.OutOfMemoryError:
+                    csr_ptr = csr_cols = csr_vals = None
+                    torch.cuda.empty_cache()
+            if csr_ptr is None:
+                if rows.dtype != torch.int32:
+                    rows = rows.to(torch.int32)
+                    cols = cols.to(torch.int32)
+                if not rows.is_cuda and coo_bytes + headroom < free_mem:
+                    try:
+                        rows = rows.to(dev)
+                        cols = cols.to(dev)
+                        P = P.to(dev)
+                    except torch.cuda.OutOfMemoryError:
+                        torch.cuda.empty_cache()
 
         nu, c = self.nu, 2.0 * (self.nu + 1.0) / self.nu
         gamma = self.repulsion_weight
@@ -281,68 +324,86 @@ class LIMUNE:
             # Keep global-to-local balance during early exaggeration; at it > n_early rho=1 so exact stationary point of L(Y)
             lam_now = (rho * self.lam) if (early and self.global_model == "copula") else self.lam
 
-            if not undirected_msa:
-                diff = Y[rows] - Y[cols]
-                d2 = (diff * diff).sum(1)
-                u = 1.0 / (1.0 + d2 / nu)
-                A = torch.zeros_like(Y).index_add_(0, rows, (P * u)[:, None] * diff)
+            if use_triton_attr:
+                need_loss = (it == 1) or (it % 10 == 0) or (it == self.max_iter) or (self.verbose and it <= 5)
+                if csr_ptr is not None and csr_cols is not None and csr_vals is not None:
+                    A, k_raw, p_logw = triton_attract_csr_2d(Y, csr_ptr, csr_cols, csr_vals, nu, compute_loss=need_loss)
+                else:
+                    A, k_raw, p_logw = triton_attract_2d(Y, rows, cols, P, nu, undirected_msa, compute_loss=need_loss)
                 Z, F, info = repulsion(Y, nu, self.exact_threshold)
-                grad = c * (rho * A - gamma * F / Z.to(Y.dtype))
-                k_att = c * rho * torch.zeros(n, device=dev, dtype=Y.dtype).index_add_(0, rows, P * u)   # KL curvature
-                logw = -0.5 * (nu + 1.0) * torch.log1p(d2.double() / nu)
-                kl = plogp - float((P.double() * logw).sum()) + gamma * float(torch.log(Z))
+                kl = (plogp - p_logw + gamma * float(torch.log(Z))) if need_loss else (hist[-1] - (lam_now * glob_hist[-1] if glob_hist else 0.0))
+                loss = kl
+                ggrad = gcurv = None
+                if glob is not None:
+                    gval, ggrad, gcurv = glob.loss_grad_curv(Y, need_curvature=self.precondition)
+                    loss = kl + lam_now * gval
+                    glob_hist.append(gval)
+                hist.append(loss)
+                cap = max(self.step_cap * float(Y.pow(2).sum(1).mean().sqrt().item()), 0.1)
+                triton_dbd_step_2d(
+                    Y, A, F, k_raw, ggrad, gcurv, upd, gains,
+                    c * rho, c * gamma / float(Z.item()), lam_now, mom, lr, cap, self.precondition,
+                )
+                n_capped = 0
+                capped_hist.append(n_capped)
             else:
-                A = torch.zeros_like(Y)
-                k_raw = torch.zeros(n, device=dev, dtype=Y.dtype)
-                p_logw = 0.0
-                edge_step = 16_000_000
-                for es in range(0, P.shape[0], edge_step):
-                    ee = min(P.shape[0], es + edge_step)
-                    ri = rows[es:ee].to(dev, non_blocking=True).long()
-                    cj = cols[es:ee].to(dev, non_blocking=True).long()
-                    pv = P[es:ee].to(dev, non_blocking=True)
-                    diff = Y[ri] - Y[cj]
+                if not undirected_msa:
+                    diff = Y[rows] - Y[cols]
                     d2 = (diff * diff).sum(1)
                     u = 1.0 / (1.0 + d2 / nu)
-                    pu = pv * u
-                    f_edge = pu[:, None] * diff
-                    A.index_add_(0, ri, f_edge)
-                    A.index_add_(0, cj, -f_edge)
-                    k_raw.index_add_(0, ri, pu)
-                    k_raw.index_add_(0, cj, pu)
+                    A = torch.zeros_like(Y).index_add_(0, rows, (P * u)[:, None] * diff)
+                    Z, F, info = repulsion(Y, nu, self.exact_threshold)
+                    grad = c * (rho * A - gamma * F / Z.to(Y.dtype))
+                    k_att = c * rho * torch.zeros(n, device=dev, dtype=Y.dtype).index_add_(0, rows, P * u)   # KL curvature
                     logw = -0.5 * (nu + 1.0) * torch.log1p(d2.double() / nu)
-                    p_logw += 2.0 * float((pv.double() * logw).sum().item())
-                Z, F, info = repulsion(Y, nu, self.exact_threshold)
-                grad = c * (rho * A - gamma * F / Z.to(Y.dtype))
-                k_att = c * rho * k_raw
-                kl = plogp - p_logw + gamma * float(torch.log(Z))
-            loss = kl
-            if glob is not None:
-                gval, ggrad, gcurv = glob.loss_grad_curv(Y, need_curvature=self.precondition)
-                grad = grad + lam_now * ggrad
-                loss = kl + lam_now * gval
-                glob_hist.append(gval)
-                # Jacobi preconditioning: the learning rate N is calibrated to the KL curvature k_i; where the
-                # distance likelihood's curvature lam * h_i dominates (r near 1, or on landmarks where n_a ~ N),
-                # scale the step by k_i / (k_i + lam h_i) so every point takes a Newton-sized step.
-                if self.precondition and gcurv is not None:
-                    h = lam_now * gcurv
-                    grad = grad * (k_att / (k_att + h).clamp_min(1e-30))[:, None]
-            hist.append(loss)
+                    kl = plogp - float((P.double() * logw).sum()) + gamma * float(torch.log(Z))
+                else:
+                    A = torch.zeros_like(Y)
+                    k_raw = torch.zeros(n, device=dev, dtype=Y.dtype)
+                    p_logw = 0.0
+                    edge_step = 16_000_000
+                    for es in range(0, P.shape[0], edge_step):
+                        ee = min(P.shape[0], es + edge_step)
+                        ri = rows[es:ee].to(dev).long()
+                        cj = cols[es:ee].to(dev).long()
+                        pv = P[es:ee].to(dev)
+                        diff = Y[ri] - Y[cj]
+                        d2 = (diff * diff).sum(1)
+                        u = 1.0 / (1.0 + d2 / nu)
+                        pu = pv * u
+                        f_edge = pu[:, None] * diff
+                        A.index_add_(0, ri, f_edge)
+                        A.index_add_(0, cj, -f_edge)
+                        k_raw.index_add_(0, ri, pu)
+                        k_raw.index_add_(0, cj, pu)
+                        logw = -0.5 * (nu + 1.0) * torch.log1p(d2.double() / nu)
+                        p_logw += 2.0 * float((pv.double() * logw).sum().item())
+                    Z, F, info = repulsion(Y, nu, self.exact_threshold)
+                    grad = c * (rho * A - gamma * F / Z.to(Y.dtype))
+                    k_att = c * rho * k_raw
+                    kl = plogp - p_logw + gamma * float(torch.log(Z))
+                loss = kl
+                if glob is not None:
+                    gval, ggrad, gcurv = glob.loss_grad_curv(Y, need_curvature=self.precondition)
+                    grad = grad + lam_now * ggrad
+                    loss = kl + lam_now * gval
+                    glob_hist.append(gval)
+                    if self.precondition and gcurv is not None:
+                        h = lam_now * gcurv
+                        grad = grad * (k_att / (k_att + h).clamp_min(1e-30))[:, None]
+                hist.append(loss)
 
-            # Delta-bar-delta per-coordinate gains (Jacobs 1988; openTSNE): upd has the sign of -grad
-            # during consistent descent (grad * upd < 0 -> +0.2) and matches grad on oscillation (* 0.8).
-            oscillating = (grad * upd) > 0
-            gains = torch.where(oscillating, gains * 0.8, gains + 0.2).clamp_(min=0.01)
-            upd = mom * upd - lr * gains * grad
-            cap = max(self.step_cap * float(Y.pow(2).sum(1).mean().sqrt()), 0.1)
-            norm = upd.norm(dim=1, keepdim=True)
-            capped = norm > cap
-            n_capped = int(capped.sum())
-            upd = torch.where(capped, upd * (cap / norm.clamp_min(1e-30)), upd)
-            Y = Y + upd
-            Y = Y - Y.mean(0)
-            capped_hist.append(n_capped)
+                oscillating = (grad * upd) > 0
+                gains = torch.where(oscillating, gains * 0.8, gains + 0.2).clamp_(min=0.01)
+                upd = mom * upd - lr * gains * grad
+                cap = max(self.step_cap * float(Y.pow(2).sum(1).mean().sqrt()), 0.1)
+                norm = upd.norm(dim=1, keepdim=True)
+                capped = norm > cap
+                n_capped = int(capped.sum())
+                upd = torch.where(capped, upd * (cap / norm.clamp_min(1e-30)), upd)
+                Y = Y + upd
+                Y = Y - Y.mean(0)
+                capped_hist.append(n_capped)
 
             if self.verbose and (it % 50 == 0 or it <= 5 or it in (10, 20, 30)):
                 self._log(f"it {it} loss {loss:.5f} KL {kl:.5f}" + (f" glob {glob_hist[-1]:.4f}" if glob_hist else "")

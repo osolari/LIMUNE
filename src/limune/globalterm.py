@@ -23,6 +23,8 @@ import math
 
 import torch
 
+from ._triton import HAS_TRITON, triton_available, triton_pair_grad_2d, triton_pair_moments_2d
+
 _CHUNK_THRESHOLD = 250_000
 
 
@@ -46,6 +48,9 @@ class DistanceLikelihood:
         n, K = targets.shape
         self._chunked = (n > _CHUNK_THRESHOLD) or (targets.device.type == "cpu" and peers is not None and peers.device.type == "cpu" and n > _CHUNK_THRESHOLD)
         self._cdf_knots: torch.Tensor | None = None
+        self._triton_peers: torch.Tensor | None = None
+        self._triton_targ: torch.Tensor | None = None
+        self._triton_u16: bool = False
 
         if not self._chunked:
             dev = targets.device
@@ -87,11 +92,27 @@ class DistanceLikelihood:
                 self._t_cop = t_cop
                 tm = (t_cop * self.w).sum() / self.M
                 tc = (t_cop - tm) * self.w
-                self.tz = tc / tc.norm().clamp_min(1e-30)
+                t_norm_t = tc.norm().clamp_min(1e-30)
+                self.tz = tc / t_norm_t
+                self._tm = float(tm.item())
+                self._t_norm = float(t_norm_t.item())
+                if self._regular and HAS_TRITON and dev.type == "cuda":
+                    assert peers is not None
+                    self._triton_peers = peers.to(dev, dtype=torch.int32).T.contiguous()
+                    self._triton_targ = t_cop.float().T.contiguous()
+                    self._triton_u16 = False
             elif model == "gauss":
                 tm = (t * self.w).sum() / self.M
                 tc = (t - tm) * self.w
-                self.tz = tc / tc.norm().clamp_min(1e-30)
+                t_norm_t = tc.norm().clamp_min(1e-30)
+                self.tz = tc / t_norm_t
+                self._tm = float(tm.item())
+                self._t_norm = float(t_norm_t.item())
+                if self._regular and HAS_TRITON and dev.type == "cuda":
+                    assert peers is not None
+                    self._triton_peers = peers.to(dev, dtype=torch.int32).T.contiguous()
+                    self._triton_targ = targets.float().T.contiguous()
+                    self._triton_u16 = False
             else:
                 self.logt = torch.log(t.clamp_min(1e-30)) * self.w
             return
@@ -126,6 +147,30 @@ class DistanceLikelihood:
                 c_tmp += int(mb.sum().item())
             self._pos_floor = 1e-6 * (s_tmp / max(c_tmp, 1))
 
+        # If regular + copula/gauss + Triton/CUDA available, precompute GPU-resident compact targets
+        # (uint16 for copula: 1.28 GB at 10M x 64; peers int32: 2.56 GB at 10M x 64) for zero-PCIe kernels.
+        use_gpu_triton = self._regular and model in ("copula", "gauss") and HAS_TRITON and torch.cuda.is_available()
+        gpu_dev = targets.device if targets.is_cuda else (torch.device("cuda") if use_gpu_triton else t_dev)
+        triton_targ_buf: torch.Tensor | None = None
+        if use_gpu_triton:
+            try:
+                assert peers is not None
+                # Store coalesced (K, N) layout on GPU for stride-1 warp loads
+                self._triton_peers = torch.empty((K, n), device=gpu_dev, dtype=torch.int32)
+                for s in range(0, n, step):
+                    e = min(n, s + step)
+                    self._triton_peers[:, s:e] = peers[s:e].to(gpu_dev, dtype=torch.int32).T
+                if model == "copula":
+                    triton_targ_buf = torch.empty((K, n), device=gpu_dev, dtype=torch.uint16)
+                    self._triton_u16 = True
+                else:
+                    triton_targ_buf = torch.empty((K, n), device=gpu_dev, dtype=torch.float32)
+                    self._triton_u16 = False
+            except torch.cuda.OutOfMemoryError:
+                self._triton_peers = None
+                triton_targ_buf = None
+                torch.cuda.empty_cache()
+
         deg = torch.zeros(n, device=t_dev, dtype=torch.float32)
         col_deg = torch.zeros(K, device=t_dev, dtype=torch.float64) if not self._regular else None
         for s in range(0, n, step):
@@ -144,8 +189,14 @@ class DistanceLikelihood:
                 deg.index_add_(0, pb.reshape(-1), wb.reshape(-1).float())
             if model == "copula":
                 ub = self._eval_copula_chunk(tb_raw)
+                if triton_targ_buf is not None:
+                    u16 = (ub.clamp(0.0, 1.0) * 65535.0).round().to(torch.uint16)
+                    triton_targ_buf[:, s:e] = u16.to(gpu_dev).T
+                    ub = u16.double() * (1.0 / 65535.0)
                 t_sum += float((ub * wb).sum().item())
             elif model == "gauss":
+                if triton_targ_buf is not None:
+                    triton_targ_buf[:, s:e] = tb_raw.float().to(gpu_dev).T
                 t_sum += float((tb * wb).sum().item())
             else:
                 t_sum += float((torch.log(tb.clamp_min(1e-30)) * wb).sum().item())
@@ -157,6 +208,7 @@ class DistanceLikelihood:
             deg.index_add_(0, landmarks.to(t_dev), col_deg.float())
         self.pair_deg = deg
         self._tm = t_sum / self.M
+        self._triton_targ = triton_targ_buf
         if model in ("gauss", "copula"):
             ss_t = 0.0
             for s in range(0, n, step):
@@ -164,7 +216,13 @@ class DistanceLikelihood:
                 tb_raw = targets[s:e]
                 tb = tb_raw.double()
                 wb = self._chunk_mask(s, tb).double()
-                t_eff = self._eval_copula_chunk(tb_raw) if model == "copula" else tb
+                if model == "copula":
+                    if triton_targ_buf is not None:
+                        t_eff = triton_targ_buf[:, s:e].T.to(t_dev).double() * (1.0 / 65535.0)
+                    else:
+                        t_eff = self._eval_copula_chunk(tb_raw)
+                else:
+                    t_eff = tb
                 tc = (t_eff - self._tm) * wb
                 ss_t += float((tc * tc).sum().item())
             self._t_norm = max(math.sqrt(ss_t), 1e-30)
@@ -227,8 +285,54 @@ class DistanceLikelihood:
         return 0.5 * torch.log(var.clamp_min(1e-30))
 
     @torch.no_grad()
+    def _loss_grad_curv_triton(self, Y: torch.Tensor, need_curvature: bool) -> tuple[float, torch.Tensor, torch.Tensor | None]:
+        assert self._triton_peers is not None and self._triton_targ is not None
+        n = Y.shape[0]
+        dev = Y.device
+        # Exact identity E[||Y_i - Y_j||^2] = 2 * tr(Cov(Y)) avoids a separate pass for eps2
+        yc = Y - Y.mean(0, keepdim=True)
+        d2_mean = 2.0 * float((yc * yc).sum(dtype=torch.float64).item()) / max(n, 1)
+        eps2 = max(1e-12 * d2_mean, 1e-60)
+        sd, sd2, sdt, scnt = triton_pair_moments_2d(Y, self._triton_peers, self._triton_targ, eps2, self._triton_u16)
+        M = max(scnt, 1.0)
+        dm = sd / M
+        ss_d = max(sd2 - M * dm * dm, 0.0)
+        dot_dt = sdt - M * dm * self._tm
+        norm_dc = max(math.sqrt(ss_d), 1e-30)
+        r_raw = dot_dt / (norm_dc * self._t_norm)
+        if r_raw <= 0.0:
+            z_grad = torch.zeros_like(Y)
+            z_curv = torch.zeros(n, device=dev, dtype=Y.dtype) if need_curvature else None
+            return (1.0 if self.model == "copula" else 0.0), z_grad, z_curv
+        r2 = r_raw * r_raw
+        omr2 = max(1.0 - r2, 1e-12)
+        val = (1.0 - r_raw) if self.model == "copula" else 0.5 * math.log(omr2)
+        if self.model == "copula" or (1.0 - r2 > 1e-12):
+            coef = (-1.0 / norm_dc) if self.model == "copula" else (-r_raw / (omr2 * norm_dc))
+            inv_t = 1.0 / self._t_norm
+            inv_d = r_raw / norm_dc
+            grad = triton_pair_grad_2d(
+                Y, self._triton_peers, self._triton_targ,
+                eps2, coef, self._tm, inv_t, dm, inv_d, self._triton_u16,
+            )
+        else:
+            grad = torch.zeros_like(Y)
+        curv = None
+        if need_curvature:
+            scale_c = (r_raw / max(ss_d, 1e-60)) if self.model == "copula" else (r2 / (omr2 * max(ss_d, 1e-60)))
+            curv = (self.pair_deg.to(dev).double() * scale_c).to(Y.dtype)
+        return val, grad, curv
+
+    @torch.no_grad()
     def loss_grad_curv(self, Y: torch.Tensor, need_curvature: bool = True) -> tuple[float, torch.Tensor, torch.Tensor | None]:
         """Closed-form analytical value, gradient, and Gauss-Newton diagonal curvature."""
+        if (
+            self._triton_peers is not None
+            and self._triton_targ is not None
+            and Y.shape[1] == 2
+            and triton_available(Y)
+        ):
+            return self._loss_grad_curv_triton(Y, need_curvature)
         if self._chunked:
             return self._loss_grad_curv_chunked(Y, need_curvature)
         Y64 = Y.double()
@@ -301,7 +405,7 @@ class DistanceLikelihood:
             assert Yl is not None
             return yb[:, None, :] - Yl[None, :, :], None
         assert self.peers is not None
-        pb = self.peers[s:e_idx].to(Y.device, non_blocking=True).long()
+        pb = self.peers[s:e_idx].to(Y.device).long()
         return yb[:, None, :] - Y[pb].double(), pb
 
     @torch.no_grad()
@@ -316,7 +420,7 @@ class DistanceLikelihood:
         d2_sum = 0.0
         for s in range(0, n, step):
             e_idx = min(n, s + step)
-            tb = self.targets[s:e_idx].to(dev, non_blocking=True).double()
+            tb = self.targets[s:e_idx].to(dev).double()
             wb = self._chunk_mask(s, tb).double()
             diff, _ = self._chunk_diff(Y, s, e_idx, Yl)
             d2_b = (diff * diff).sum(-1)
@@ -327,7 +431,7 @@ class DistanceLikelihood:
             d_sum = 0.0
             for s in range(0, n, step):
                 e_idx = min(n, s + step)
-                tb = self.targets[s:e_idx].to(dev, non_blocking=True).double()
+                tb = self.targets[s:e_idx].to(dev).double()
                 wb = self._chunk_mask(s, tb).double()
                 diff, _ = self._chunk_diff(Y, s, e_idx, Yl)
                 db = torch.sqrt((diff * diff).sum(-1) + eps2)
@@ -338,7 +442,7 @@ class DistanceLikelihood:
             dot_dt = 0.0
             for s in range(0, n, step):
                 e_idx = min(n, s + step)
-                tb_raw = self.targets[s:e_idx].to(dev, non_blocking=True)
+                tb_raw = self.targets[s:e_idx].to(dev)
                 tb = tb_raw.double()
                 wb = self._chunk_mask(s, tb).double()
                 t_eff = self._eval_copula_chunk(tb_raw) if self.model == "copula" else tb
@@ -365,7 +469,7 @@ class DistanceLikelihood:
                 inv_d = r_raw / norm_dc
                 for s in range(0, n, step):
                     e_idx = min(n, s + step)
-                    tb_raw = self.targets[s:e_idx].to(dev, non_blocking=True)
+                    tb_raw = self.targets[s:e_idx].to(dev)
                     tb = tb_raw.double()
                     wb = self._chunk_mask(s, tb).double()
                     t_eff = self._eval_copula_chunk(tb_raw) if self.model == "copula" else tb
@@ -393,7 +497,7 @@ class DistanceLikelihood:
         e_sum = 0.0
         for s in range(0, n, step):
             e_idx = min(n, s + step)
-            tb = self.targets[s:e_idx].to(dev, non_blocking=True).double()
+            tb = self.targets[s:e_idx].to(dev).double()
             wb = self._chunk_mask(s, tb).double()
             diff, _ = self._chunk_diff(Y, s, e_idx, Yl)
             db = torch.sqrt((diff * diff).sum(-1) + eps2)
@@ -403,7 +507,7 @@ class DistanceLikelihood:
         ss = 0.0
         for s in range(0, n, step):
             e_idx = min(n, s + step)
-            tb = self.targets[s:e_idx].to(dev, non_blocking=True).double()
+            tb = self.targets[s:e_idx].to(dev).double()
             wb = self._chunk_mask(s, tb).double()
             diff, _ = self._chunk_diff(Y, s, e_idx, Yl)
             db = torch.sqrt((diff * diff).sum(-1) + eps2)
@@ -417,7 +521,7 @@ class DistanceLikelihood:
         lm_curv = torch.zeros(K, device=dev, dtype=torch.float64) if not self._regular else None
         for s in range(0, n, step):
             e_idx = min(n, s + step)
-            tb = self.targets[s:e_idx].to(dev, non_blocking=True).double()
+            tb = self.targets[s:e_idx].to(dev).double()
             wb = self._chunk_mask(s, tb).double()
             diff, pb = self._chunk_diff(Y, s, e_idx, Yl)
             d2_b = (diff * diff).sum(-1) + eps2
@@ -464,6 +568,32 @@ class DistanceLikelihood:
     @torch.no_grad()
     def fit_params(self, Y: torch.Tensor) -> dict:
         """Fitted measurement model at Y, for placing new points: alpha, beta, residual variance, r."""
+        if (
+            self._triton_peers is not None
+            and self._triton_targ is not None
+            and self.model in ("gauss", "copula")
+            and Y.shape[1] == 2
+            and triton_available(Y)
+        ):
+            n = Y.shape[0]
+            yc = Y - Y.mean(0, keepdim=True)
+            d2_mean = 2.0 * float((yc * yc).sum(dtype=torch.float64).item()) / max(n, 1)
+            eps2 = max(1e-12 * d2_mean, 1e-60)
+            sd, sd2, sdt, scnt = triton_pair_moments_2d(Y, self._triton_peers, self._triton_targ, eps2, self._triton_u16)
+            M = max(scnt, 1.0)
+            dm = sd / M
+            vd = max((sd2 - M * dm * dm) / M, 1e-30)
+            cov = (sdt - M * dm * self._tm) / M
+            vt = (self._t_norm ** 2) / M
+            beta = max(cov / vd, 0.0)
+            alpha = self._tm - beta * dm
+            res = max(vt - 2.0 * beta * cov + beta * beta * vd, 0.0)
+            r = cov / (math.sqrt(max(vt, 1e-30)) * math.sqrt(vd))
+            out = dict(model=self.model, alpha=float(alpha), beta=float(beta), sigma2=float(res), r=float(r))
+            if self.model == "copula":
+                out["cdf_knots"] = self._cdf_knots
+                out["vt"] = float(vt)
+            return out
         if not self._chunked:
             d = self._map_dist(Y)
             w = self.w
@@ -495,7 +625,7 @@ class DistanceLikelihood:
         d2_sum = 0.0
         for s in range(0, n, step):
             e_idx = min(n, s + step)
-            tb = self.targets[s:e_idx].to(dev, non_blocking=True).double()
+            tb = self.targets[s:e_idx].to(dev).double()
             wb = self._chunk_mask(s, tb).double()
             diff, _ = self._chunk_diff(Y, s, e_idx, Yl)
             d2_sum += float(((diff * diff).sum(-1) * wb).sum().item())
@@ -504,7 +634,7 @@ class DistanceLikelihood:
             d_sum = 0.0
             for s in range(0, n, step):
                 e_idx = min(n, s + step)
-                tb = self.targets[s:e_idx].to(dev, non_blocking=True).double()
+                tb = self.targets[s:e_idx].to(dev).double()
                 wb = self._chunk_mask(s, tb).double()
                 diff, _ = self._chunk_diff(Y, s, e_idx, Yl)
                 db = torch.sqrt((diff * diff).sum(-1) + eps2)
@@ -513,7 +643,7 @@ class DistanceLikelihood:
             cov_sum = vd_sum = 0.0
             for s in range(0, n, step):
                 e_idx = min(n, s + step)
-                tb_raw = self.targets[s:e_idx].to(dev, non_blocking=True)
+                tb_raw = self.targets[s:e_idx].to(dev)
                 tb = tb_raw.double()
                 wb = self._chunk_mask(s, tb).double()
                 t_eff = self._eval_copula_chunk(tb_raw) if self.model == "copula" else tb
@@ -531,7 +661,7 @@ class DistanceLikelihood:
             res_sum = 0.0
             for s in range(0, n, step):
                 e_idx = min(n, s + step)
-                tb_raw = self.targets[s:e_idx].to(dev, non_blocking=True)
+                tb_raw = self.targets[s:e_idx].to(dev)
                 tb = tb_raw.double()
                 wb = self._chunk_mask(s, tb).double()
                 t_eff = self._eval_copula_chunk(tb_raw) if self.model == "copula" else tb
@@ -547,7 +677,7 @@ class DistanceLikelihood:
         e_sum = 0.0
         for s in range(0, n, step):
             e_idx = min(n, s + step)
-            tb = self.targets[s:e_idx].to(dev, non_blocking=True).double()
+            tb = self.targets[s:e_idx].to(dev).double()
             wb = self._chunk_mask(s, tb).double()
             diff, _ = self._chunk_diff(Y, s, e_idx, Yl)
             db = torch.sqrt((diff * diff).sum(-1) + eps2)
@@ -556,7 +686,7 @@ class DistanceLikelihood:
         res_sum = 0.0
         for s in range(0, n, step):
             e_idx = min(n, s + step)
-            tb = self.targets[s:e_idx].to(dev, non_blocking=True).double()
+            tb = self.targets[s:e_idx].to(dev).double()
             wb = self._chunk_mask(s, tb).double()
             diff, _ = self._chunk_diff(Y, s, e_idx, Yl)
             db = torch.sqrt((diff * diff).sum(-1) + eps2)

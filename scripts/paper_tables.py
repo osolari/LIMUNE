@@ -305,8 +305,9 @@ def write_secondary_tables(sec_dir: str, out_dir: str) -> None:
         with open(os.path.join(out_dir, "tab_novelty_atlas.tex"), "w") as f:
             f.write("\n".join(lines))
 
-    # 3. Single-A10 GPU scaling table
-    sc_p = os.path.join(sec_dir, "scaling_a10.csv")
+    # 3. Single-A10 GPU scaling table (prefer v02_triton fused-kernel timings when available)
+    triton_sc_p = os.path.join(os.path.dirname(sec_dir), "v02_triton", "scaling_a10.csv")
+    sc_p = triton_sc_p if os.path.exists(triton_sc_p) else os.path.join(sec_dir, "scaling_a10.csv")
     if os.path.exists(sc_p):
         sc = pd.read_csv(sc_p)
         sc = sc[sc.status == "ok"]
@@ -315,8 +316,9 @@ def write_secondary_tables(sec_dir: str, out_dir: str) -> None:
                 "\\begin{table}[t]",
                 "\\centering",
                 "\\caption{Single-GPU (1$\\times$ NVIDIA A10G, 24\\,GB) scaling from $10^5$ to $10^7$ points "
-                "and Forest Covertype ($581{,}012 \\times 10$). Exact 15-NN recall searches all $N$ rows in "
-                "float64 on 3{,}000 fixed probes. \\MeasuredTag}",
+                "and Forest Covertype ($581{,}012 \\times 10$). LIMUNE uses its fused Triton GPU kernels "
+                "(identical objective and stationary points to the pure-PyTorch reference). Exact 15-NN recall "
+                "searches all $N$ rows in float64 on 3{,}000 fixed probes. \\MeasuredTag}",
                 "\\label{tab:scaling}",
                 "\\scriptsize",
                 "\\setlength{\\tabcolsep}{5pt}",

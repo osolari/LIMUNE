@@ -36,20 +36,41 @@ def _density_raster(Y: np.ndarray, bins: int = 512) -> np.ndarray:
     return H.T.astype(np.float32)
 
 
-def run_gpu_scaling(out_dir: str, max_n: int = 10_000_000) -> None:
+def run_gpu_scaling(
+    out_dir: str,
+    max_n: int = 10_000_000,
+    methods: list[str] | None = None,
+    seed_from_csv: str | None = None,
+    only_dataset: str | None = None,
+    only_n: int | None = None,
+) -> None:
     from scaling import cover_type, evaluate, synthetic
 
     if not torch.cuda.is_available():
         print("CUDA unavailable; skipping GPU scaling", flush=True)
         return
+    methods = methods or ["limune", "meridian07", "anchormap"]
     csv_path = os.path.join(out_dir, "scaling_a10.csv")
-    rows = pd.read_csv(csv_path).to_dict("records") if os.path.exists(csv_path) else []
+    if os.path.exists(csv_path):
+        rows = pd.read_csv(csv_path).to_dict("records")
+    elif seed_from_csv and os.path.exists(seed_from_csv):
+        # Reuse cached baseline rows (e.g. meridian07, anchormap) without re-running them
+        prev = pd.read_csv(seed_from_csv)
+        rows = prev[~prev["method"].isin(methods)].to_dict("records")
+        pd.DataFrame(rows).to_csv(csv_path, index=False)
+    else:
+        rows = []
     done = {(r["dataset"], int(r["n"]), r["method"]) for r in rows}
     rasters: dict[str, np.ndarray] = {}
     raster_path = os.path.join(out_dir, "scaling_density_maps.npz")
     if os.path.exists(raster_path):
         with np.load(raster_path) as z:
             rasters.update({k: z[k] for k in z.files})
+    elif seed_from_csv:
+        seed_npz = os.path.join(os.path.dirname(seed_from_csv), "scaling_density_maps.npz")
+        if os.path.exists(seed_npz):
+            with np.load(seed_npz) as z:
+                rasters.update({k: z[k] for k in z.files if not any(k.endswith(f"_{m}") for m in methods)})
 
     sizes = [n for n in (100_000, 300_000, 1_000_000, 3_000_000, 10_000_000) if n <= max_n]
     specs: list[tuple[str, int]] = [("covtype", 581_012)]
@@ -59,8 +80,11 @@ def run_gpu_scaling(out_dir: str, max_n: int = 10_000_000) -> None:
         for n in (1_000_000, max_n):
             if n <= max_n and (kind, n) not in specs:
                 specs.append((kind, n))
+    if only_dataset is not None:
+        specs = [(k, n) for (k, n) in specs if k == only_dataset]
+    if only_n is not None:
+        specs = [(k, n) for (k, n) in specs if n == only_n]
 
-    methods = ["limune", "meridian07", "anchormap"]
     cache_dir = os.path.join(ROOT, "runs", "knn_scale_cache")
     os.makedirs(cache_dir, exist_ok=True)
     from pathlib import Path
@@ -289,6 +313,10 @@ def main() -> None:
     ap.add_argument("--out", default=os.path.join(ROOT, "results", "phase4_secondary"))
     ap.add_argument("--runs", default=os.environ.get("BENCH_RUNS") or os.path.join(ROOT, "runs"))
     ap.add_argument("--max-n", type=int, default=10_000_000)
+    ap.add_argument("--methods", nargs="+", default=None)
+    ap.add_argument("--seed-from-csv", default=None)
+    ap.add_argument("--only-dataset", default=None)
+    ap.add_argument("--only-n", type=int, default=None)
     ap.add_argument("--threads", type=int, default=8)
     ap.add_argument("--repeats", type=int, default=3)
     ap.add_argument("--gpu-scale", action="store_true")
@@ -297,7 +325,10 @@ def main() -> None:
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     if a.gpu_scale:
-        run_gpu_scaling(a.out, max_n=a.max_n)
+        run_gpu_scaling(
+            a.out, max_n=a.max_n, methods=a.methods, seed_from_csv=a.seed_from_csv,
+            only_dataset=a.only_dataset, only_n=a.only_n,
+        )
     if a.cpu_races:
         run_cpu_races(a.out, threads=a.threads, repeats=a.repeats)
     if a.core13:

@@ -722,9 +722,14 @@ def fig_unroll_megascale(root_dir):
                 if not sub.empty:
                     ax2.set_xlabel(f"Geod. $t$-Sp {sub.t_sp.mean():.3f}", fontsize=7)
 
-    # Bottom row: 4 full-density single-A10 mega-scale maps
-    ras_p = os.path.join(sec_dir, "scaling_density_maps.npz")
-    sc_p = os.path.join(sec_dir, "scaling_a10.csv")
+    # Bottom row: 4 full-density single-A10 mega-scale maps (prefer v02_triton when available)
+    tri_dir = os.path.join(root_dir, "v02_triton")
+    ras_p = os.path.join(tri_dir, "scaling_density_maps.npz")
+    if not os.path.exists(ras_p):
+        ras_p = os.path.join(sec_dir, "scaling_density_maps.npz")
+    sc_p = os.path.join(tri_dir, "scaling_a10.csv")
+    if not os.path.exists(sc_p):
+        sc_p = os.path.join(sec_dir, "scaling_a10.csv")
     sc_df = pd.read_csv(sc_p) if os.path.exists(sc_p) else pd.DataFrame()
     if os.path.exists(ras_p):
         ras = np.load(ras_p)
@@ -766,20 +771,31 @@ def fig_scaling(root_dir):
     sec_dir = os.path.join(root_dir, "phase4_secondary")
     fig, axs = plt.subplots(1, 3, figsize=(WIDTH, 2.35), layout="constrained")
 
-    sc_p = os.path.join(sec_dir, "scaling_a10.csv")
+    tri_p = os.path.join(root_dir, "v02_triton", "scaling_a10.csv")
+    sc_p_base = os.path.join(sec_dir, "scaling_a10.csv")
+    sc_p = tri_p if os.path.exists(tri_p) else sc_p_base
     if os.path.exists(sc_p):
         sc = pd.read_csv(sc_p)
         br = sc[(sc.dataset == "branch") & (sc.status == "ok")]
+        if os.path.exists(tri_p) and os.path.exists(sc_p_base):
+            sc_old = pd.read_csv(sc_p_base)
+            br_old = sc_old[(sc_old.dataset == "branch") & (sc_old.status == "ok") & (sc_old.method == "limune")].sort_values("n")
+            if not br_old.empty:
+                axs[0].plot(
+                    br_old.n, br_old.fit_s, marker="o", color=_colour("limune"),
+                    ms=3, lw=0.9, ls="--", alpha=0.55, label="LIMUNE (PyTorch)",
+                )
         for m, mk in (("limune", "o"), ("meridian07", "s"), ("anchormap", "^")):
             sub = br[br.method == m].sort_values("n")
             if not sub.empty:
-                axs[0].plot(sub.n, sub.fit_s, marker=mk, color=_colour(m), ms=4, lw=1.2, label=NAMES.get(m, m))
-                axs[1].plot(sub.n, sub.peak_alloc_gb, marker=mk, color=_colour(m), ms=4, lw=1.2, label=NAMES.get(m, m))
+                lbl = "LIMUNE (Triton)" if (m == "limune" and os.path.exists(tri_p)) else NAMES.get(m, m)
+                axs[0].plot(sub.n, sub.fit_s, marker=mk, color=_colour(m), ms=4, lw=1.2, label=lbl)
+                axs[1].plot(sub.n, sub.peak_alloc_gb, marker=mk, color=_colour(m), ms=4, lw=1.2, label=lbl)
         axs[0].set_xscale("log")
         axs[0].set_yscale("log")
         axs[1].set_xscale("log")
         axs[1].axhline(23.0, color="crimson", lw=0.8, ls="--")
-        axs[0].legend(loc="upper left", fontsize=6.5)
+        axs[0].legend(loc="upper left", fontsize=6.0)
     axs[0].set_xlabel("Points $N$")
     axs[0].set_ylabel("Fit time on 1x A10G (s)")
     axs[0].set_title("Single-GPU runtime", loc="left")

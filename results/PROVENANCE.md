@@ -44,7 +44,22 @@ are permanently cached in `runs/*.npy` on NFS:
 4. Recompute ranks and paired tests with `python bench/stats.py ...`, then regenerate tables and
    figures via `scripts/paper_tables.py` and `scripts/paper_figures.py`.
 
-## 4. Compute Hardware Record
+## 4. Versioned Experiment Archives (Non-Destructive)
+
+Previous valid runs are never overwritten; new sweeps write to versioned directories while
+reusing cached competitor rows:
+
+- `results/phase3_dev/` & `results/phase4_heldout/`: frozen v1.0 16-method x 5-seed benchmarks
+  and 19-arm ablations (`15,125` cached `.npy` maps).
+- `results/phase4_secondary/`: archived v1.0 secondary audits (E6-E9), including the pure-PyTorch
+  single-A10G scaling baseline (`scaling_a10.csv`, preserved intact).
+- `results/v02_proto/`: stability-gated ablation prototypes on cached baselines (D.1 Voronoi
+  supernode global term and D.3 wider `k_local=128` auto target selector; both rejected cleanly).
+- `results/v02_triton/`: v1.1 fused Triton GPU kernel single-A10G scaling (`scaling_a10.csv` and
+  `scaling_density_maps.npz`), re-running ONLY `limune` and reusing the archived `meridian07` and
+  `anchormap` rows from `results/phase4_secondary/scaling_a10.csv`.
+
+## 5. Compute Hardware Record
 
 - **Primary benchmark & ablation runs:** NVIDIA A10G (24 GB, `a10x8-1` and `a10x4`) and NVIDIA L4 (24 GB, `l4x4`).
 - **Isolated mega-scale $10^5$–$10^7$ scaling (`E9`):** Dedicated single NVIDIA A10G (24 GB, 768 GB host RAM, zero concurrent GPU workloads).

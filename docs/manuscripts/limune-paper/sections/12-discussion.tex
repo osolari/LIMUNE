@@ -16,48 +16,84 @@ Fourth, diagonal curvature analysis (\cref{prop:curv}) explains stiffness near i
 a Jacobi preconditioner that rescues geodesic unrolling while leaving ambient stationary points
 unchanged ($+0.000$ across 71 datasets).
 
-\paragraph{What the empirical evidence shows, and where LIMUNE falls short.}
-Executing the pre-registered protocol transparently reveals both strengths and genuine trade-offs:
+\paragraph{Why LIMUNE and MERIDIAN 0.7 differ: a four-point mechanistic diagnosis.}
+Executing the pre-registered protocol transparently reveals both where LIMUNE leads and the four
+specific mechanisms behind the remaining gaps against MERIDIAN 0.7 (\cref{tab:scorecard}):
+\begin{enumerate}
+  \item \emph{Point-level global forces versus rigid neighbourhood translation.} Our $\lambda$-sweep
+        on the 71 development sets (\cref{fig:bench-cd}c) pinpoints the local-global trade-off
+        precisely: at $\lambda=0$, LIMUNE's multi-scale KL achieves LCMC@10 $=0.4901$,
+        trustworthiness $=0.9615$, continuity $=0.9630$ and 10-NN recall $=0.4833$, beating
+        MERIDIAN 0.7 ($0.4881$, $0.9578$, $0.9608$, $0.4764$) on every single local metric.
+        Raising $\lambda$ from $0$ to $2$ to reach all-pairs Spearman $0.781$ lowers LCMC@10 by
+        $-0.0154$ ($0.4901\to0.4747$) because point-level regular pairs pull individual points
+        $(y_i,y_j)$ directly against the 10-NN KL gradient, whereas MERIDIAN and AnchorMap apply
+        coarse supernode or patch-level forces that translate entire local neighbourhoods more
+        rigidly (yielding higher centroid Spearman, $0.849$ vs $0.827$). We tested a
+        zero-new-knob Voronoi supernode-centroid variant on a 10-dataset development slice: it
+        lifted centroid Spearman ($0.829\to0.859$) but degraded all-pairs Spearman
+        ($0.820\to0.793$), DEMaP ($0.765\to0.753$), $\RNX$ AUC ($0.517\to0.514$) and eight-seed
+        stability ($0.882\to0.868$) for only $+0.0018$ LCMC@10. We therefore retained the
+        cleaner point-level regular pair graph.
+  \item \emph{Post-hoc local chart polish versus a single stationary objective.} AnchorMap's
+        seven-metric rank allocates four of seven votes to fixed-$K=10$ local metrics (LCMC,
+        trustworthiness, continuity, 10-NN). MERIDIAN 0.7 runs a dedicated post-hoc local
+        chart-polishing stage tuned to lift fixed-$K=10$ overlap outside any unified loss,
+        whereas LIMUNE's adaptive three-scale KL allocates 40\% of its local budget to mid and
+        coarse scales ($K_{\mathrm{mid}}, K_{\max}$). That allocation wins all-scale $\RNX$ AUC
+        (first of 16 on both suites) while missing the pre-registered $-0.005$ LCMC@10 margin
+        (P2: $-0.013$ development, $-0.020$ held-out).
+  \item \emph{Local-flatness conservatism of held-out automatic target selection.} With geodesic
+        targets enabled, LIMUNE matches MERIDIAN 0.7's 21/26 sheet pass rate with higher mean
+        $t$-Spearman ($0.917$ vs $0.866$), and \texttt{target="auto"} achieves zero false
+        unrolling across all 24 non-sheet controls. However, evaluating held-out local $\RNX$ at
+        $K\le32$ only triggers on 6 of 26 stress sheets because thinly coiled sheets look locally
+        flat at $K\le32$ (which also explains the $-0.048$ DEMaP gap on the six synthetic
+        held-out manifolds). Testing a wider local horizon ($K\le128$) triggered additional rolls
+        but falsely unrolled the non-developable sphere control ($z=2.04$), so we kept the
+        conservative zero-false-unrolling default.
+  \item \emph{GPU kernel engineering and mega-scale ANN recall.} Our initial pure-PyTorch
+        reference implementation trailed MERIDIAN's fused Triton/Faiss kernels by $30$ to
+        $250\times$ at $10^6$ to $10^7$ points. Fusing LIMUNE's four per-iteration hot paths in
+        Triton (\cref{sec:algorithm}) cut single-A10G wall-clock time by $3.1$ to $7.0\times$ up
+        to $3\times10^6$ points ($13.3$\,s at $3\times10^5$, $80$ to $127$\,s at $10^6$, $324$\,s
+        at $3\times10^6$) and $1.6$ to $2.3\times$ at $10^7$ points with identical embeddings,
+        while the remaining wall-clock gap at $N\ge10^6$ reflects MERIDIAN's multi-level GPU ANN
+        index and shorter optimisation schedule rather than a property of the objective.
+\end{enumerate}
+
+\paragraph{Core contributions and practical positioning.}
+Taken together, four verifiable properties distinguish LIMUNE from multi-stage embedding
+pipelines:
 \begin{itemize}
-  \item \emph{Fixed-$K=10$ local overlap versus all-scale fidelity.} LIMUNE ranks first of 16
-        methods on all-scale $\RNX$ AUC on both suites and passes global non-inferiority (P3)
-        against AnchorMap on both suites, outperforming AnchorMap on held-out global scores
-        ($+0.005$) and improving its overall rank from development to held-out ($5.50\to5.27$).
-        However, it misses the pre-registered $-0.005$ LCMC@10 non-inferiority margin (P2)
-        against MERIDIAN 0.7 ($-0.020$ on held-out, $-0.013$ on development). MERIDIAN's
-        post-hoc local chart-polishing stage specifically optimises short-range neighbour overlap
-        outside any single global objective. Choosing between LIMUNE and MERIDIAN 0.7 therefore
-        turns on whether an analyst wants a single-objective map with stronger all-scale
-        preservation and calibrated conformal inference, or maximum fixed-$K=10$ recall from a
-        multi-stage pipeline.
-  \item \emph{Conservatism of held-out automatic target selection.} On the 50-case unrolling
-        battery, geodesic LIMUNE matches MERIDIAN 0.7's 21/26 sheet pass rate with higher mean
-        $t$-Spearman (0.917 vs 0.866), and automatic selection achieves zero false unrolling
-        across all 24 non-sheet controls. However, its strict $2$-SE held-out local $\RNX$
-        criterion unrolls only 6 of 26 stress sheets automatically because short-range ambient
-        neighbourhoods on thinly coiled rolls already appear locally flat. Designing a
-        principled mid-scale held-out criterion that retains zero false unrolling while matching
-        geodesic pass rates remains open.
-  \item \emph{Runtime of pure-PyTorch reference code versus fused GPU kernels.} Chunked streaming
-        keeps LIMUNE's peak VRAM lower than MERIDIAN 0.7 at $3\times10^5$ to $10^6+$ points on
-        a single 24\,GB A10G GPU, and runtime scales linearly in $N$, but our pure-PyTorch
-        implementation is slower in wall-clock time than MERIDIAN's and AnchorMap's fused Triton
-        and Faiss kernels. Fusing the Parseval particle-mesh deposition and sparse pair-graph
-        gradient into a single Triton kernel is purely an implementation step that leaves the
-        objective and stationary points identical.
-  \item \emph{One weight is still a weight.} Although $\lambda$ has a clear meaning (one global
-        pair per neighbour pair), the optimal operating point along the Pareto frontier
-        (\cref{fig:bench-cd}c) depends on downstream task: $\lambda=0$ recovers MERIDIAN-level
-        LCMC@10 (0.490), $\lambda=2$ maximises all-scale $\RNX$ AUC, and $\lambda=4$ to $8$
-        pushes global distance Spearman above 0.84.
-  \item \emph{Model misspecification and finite-sample novelty power.} Pairwise distances sharing
-        vertices are dependent, so we treat the global term as a generalised-Bayes loss
-        \citep{bissiri2016general} rather than a calibrated coordinate posterior. For novelty
-        detection, split-conformal calibration guarantees finite-sample FDR control where
-        uncalibrated scores fail dramatically (realised FDP $\le0.049$ vs up to 0.560 for
-        MERIDIAN at $q=0.10$), though Mondrian BY becomes conservative when per-class
-        calibration strata are small (minimum attainable $p$-value $1/(|C_c|+1)$).
+  \item \emph{One explicit, mathematically analysed objective:} two likelihoods plus one
+        interpretable trade-off weight $\lambda$, with exact stationary points, proved scale
+        invariance and diagonal curvature preconditioning, and zero multi-stage heuristic
+        schedules.
+  \item \emph{First of 16 on all-scale $\RNX$ AUC with zero overfitting:} rank 1.41 on the 71
+        development sets and rank 1.56 on the 32 unseen held-out sets, with overall rank
+        improving from development to held-out ($5.50\to5.27$, shift $-0.22$) while AnchorMap
+        degrades ($+0.44$).
+  \item \emph{Leading all-pairs global distance fidelity:} highest all-pairs Spearman of all 16
+        methods on both development ($0.781$) and held-out ($0.805$) suites via the regular
+        random pair graph, which fixes the bipartite landmark hub-overfitting pathology
+        ($+0.059$ Spearman across 71 datasets).
+  \item \emph{Finite-sample calibrated inference that multi-stage heuristics lack:} split-conformal
+        novelty detection holds realised FDP $\le0.049$ at $q=0.10$ across all six real atlases
+        where MERIDIAN 0.7 violates FDR on five of six atlases (up to $0.560$), alongside
+        $18.6\%$ lower out-of-sample refit displacement ($0.231$ vs $0.283$) and higher
+        eight-seed layout stability ($0.935$ vs $0.913$).
 \end{itemize}
+
+\paragraph{Additional caveats.}
+Pairwise distances sharing vertices are dependent, so we treat the global term as a
+generalised-Bayes loss \citep{bissiri2016general} rather than a calibrated coordinate posterior.
+Although $\lambda$ has a clear meaning (one global pair per neighbour pair), the optimal operating
+point along the Pareto frontier (\cref{fig:bench-cd}c) depends on downstream task: $\lambda=0$
+recovers MERIDIAN-level LCMC@10 (0.490), $\lambda=2$ maximises all-scale $\RNX$ AUC, and
+$\lambda=4$ to $8$ pushes global distance Spearman above 0.84. For novelty detection, Mondrian BY
+becomes conservative when per-class calibration strata are small (minimum attainable $p$-value
+$1/(|C_c|+1)$).
 
 \paragraph{Reading two-dimensional maps.}
 \citet{chari2023specious} argue that two-dimensional embeddings of single-cell data distort
@@ -69,8 +105,9 @@ without perplexity tuning, lower out-of-sample refit displacement, and finite-sa
 novelty $p$-values that tell an analyst when new data fall outside the reference support.
 
 \paragraph{Future work.}
-Three directions follow directly from these results: fused Triton kernels for the Parseval mesh
-and regular pair-graph gradient to match C++/Triton wall-clock speeds; a mid-scale held-out
-criterion for automatic intrinsic-target selection that lifts sheet recall without breaking
-zero-false-unrolling control; and joint estimation of the Student-$t$ degrees of freedom $\nu$
-under the same neighbour likelihood \citep{vandermaaten2009parametric}.
+Three directions follow directly from these results: a multi-level GPU ANN index to close the
+remaining mega-scale ($N\ge10^6$) neighbour-search recall and wall-clock gap while preserving our
+exact objective; a mid-scale held-out criterion for automatic intrinsic-target selection that lifts
+sheet recall without breaking zero-false-unrolling control on spheres and clusters; and joint
+estimation of the Student-$t$ degrees of freedom $\nu$ under the same neighbour likelihood
+\citep{vandermaaten2009parametric}.

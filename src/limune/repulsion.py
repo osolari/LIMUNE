@@ -27,6 +27,8 @@ from dataclasses import dataclass
 
 import torch
 
+from ._triton import triton_available, triton_cic_deposit_2d, triton_cic_gather_2d
+
 _KERNEL_CACHE: OrderedDict[tuple, tuple[torch.Tensor, tuple[torch.Tensor, ...]]] = OrderedDict()
 _MAX_CACHE_ENTRIES = 8
 
@@ -251,16 +253,23 @@ class GridField:
         self.grid, self.nu = grid, nu
         self._Ysrc = Ysrc
         G, dim = grid.G, grid.dim
-        rho = torch.zeros(G ** dim, device=Ysrc.device, dtype=Ysrc.dtype)
-        if Ysrc.shape[0] <= 1_000_000:
-            idx, W = _cic(Ysrc, grid)
-            self._src_idx, self._src_W = idx, W
-            rho.index_add_(0, idx.reshape(-1), W.reshape(-1))
-        else:
+        self._triton_self_z: torch.Tensor | None = None
+        if dim == 2 and triton_available(Ysrc):
+            lo_x = float(grid.lo[0].item())
+            lo_y = float(grid.lo[1].item())
+            rho, self._triton_self_z = triton_cic_deposit_2d(Ysrc, lo_x, lo_y, grid.h, G, nu)
             self._src_idx, self._src_W = None, None
-            for s in range(0, Ysrc.shape[0], 1_000_000):
-                idx_b, W_b = _cic(Ysrc[s:s + 1_000_000], grid)
-                rho.index_add_(0, idx_b.reshape(-1), W_b.reshape(-1))
+        else:
+            rho = torch.zeros(G ** dim, device=Ysrc.device, dtype=Ysrc.dtype)
+            if Ysrc.shape[0] <= 1_000_000:
+                idx, W = _cic(Ysrc, grid)
+                self._src_idx, self._src_W = idx, W
+                rho.index_add_(0, idx.reshape(-1), W.reshape(-1))
+            else:
+                self._src_idx, self._src_W = None, None
+                for s in range(0, Ysrc.shape[0], 1_000_000):
+                    idx_b, W_b = _cic(Ysrc[s:s + 1_000_000], grid)
+                    rho.index_add_(0, idx_b.reshape(-1), W_b.reshape(-1))
         pad_shape = (2 * G,) * dim
         pad = torch.zeros(pad_shape, device=Ysrc.device, dtype=Ysrc.dtype)
         slices = tuple(slice(0, G) for _ in range(dim))
@@ -281,6 +290,11 @@ class GridField:
 
     def source_force_and_z(self) -> tuple[torch.Tensor, torch.Tensor]:
         """Fast path for fit(): uses cached source CIC weights and Parseval Z without irfftn(phi_w)."""
+        if self._triton_self_z is not None:
+            lo_x = float(self.grid.lo[0].item())
+            lo_y = float(self.grid.lo[1].item())
+            F = triton_cic_gather_2d(self._Ysrc, self.phi_f[0], self.phi_f[1], lo_x, lo_y, self.grid.h, self.grid.G)
+            return self.z_total_raw - self._triton_self_z, F
         if self._src_idx is not None and self._src_W is not None:
             idx, W = self._src_idx, self._src_W
             F = torch.stack([(phi[idx] * W).sum(1) for phi in self.phi_f], dim=1)

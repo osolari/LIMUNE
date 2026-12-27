@@ -452,32 +452,37 @@ def _build_megascale_undirected(
 
     out_r, out_c, out_v = [], [], []
     total_mass = 0.0
+    merge_dev = dev if dev.type == "cuda" else torch.device("cpu")
     for b_idx in range(n_buckets):
         if not b_rows[b_idx]:
             continue
-        rb = torch.cat(b_rows[b_idx]).long()
-        cb = torch.cat(b_cols[b_idx]).long()
-        vb = torch.cat(b_vals[b_idx]).double()
+        rb = torch.cat(b_rows[b_idx]).to(merge_dev, dtype=torch.long)
+        cb = torch.cat(b_cols[b_idx]).to(merge_dev, dtype=torch.long)
+        vb = torch.cat(b_vals[b_idx]).to(merge_dev, dtype=torch.float32)
         b_rows[b_idx].clear()
         b_cols[b_idx].clear()
         b_vals[b_idx].clear()
         base = b_idx * bucket_size
         key = (rb - base) * n + cb
         key_u, inv = torch.unique(key, return_inverse=True)
-        v_u = torch.zeros(key_u.shape[0], dtype=torch.float64).index_add_(0, inv, vb)
+        v_u = torch.zeros(key_u.shape[0], device=merge_dev, dtype=torch.float32).index_add_(0, inv, vb)
         r_u = (torch.div(key_u, n, rounding_mode="floor") + base).to(torch.int32)
         c_u = (key_u % n).to(torch.int32)
-        total_mass += 2.0 * float(v_u.sum().item())
-        out_r.append(r_u)
-        out_c.append(c_u)
-        out_v.append(v_u.float())
+        total_mass += 2.0 * float(v_u.sum(dtype=torch.float64).item())
+        if n <= 1_000_000:
+            out_r.append(r_u)
+            out_c.append(c_u)
+            out_v.append(v_u)
+        else:
+            out_r.append(r_u.cpu())
+            out_c.append(c_u.cpu())
+            out_v.append(v_u.cpu())
+        del rb, cb, vb, key, key_u, inv, v_u, r_u, c_u
 
     u_rows = torch.cat(out_r)
     u_cols = torch.cat(out_c)
     u_vals = torch.cat(out_v) / max(total_mass, 1e-30)
-    if n <= 1_000_000:
-        u_rows, u_cols, u_vals = u_rows.to(dev), u_cols.to(dev), u_vals.to(dev)
-    elif dev.type == "cuda":
+    if n > 1_000_000 and dev.type == "cuda":
         u_rows, u_cols, u_vals = u_rows.pin_memory(), u_cols.pin_memory(), u_vals.pin_memory()
     return u_rows, u_cols, u_vals, subsamples
 
