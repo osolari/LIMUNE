@@ -146,7 +146,11 @@ def export_bench_json() -> None:
 def render_png_figures() -> None:
     os.makedirs(FIG_OUT, exist_ok=True)
     pf.style()
-    names = ["bench_cd", "heldout_audit", "gallery", "ablations", "secondary_audits", "unroll_megascale", "scaling"]
+    names = [
+        "bench_cd", "multiscale_dominance", "heldout_audit", "gallery",
+        "ablations", "secondary_audits", "novelty_calibration",
+        "unroll_megascale", "scaling", "megascale_scorecard",
+    ]
     for name in names:
         src, fn = pf.FIGS[name]
         arg = os.path.join(ROOT, "results") if src == "root" else os.path.join(ROOT, "results", "paper")

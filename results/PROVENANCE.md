@@ -65,7 +65,9 @@ reusing cached competitor rows:
 - `results/v02_atlas/`: v1.1 density-tempered 200k-atlas streaming scaling on isolated 1x A10G
   (`scaling_a10.csv` and `scaling_density_maps.npz`), running ONLY `limune_atlas`
   (`atlas_size=200_000`) and reusing all cached `limune` (full-N Triton), `meridian07`, and
-  `anchormap` rows from `results/v02_triton/scaling_a10.csv`.
+  `anchormap` rows from `results/v02_triton/scaling_a10.csv`, plus scale-by-scale $R_{NX}(K)$
+  spectra (`rnx_curves.csv`, 12 real datasets from cached runs) and landmark hub-inflation
+  measurements (`bipartite_hub_drift.csv`).
 
 ## 5. Compute Hardware Record
 

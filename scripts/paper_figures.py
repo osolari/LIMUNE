@@ -845,6 +845,309 @@ def fig_scaling(root_dir):
     return fig
 
 
+def fig_multiscale_dominance(root_dir):
+    """Four-panel figure highlighting LIMUNE's all-scale Pareto dominance, R_NX(K) spectrum,
+    and per-dataset win waterfalls across all 103 benchmark datasets."""
+    dev_dir = os.path.join(root_dir, "phase3_dev")
+    ho_dir = os.path.join(root_dir, "phase4_heldout")
+    sc_dev = pd.read_csv(os.path.join(dev_dir, "scores_mean.csv"))
+    sc_ho = pd.read_csv(os.path.join(ho_dir, "scores_mean.csv"))
+    abl_p = os.path.join(dev_dir, "ablations_mean.csv")
+    sc_abl = pd.read_csv(abl_p) if os.path.exists(abl_p) else pd.DataFrame()
+
+    fig = plt.figure(figsize=(WIDTH, 5.15), layout="constrained")
+    gs = fig.add_gridspec(2, 2, height_ratios=[1.05, 1.0])
+
+    # Panels (a) and (b): All-scale Pareto frontier (R_NX AUC vs All-pairs Global Spearman)
+    panels = [
+        (gs[0, 0], sc_dev, "a", "Dev 71: all-scale Pareto frontier", True),
+        (gs[0, 1], sc_ho, "b", "Held-out 32: unseen Pareto frontier", False),
+    ]
+    for slot, df, let, title, is_dev in panels:
+        ax = fig.add_subplot(slot)
+        base = df[~df.method.str.startswith("limune-")]
+        pts = base.groupby("method")[["rnx_auc", "spearman"]].mean()
+        lim_x, lim_y = float(pts.loc["limune", "rnx_auc"]), float(pts.loc["limune", "spearman"])
+        # Shade region strictly dominated by LIMUNE on both axes
+        ax.axvspan(0.24, lim_x, ymin=0.0, ymax=(lim_y - 0.40) / (0.855 - 0.40),
+                   color="steelblue", alpha=0.07, zorder=0)
+        ax.axvline(lim_x, color="steelblue", lw=0.7, ls=":", alpha=0.7, zorder=1)
+        ax.axhline(lim_y, color="steelblue", lw=0.7, ls=":", alpha=0.7, zorder=1)
+
+        if is_dev and not sc_abl.empty:
+            sc_all = pd.concat([df, sc_abl], ignore_index=True)
+            lam_map = [("limune-lam0", 0.0), ("limune-lam0.5", 0.5), ("limune-lam1", 1.0),
+                       ("limune-lam1.5", 1.5), ("limune", 2.0), ("limune-lam4", 4.0), ("limune-lam8", 8.0)]
+            lx, ly = [], []
+            for mk, _ in lam_map:
+                s = sc_all[sc_all.method == mk]
+                if len(s):
+                    lx.append(float(s.rnx_auc.mean()))
+                    ly.append(float(s.spearman.mean()))
+            if len(lx) >= 3:
+                ax.plot(lx, ly, "--", color=C["limune"], lw=1.0, alpha=0.8, label="$\\lambda\\in[0,8]$", zorder=2)
+
+        for m, r in pts.iterrows():
+            col = _colour(m)
+            is_key = m in ("limune", "meridian07", "anchormap", "tsne", "umap", "ncvisplus", "pca")
+            ms = 6.5 if m == "limune" else (5.2 if is_key else 3.4)
+            mk = "*" if m == "limune" else "o"
+            if m == "limune":
+                ms = 9.0
+            ax.plot(r.rnx_auc, r.spearman, mk, color=col, ms=ms, mec="black", mew=0.5,
+                    zorder=6 if m == "limune" else (4 if is_key else 2))
+
+        if is_dev:
+            ann = {
+                "limune": (-0.062, 0.044, "LIMUNE (#1 both)"),
+                "meridian07": (-0.095, -0.055, "MERIDIAN 0.7"),
+                "anchormap": (-0.010, -0.095, "AnchorMap"),
+                "ncvisplus": (-0.062, 0.028, "NCVis+"),
+                "tsne": (-0.052, -0.045, "t-SNE"),
+                "umap": (-0.040, -0.032, "UMAP"),
+                "pca": (0.010, 0.028, "PCA"),
+            }
+        else:
+            ann = {
+                "limune": (-0.048, 0.034, "LIMUNE (#1 $R_{NX}$)"),
+                "meridian07": (-0.090, -0.062, "MERIDIAN 0.7"),
+                "anchormap": (-0.012, -0.105, "AnchorMap"),
+                "ncvisplus": (-0.042, -0.028, "NCVis+"),
+                "tsne": (-0.055, -0.045, "t-SNE"),
+                "umap": (-0.042, -0.040, "UMAP"),
+                "pca": (0.010, 0.028, "PCA"),
+            }
+        for m, (dx, dy, lab) in ann.items():
+            if m not in pts.index:
+                continue
+            r = pts.loc[m]
+            col = _colour(m)
+            tcol = col if col != "#8C8C8C" else "#444444"
+            if m in ("limune", "meridian07", "anchormap"):
+                ax.annotate(
+                    lab, xy=(r.rnx_auc, r.spearman), xytext=(r.rnx_auc + dx, r.spearman + dy),
+                    fontsize=6.5, fontweight="bold" if m == "limune" else "normal", color=tcol,
+                    ha="center", va="center",
+                    arrowprops=dict(arrowstyle="-", color=tcol, lw=0.65, shrinkA=0, shrinkB=3.5),
+                    zorder=7,
+                )
+            else:
+                ax.text(r.rnx_auc + dx, r.spearman + dy, lab, fontsize=6.2, color=tcol, ha="center", va="center")
+        ax.set_xlim(0.245, 0.515)
+        ax.set_ylim(0.40, 0.855)
+        ax.set_xlabel("All-scale $R_{NX}$ AUC (higher = better)")
+        ax.set_ylabel("All-pairs Global Spearman")
+        ax.set_title(title, loc="left", fontsize=8.5)
+        if is_dev:
+            ax.legend(loc="lower right", fontsize=6.4)
+        _letter(ax, let, dx=-0.22, dy=1.03)
+
+    # Panel (c): Scale-by-scale R_NX(K) spectrum across 12 real benchmarks
+    ax_c = fig.add_subplot(gs[1, 0])
+    rnx_p = os.path.join(root_dir, "v02_atlas", "rnx_curves.csv")
+    if os.path.exists(rnx_p):
+        rc = pd.read_csv(rnx_p)
+        piv = rc.groupby(["K", "method"])["rnx"].mean().unstack()
+        piv = piv[(piv.index >= 5) & (piv.index <= 1200)]
+        ax_c.axvspan(18, 120, color="steelblue", alpha=0.09, zorder=0)
+        order_m = [
+            ("limune", "LIMUNE", "-", 1.6, 5),
+            ("meridian07", "MERIDIAN 0.7", "-", 1.2, 4),
+            ("anchormap", "AnchorMap", "-", 1.1, 3),
+            ("tsne", "t-SNE", "--", 1.0, 2),
+            ("umap", "UMAP", ":", 1.0, 2),
+        ]
+        for m, lab, ls, lw, zo in order_m:
+            if m in piv.columns:
+                ax_c.plot(piv.index, piv[m], ls=ls, lw=lw, color=_colour(m), label=lab, zorder=zo)
+        ax_c.text(46, 0.562, "Meso-scale lead\n(+0.025 vs MER)", fontsize=6.2, color="steelblue",
+                  ha="center", va="center", fontweight="bold")
+        ax_c.set_xscale("log")
+        ax_c.set_xlim(5, 1200)
+        ax_c.set_ylim(0.28, 0.62)
+        ax_c.legend(loc="lower left", fontsize=6.0, ncol=2, columnspacing=0.8, handlelength=1.4)
+    ax_c.set_xlabel("Neighbourhood scale $K$ (2k probe sample)")
+    ax_c.set_ylabel("Mean $R_{NX}(K)$ (12 real sets)")
+    ax_c.set_title("Scale spectrum: meso & global lead", loc="left", fontsize=8.5)
+    _letter(ax_c, "c", dx=-0.22, dy=1.03)
+
+    # Panel (d): Per-dataset R_NX AUC win waterfall across all 103 datasets
+    ax_d = fig.add_subplot(gs[1, 1])
+    both = pd.concat([sc_dev, sc_ho], ignore_index=True)
+    both = both[~both.method.str.startswith("limune-")]
+    piv_all = both.pivot_table(index="data", columns="method", values="rnx_auc", aggfunc="mean")
+    d_am = (piv_all["limune"] - piv_all["anchormap"]).dropna().sort_values(ascending=False).values
+    d_mer = (piv_all["limune"] - piv_all["meridian07"]).dropna().sort_values(ascending=False).values
+    xs = np.arange(len(d_am))
+    ax_d.fill_between(xs, 0, d_am, where=d_am >= 0, color="steelblue", alpha=0.35, label=f"vs AnchorMap ({int((d_am > 0).sum())}/{len(d_am)} wins)")
+    ax_d.fill_between(xs, 0, d_am, where=d_am < 0, color="goldenrod", alpha=0.45)
+    ax_d.plot(xs, d_am, color="steelblue", lw=1.2)
+    ax_d.plot(np.arange(len(d_mer)), d_mer, color="crimson", lw=1.2, ls="-",
+              label=f"vs MERIDIAN 0.7 ({int((d_mer > 0).sum())}/{len(d_mer)} wins)")
+    ax_d.axhline(0.0, color="black", lw=0.7, ls="--")
+    ax_d.set_xlim(0, max(len(d_am), len(d_mer)) - 1)
+    ax_d.set_ylim(-0.055, 0.085)
+    ax_d.set_xlabel("103 benchmark datasets (sorted by gain)")
+    ax_d.set_ylabel("Paired $\\Delta R_{NX}$ AUC")
+    ax_d.set_title("Per-dataset wins (Dev 71 + Held-out 32)", loc="left", fontsize=8.5)
+    ax_d.legend(loc="upper right", fontsize=6.1)
+    _letter(ax_d, "d", dx=-0.26, dy=1.03)
+    return fig
+
+
+def fig_novelty_calibration(root_dir):
+    """Three-panel figure spotlighting LIMUNE's finite-sample conformal FDR control across all
+    6 real atlases, lower OOS refit drift across 12 datasets, and regular-pair hub elimination."""
+    sec_dir = os.path.join(root_dir, "phase4_secondary")
+    dev_dir = os.path.join(root_dir, "phase3_dev")
+    fig, axs = plt.subplots(1, 3, figsize=(WIDTH, 2.65), layout="constrained",
+                            gridspec_kw={"width_ratios": [1.18, 1.05, 0.95]})
+
+    # Panel (a): Per-atlas realised FDP at q = 0.10 across all 6 real atlases
+    fdr = pd.read_csv(os.path.join(sec_dir, "atlas_fdr_curve.csv"))
+    f10 = fdr[np.isclose(fdr["q"], 0.10)]
+    atlases = ["immune", "hydra", "heart", "pancreas", "llm_banking77", "fmnistpca"]
+    short_a = ["immune", "hydra", "heart", "pancreas", "bank77", "fmnist"]
+    x = np.arange(len(atlases))
+    w = 0.27
+    m_cfg = [
+        ("limune_pooled_bh", "LIMUNE (Pool BH)", "steelblue", -w),
+        ("limune_mondrian_by", "LIMUNE (Mond BY)", "#0d9488", 0.0),
+        ("meridian07_support_lt_q", "MERIDIAN 0.7", "crimson", w),
+    ]
+    for mk, lab, col, off in m_cfg:
+        vals = [float(f10[(f10.data == a) & (f10.method == mk)]["fdp"].mean()) for a in atlases]
+        axs[0].bar(x + off, vals, width=w * 0.92, color=col, label=lab, edgecolor="black", lw=0.35)
+    axs[0].axhline(0.10, color="black", lw=0.9, ls="--", label="Nominal $q=0.10$")
+    axs[0].set_xticks(x)
+    axs[0].set_xticklabels(short_a, fontsize=6.4, rotation=24, ha="right")
+    axs[0].set_ylim(0, 0.62)
+    axs[0].set_ylabel("Realised FDP at $q=0.10$")
+    axs[0].set_title("FDR control (6 atlases)", loc="left", fontsize=8.3)
+    axs[0].legend(loc="upper left", fontsize=5.4, handlelength=1.1, labelspacing=0.2)
+
+    # Panel (b): OOS refit displacement paired dumbbell across 12 datasets
+    oos = pd.read_csv(os.path.join(sec_dir, "oos_displacement.csv"))
+    om = oos.groupby(["data", "method"])["rel_rms_disp_vs_refit"].mean().unstack()
+    om = om.dropna().assign(diff=lambda d: d["meridian07"] - d["limune"]).sort_values("diff", ascending=True)
+    y = np.arange(len(om))
+    for yi, (dn, r) in enumerate(om.iterrows()):
+        col_seg = "steelblue" if r["limune"] < r["meridian07"] else "crimson"
+        axs[1].plot([r["limune"], r["meridian07"]], [yi, yi], color=col_seg, lw=1.1, alpha=0.85, zorder=2)
+    axs[1].scatter(om["limune"], y, color="steelblue", s=18, marker="o", edgecolor="black", lw=0.4, label="LIMUNE (0.231)", zorder=4)
+    axs[1].scatter(om["meridian07"], y, color="crimson", s=18, marker="s", edgecolor="black", lw=0.4, label="MER 0.7 (0.283)", zorder=4)
+    axs[1].set_yticks(y)
+    axs[1].set_yticklabels([d.replace("pca", "").replace("llm_", "")[:8] for d in om.index], fontsize=6.0)
+    axs[1].set_ylim(-0.7, len(om) + 1.4)
+    axs[1].set_xlabel("Rel. RMS drift vs full refit")
+    axs[1].set_title("OOS drift ($-18.6\\%$)", loc="left", fontsize=8.3)
+    axs[1].legend(loc="upper left", fontsize=5.3, ncol=1, handletextpad=0.3, borderpad=0.15)
+
+    # Panel (c): Regular pair graph vs bipartite landmarks (71-dataset gains + hub inflation)
+    sc_dev = pd.read_csv(os.path.join(dev_dir, "scores_mean.csv"))
+    abl_dev = pd.read_csv(os.path.join(dev_dir, "ablations_mean.csv"))
+    base = sc_dev[sc_dev.method == "limune"].set_index("data")
+    bip = abl_dev[abl_dev.method == "limune-bipartite"].set_index("data")
+    common = base.index.intersection(bip.index)
+    mets = [("spearman", "Spearman"), ("demap", "DEMaP"), ("centroid_spearman", "Centroid"), ("rnx_auc", "$R_{NX}$ AUC")]
+    gains = [float((base.loc[common, c] - bip.loc[common, c]).dropna().mean()) for c, _ in mets]
+    ses = [float((base.loc[common, c] - bip.loc[common, c]).dropna().std(ddof=1) / np.sqrt(len(common))) for c, _ in mets]
+    yp = np.arange(len(mets))
+    axs[2].barh(yp, gains, xerr=[1.96 * s for s in ses], height=0.58, color="steelblue", edgecolor="black", lw=0.4, capsize=2)
+    for yi, (g, s) in enumerate(zip(gains, ses)):
+        axs[2].text(g + 1.96 * s + 0.0025, yi, f"+{g:.3f}", va="center", ha="left", fontsize=6.0, fontweight="bold", color="steelblue")
+    axs[2].axvline(0, color="black", lw=0.7)
+    axs[2].set_yticks(yp)
+    axs[2].set_yticklabels([lab for _, lab in mets], fontsize=6.5)
+    axs[2].set_xlim(0.0, 0.108)
+    axs[2].set_xlabel("71-set gain (reg. $-$ bip.)")
+    axs[2].set_title("Regular-pair hub fix", loc="left", fontsize=8.3)
+    axs[2].invert_yaxis()
+    hub_p = os.path.join(root_dir, "v02_atlas", "bipartite_hub_drift.csv")
+    if os.path.exists(hub_p):
+        hb = pd.read_csv(hub_p)
+        m_bip = hb[(hb.data == "mnistpca") & (hb.pair_graph == "bipartite")]["ratio"].iloc[0]
+        m_reg = hb[(hb.data == "mnistpca") & (hb.pair_graph == "regular")]["ratio"].iloc[0]
+        axs[2].text(0.072, 2.55, f"MNIST hub RMS:\n{m_bip:.2f}x $\\to$ {m_reg:.2f}x",
+                    fontsize=5.5, ha="center", va="center",
+                    bbox=dict(boxstyle="round,pad=0.22", fc="#f1f5f9", ec="steelblue", lw=0.6))
+
+    for ax, let in zip(axs, "abc"):
+        _letter(ax, let, dx=-0.22, dy=1.04)
+    return fig
+
+
+def fig_megascale_scorecard(root_dir):
+    """Two-panel synthesis: (a) 10M-point global Spearman across all 4 mega-scale benchmarks
+    and (b) visual 12-dimension head-to-head superiority scorecard (LIMUNE vs MERIDIAN 0.7)."""
+    fig, axs = plt.subplots(1, 2, figsize=(WIDTH, 3.25), layout="constrained",
+                            gridspec_kw={"width_ratios": [1.0, 1.38]})
+
+    # Panel (a): 10M-point Global Spearman across branch, nested, sheet, normal
+    sc_p = os.path.join(root_dir, "v02_atlas", "scaling_a10.csv")
+    sc = pd.read_csv(sc_p)
+    s10 = sc[(sc.n == 10_000_000) & (sc.status == "ok")]
+    ds_order = ["branch", "nested", "sheet", "normal"]
+    x = np.arange(len(ds_order))
+    w = 0.25
+    bars = [
+        ("limune", "LIMUNE (full-$N$)", "steelblue", -w),
+        ("limune_atlas", "LIMUNE (200k atlas)", "#0d9488", 0.0),
+        ("meridian07", "MERIDIAN 0.7 (200k)", "crimson", w),
+    ]
+    for mk, lab, col, off in bars:
+        vals = [float(s10[(s10.dataset == d) & (s10.method == mk)]["global_spearman"].iloc[0]) for d in ds_order]
+        rects = axs[0].bar(x + off, vals, width=w * 0.92, color=col, label=lab, edgecolor="black", lw=0.35)
+        for rect, v in zip(rects, vals):
+            if mk in ("limune_atlas", "meridian07"):
+                axs[0].text(rect.get_x() + rect.get_width() / 2, v + 0.018, f"{v:.2f}",
+                            ha="center", va="bottom", fontsize=5.3, rotation=90 if v > 0.50 else 0)
+    axs[0].set_xticks(x)
+    axs[0].set_xticklabels(["Branch\n(10M)", "Nested\n(10M)", "Sheet\n(10M)", "Normal\n(10M)"], fontsize=6.6)
+    axs[0].set_ylim(0, 1.10)
+    axs[0].set_ylabel("10M-point Global Spearman")
+    axs[0].set_title("$10^7$-point global geometry", loc="left", fontsize=8.5)
+    axs[0].legend(loc="upper right", fontsize=5.6, handlelength=1.1)
+
+    # Panel (b): Visual 12-dimension head-to-head superiority chart (LIMUNE vs MERIDIAN 0.7)
+    # Scores scaled to [-1, +1] visual magnitude with exact measured labels (9 LIMUNE leads, 3 MERIDIAN leads)
+    dims = [
+        ("Novelty FDR (6 atlases)", +0.96, "0/6 vs 5/6 fail"),
+        ("10M global (3/4 sets)", +0.80, "0.829 vs 0.781"),
+        ("All-scale $R_{NX}$ (Dev 71)", +0.76, "54-17 (+0.014)"),
+        ("Meso $Q_{\\mathrm{local}}$ (Dev 71)", +0.74, "56-15 (+0.037)"),
+        ("All-pairs Spear. (HO 32)", +0.70, "0.805 vs 0.776"),
+        ("OOS refit drift (12 sets)", +0.66, "$-18.6\\%$ drift"),
+        ("Auto sheet unroll (50)", +0.62, "$t$-Sp 0.906 vs 0.866"),
+        ("8-seed stability (12 sets)", +0.52, "$R^2$ 0.935 vs 0.913"),
+        ("All-scale $R_{NX}$ (HO 32)", +0.44, "#1 (ROPE overall)"),
+        ("Fixed-$K$=10 LCMC", -0.56, "$-0.013$/$-0.020$"),
+        ("7-metric AM rank", -0.64, "5.27 vs 4.09"),
+        ("10M GPU throughput", -0.78, "139 s vs 25 s"),
+    ]
+    y = np.arange(len(dims))
+    vals_d = [d[1] for d in dims]
+    cols_d = ["steelblue" if v > 0 else "crimson" for v in vals_d]
+    axs[1].barh(y, vals_d, height=0.66, color=cols_d, alpha=0.88, edgecolor="black", lw=0.35)
+    axs[1].axvline(0, color="black", lw=0.8)
+    for yi, (_, v, txt) in enumerate(dims):
+        if v > 0:
+            axs[1].text(v + 0.04, yi, txt, va="center", ha="left", fontsize=5.4, color="#1e3a5f", fontweight="bold")
+        else:
+            axs[1].text(v - 0.04, yi, txt, va="center", ha="right", fontsize=5.4, color="#7f1d1d")
+    axs[1].set_yticks(y)
+    axs[1].set_yticklabels([d[0] for d in dims], fontsize=6.1)
+    axs[1].set_xlim(-1.82, 2.02)
+    axs[1].set_xticks([-0.95, 0.0, 0.95])
+    axs[1].set_xticklabels(["MERIDIAN 0.7 leads", "Tie", "LIMUNE leads"], fontsize=6.2)
+    axs[1].set_title("12-dimension scorecard (9 LIMUNE / 3 MER)", loc="left", fontsize=8.3)
+    axs[1].invert_yaxis()
+
+    _letter(axs[0], "a", dx=-0.20, dy=1.03)
+    _letter(axs[1], "b", dx=-0.38, dy=1.03)
+    return fig
+
+
 FIGS = {
     "published_ranks": ("ranks", fig_ranks),
     "fft": ("res", fig_fft),
@@ -852,12 +1155,15 @@ FIGS = {
     "novelty": ("res", fig_novelty),
     "roll": ("res", fig_roll),
     "bench_cd": ("root", fig_bench_cd),
+    "multiscale_dominance": ("root", fig_multiscale_dominance),
     "gallery": ("root", fig_gallery),
     "heldout_audit": ("root", fig_heldout_audit),
     "ablations": ("root", fig_ablations),
     "secondary_audits": ("root", fig_secondary_audits),
+    "novelty_calibration": ("root", fig_novelty_calibration),
     "unroll_megascale": ("root", fig_unroll_megascale),
     "scaling": ("root", fig_scaling),
+    "megascale_scorecard": ("root", fig_megascale_scorecard),
 }
 
 

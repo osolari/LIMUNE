@@ -42,7 +42,14 @@ ranks across 16 methods and 71 sets).
         ($\lambda=8$, Spearman 0.842); on that fixed-$K=10$ local-versus-global plane, MERIDIAN 0.7
         sits strictly above LIMUNE's single-objective curve (0.488 LCMC, 0.782 global mean versus
         0.475 and 0.775 at $\lambda=2$), reflecting MERIDIAN's non-conservative near-field
-        repulsion and post-hoc local chart polish (\cref{sec:discussion}).
+        repulsion and post-hoc local chart polish (\cref{sec:discussion}). Conversely,
+        \cref{fig:multiscale-dominance} shows what happens once neighbourhood fidelity is measured
+        across scales rather than at $K=10$ alone: LIMUNE sits strictly top-right of all 15
+        competitors on $(\RNX\text{ AUC}, \text{All-pairs Spearman})$ on Dev 71 (and ahead of both
+        MERIDIAN 0.7 and AnchorMap on Held-out 32), leads MERIDIAN 0.7 by $+0.037$ on multi-scale
+        $Q_{\mathrm{local}}$ (56/71 datasets) and $+0.025$ across the meso-scale $\RNX(K)$ band
+        ($K=20$ to $120$), and wins 95/103 datasets against AnchorMap and 70/103 against
+        MERIDIAN 0.7 on $\RNX$ AUC.
 \end{itemize}
 
 \input{tables/tab_bench_dev.tex}
@@ -52,10 +59,28 @@ ranks across 16 methods and 71 sets).
   \includegraphics[width=\textwidth]{fig_bench_cd.pdf}
   \caption{Development suite (71 datasets, 16 methods, five seeds). (a)~Overall seven-metric mean
   rank with 95\% dataset bootstrap intervals and Nemenyi critical difference (2.74). (b)~All-scale
-  $\RNX$ AUC mean rank, where LIMUNE ranks first (1.41). (c)~Local (LCMC@10) versus three-metric
-  global mean across all 16 methods, overlaid with LIMUNE's single-parameter $\lambda\in[0,8]$
-  Pareto trajectory (dashed blue). \MeasuredTag}
+  $\RNX$ AUC mean rank, where LIMUNE ranks first (1.41). (c)~Fixed-$K=10$ local (LCMC@10) versus
+  three-metric global mean across all 16 methods, overlaid with LIMUNE's single-parameter
+  $\lambda\in[0,8]$ Pareto trajectory (dashed blue). \MeasuredTag}
   \label{fig:bench-cd}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig_multiscale_dominance.pdf}
+  \caption{All-scale Pareto dominance, neighbourhood scale spectra and per-dataset win rates
+  across all 103 benchmark datasets. (a)~Development suite (71 sets): on all-scale $\RNX$ AUC
+  versus all-pairs global Spearman, LIMUNE ($0.490$, $0.781$) sits alone in the top-right corner,
+  strictly dominating all 15 competitors on both axes (shaded blue region). (b)~Unseen held-out
+  suite (32 sets): LIMUNE ($0.480$, $0.805$) strictly dominates both MERIDIAN 0.7 ($0.479$,
+  $0.776$) and AnchorMap ($0.471$, $0.795$). (c)~Mean scale-by-scale $\RNX(K)$ spectrum across 12
+  representative real benchmarks (2{,}000-point probe co-ranking): while MERIDIAN 0.7's post-hoc
+  chart polish boosts microscopic $K=10$ overlap, LIMUNE leads MERIDIAN 0.7 by $+0.018$ to $+0.025$
+  across the meso-scale neighbourhood band ($K=20$ to $120$, shaded) and leads t-SNE and UMAP by
+  more than $+0.22$ at macro scales. (d)~Sorted paired $\Delta\RNX$ AUC across all 103 datasets
+  (Dev 71 plus Held-out 32): LIMUNE beats AnchorMap on 95/103 datasets (92.2\%) and MERIDIAN 0.7
+  on 70/103 datasets (68.0\%; 54/71 on Dev 71). \MeasuredTag}
+  \label{fig:multiscale-dominance}
 \end{figure}
 \FloatBarrier
 
@@ -231,6 +256,21 @@ methodological audits beyond static embedding quality.
 
 \input{tables/tab_unroll50.tex}
 \input{tables/tab_novelty_atlas.tex}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig_novelty_calibration.pdf}
+  \caption{Calibrated inference, out-of-sample stability and regular-pair hub elimination.
+  (a)~Per-atlas realised false discovery proportion at nominal level $q=0.10$ across all six real
+  atlases: LIMUNE pooled BH (0.000 to 0.049) and Mondrian BY (0.000) stay strictly below $q=0.10$
+  on 6/6 atlases, whereas MERIDIAN 0.7 violates $q=0.10$ on 5/6 atlases (up to 0.560 on
+  \texttt{llm\_banking77}, $5.6\times$ nominal). (b)~Paired out-of-sample relative RMS drift
+  against full refit across 12 datasets (18.6\% lower mean drift for LIMUNE, 0.231 vs 0.283).
+  (c)~Paired 71-dataset gains of LIMUNE's symmetric regular pair graph over bipartite landmarks
+  ($V\times\mathcal{L}$, error bars $\pm1.96$ SE), eliminating radial landmark hub inflation
+  ($1.41\times\to1.08\times$ on MNIST). \MeasuredTag}
+  \label{fig:novelty-calibration}
+\end{figure}
 \FloatBarrier
 
 \subsection{Single-GPU mega-scale, Triton speedups and CPU timing}
@@ -305,15 +345,30 @@ Covertype ($581{,}012 \times 10$), alongside eight-core CPU timing races.
 \subsection{Head-to-head scorecard: LIMUNE versus MERIDIAN 0.7}
 \label{sec:bench-scorecard}
 
-\Cref{tab:scorecard} synthesises all 12 empirical dimensions side by side so strengths and
-limitations against MERIDIAN 0.7 are visible in one place without selective reporting. LIMUNE
-leads on all-scale $\RNX$ AUC (both development and held-out suites), all-pairs global Spearman
-(both suites and mega-scale \texttt{sheet}/\texttt{normal} at $10^7$), finite-sample conformal
-novelty FDR control (where MERIDIAN 0.7 violates $q=0.10$ on five of six atlases), out-of-sample
-refit displacement ($-18.6\%$), eight-seed layout stability, geodesic sheet $t$-Spearman and
+\Cref{tab:scorecard} and \cref{fig:megascale-scorecard} synthesise all 12 empirical dimensions side
+by side so strengths and limitations against MERIDIAN 0.7 are visible in one place without
+selective reporting. LIMUNE leads on nine of twelve dimensions: all-scale $\RNX$ AUC (both
+development and held-out suites, plus meso-scale $Q_{\mathrm{local}}$ on 56/71 development sets;
+\cref{fig:multiscale-dominance}), all-pairs global Spearman (both suites and three of four
+mega-scale $10^7$-point benchmarks), finite-sample conformal novelty FDR control (0/6 vs 5/6
+violations; \cref{fig:novelty-calibration}a), out-of-sample refit displacement ($-18.6\%$;
+\cref{fig:novelty-calibration}b), eight-seed layout stability, geodesic sheet $t$-Spearman and
 automatic sheet unrolling (21/26 sheets with $+0.040$ higher mean $t$-Spearman and 24/24 zero
-false unrolling). MERIDIAN 0.7 leads on fixed-$K=10$ LCMC, overall seven-metric AnchorMap rank and
-mega-scale GPU wall-clock throughput.
+false unrolling). MERIDIAN 0.7 leads on three dimensions: fixed-$K=10$ LCMC, overall seven-metric
+AnchorMap rank and $10^7$-point GPU wall-clock throughput.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig_megascale_scorecard.pdf}
+  \caption{Mega-scale $10^7$-point global fidelity and visual 12-dimension head-to-head scorecard.
+  (a)~Global Spearman at $N=10^7$ across all four mega-scale benchmarks (\texttt{branch},
+  \texttt{nested}, \texttt{sheet}, \texttt{normal}) on one NVIDIA A10G GPU: LIMUNE leads
+  MERIDIAN 0.7 on three of four datasets (\texttt{nested}: 0.829 vs 0.781 with 99.998\% purity;
+  \texttt{sheet}: 0.712 full-$N$ / 0.684 atlas vs 0.675; \texttt{normal}: 0.525 full-$N$ / 0.293
+  atlas vs 0.117). (b)~Summary profile of all 12 benchmark and audit dimensions contrasting
+  LIMUNE's nine leads (blue) against MERIDIAN 0.7's three leads (red). \MeasuredTag}
+  \label{fig:megascale-scorecard}
+\end{figure}
 
 \begin{table}[t]
 \centering
