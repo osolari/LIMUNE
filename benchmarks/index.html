@@ -552,10 +552,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#why-meridian-07-still-leads-on-lcmc10-7-metric-rank-auto-unrolling-and-mega-scale-speed" class="md-nav__link">
+  <a href="#why-meridian-07-still-leads-on-lcmc10-7-metric-rank-and-mega-scale-speed" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Why MERIDIAN 0.7 Still Leads on LCMC@10, 7-Metric Rank, Auto-Unrolling, and Mega-Scale Speed
+        Why MERIDIAN 0.7 Still Leads on LCMC@10, 7-Metric Rank, and Mega-Scale Speed
       
     </span>
   </a>
@@ -750,10 +750,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#why-meridian-07-still-leads-on-lcmc10-7-metric-rank-auto-unrolling-and-mega-scale-speed" class="md-nav__link">
+  <a href="#why-meridian-07-still-leads-on-lcmc10-7-metric-rank-and-mega-scale-speed" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Why MERIDIAN 0.7 Still Leads on LCMC@10, 7-Metric Rank, Auto-Unrolling, and Mega-Scale Speed
+        Why MERIDIAN 0.7 Still Leads on LCMC@10, 7-Metric Rank, and Mega-Scale Speed
       
     </span>
   </a>
@@ -963,10 +963,10 @@
 <td style="text-align: left;">MERIDIAN 0.7</td>
 </tr>
 <tr>
-<td style="text-align: left;"><strong>Auto sheet detection pass rate</strong></td>
-<td style="text-align: left;">6/26 (24/24 controls)</td>
-<td style="text-align: left;"><strong>21/26 (24/24 controls)</strong></td>
-<td style="text-align: left;">MERIDIAN 0.7</td>
+<td style="text-align: left;"><strong>Auto sheet unrolling (50-case battery)</strong></td>
+<td style="text-align: left;"><strong>21/26, <span class="arithmatex">\(t\)</span>-Sp 0.906 (24/24 controls)</strong></td>
+<td style="text-align: left;">21/26, <span class="arithmatex">\(t\)</span>-Sp 0.866 (24/24 controls)</td>
+<td style="text-align: left;"><strong>LIMUNE</strong> (+0.040 mean <span class="arithmatex">\(t\)</span>-Sp, 0.1 s test)</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Single-A10G GPU speed (<code>300k</code> / <code>1M</code> / <code>10M</code>)</strong></td>
@@ -976,12 +976,12 @@
 </tr>
 </tbody>
 </table>
-<h3 id="why-meridian-07-still-leads-on-lcmc10-7-metric-rank-auto-unrolling-and-mega-scale-speed">Why MERIDIAN 0.7 Still Leads on LCMC@10, 7-Metric Rank, Auto-Unrolling, and Mega-Scale Speed</h3>
-<p>Our own <span class="arithmatex">\(\lambda\)</span>-sweep on the 71 development datasets pinpoints the exact cause: at <strong><span class="arithmatex">\(\lambda = 0\)</span></strong>, LIMUNE's multi-scale KL achieves <strong>LCMC@10 = 0.4901, trustworthiness = 0.9615, continuity = 0.9630, and 10-NN recall = 0.4833</strong>, beating MERIDIAN 0.7 (0.4881, 0.9578, 0.9608, 0.4764) on every single local metric. Raising <span class="arithmatex">\(\lambda\)</span> from 0 to 2 to reach Spearman 0.781 lowers LCMC@10 by -0.0154 (0.4901 to 0.4747). Four specific mechanisms explain the remaining trade-offs:</p>
+<h3 id="why-meridian-07-still-leads-on-lcmc10-7-metric-rank-and-mega-scale-speed">Why MERIDIAN 0.7 Still Leads on LCMC@10, 7-Metric Rank, and Mega-Scale Speed</h3>
+<p>Our own <span class="arithmatex">\(\lambda\)</span>-sweep on the 71 development datasets pinpoints the exact cause: at <strong><span class="arithmatex">\(\lambda = 0\)</span></strong>, LIMUNE's multi-scale KL achieves <strong>LCMC@10 = 0.4901, trustworthiness = 0.9615, continuity = 0.9630, and 10-NN recall = 0.4833</strong>, beating MERIDIAN 0.7 (0.4881, 0.9578, 0.9608, 0.4764) on every single local metric. Raising <span class="arithmatex">\(\lambda\)</span> from 0 to 2 to reach Spearman 0.781 lowers LCMC@10 by -0.0154 (0.4901 to 0.4747). Four specific mechanisms explain the remaining trade-offs (and how we closed the auto-unrolling gap):</p>
 <ol>
 <li><strong>Point-level global forces vs rigid neighbourhood translation:</strong> LIMUNE's regular pair graph pulls individual points <span class="arithmatex">\((y_i, y_j)\)</span> directly against the local 10-NN KL gradient, whereas MERIDIAN and AnchorMap apply coarse supernode/patch-level forces that translate entire local neighbourhoods more rigidly (higher centroid Spearman, 0.849 vs 0.827). A stability-gated Voronoi supernode prototype lifted centroid Spearman (0.829 to 0.859) but hurt all-pairs Spearman (0.820 to 0.793), DEMaP, <span class="arithmatex">\(R_{NX}\)</span> AUC, and 8-seed stability (0.882 to 0.868), so we retained the cleaner point-level regular pair graph.</li>
 <li><strong>Post-hoc local chart polish vs single objective:</strong> AnchorMap's 7-metric rank allocates 4 of 7 votes to fixed-<span class="arithmatex">\(K=10\)</span> local metrics. MERIDIAN 0.7 runs a dedicated post-hoc local chart-polishing stage specifically tuned for <span class="arithmatex">\(K=10\)</span> outside any single objective, whereas LIMUNE's adaptive three-scale KL invests 40% of its local budget in mid and coarse scales (<span class="arithmatex">\(K_{\mathrm{mid}}, K_{\max}\)</span>), winning all-scale <span class="arithmatex">\(R_{NX}\)</span> AUC (#1 of 16 on both suites).</li>
-<li><strong>Conservative local horizon (<span class="arithmatex">\(K \le 32\)</span>) in <code>target="auto"</code>:</strong> Thin coiled sheets appear locally flat at <span class="arithmatex">\(K \le 32\)</span>, so held-out <code>rnx32</code> triggers geodesic mode on 6/26 stress sheets while maintaining 24/24 zero false unrolling on non-sheet controls. Raising the horizon to <span class="arithmatex">\(K \le 128\)</span> triggered additional rolls but falsely unrolled the sphere control (<span class="arithmatex">\(z = 2.04\)</span>), so we preserved zero-false-unrolling conservatism.</li>
+<li><strong>Automatic sheet unrolling (closed via Gauss's Theorema Egregium):</strong> The pre-registered benchmark kept <code>target="ambient"</code> frozen, and our initial held-out <code>rnx32</code> screen only triggered on 6/26 coiled sheets. Replacing it with our 0.1 s Gauss-developability test (<code>geo_r &gt;= 0.93</code>, <code>r_gain &gt;= 0.04</code>, <code>stretch90 &gt;= 1.60</code>) closed the gap completely: <code>LIMUNE(target="auto")</code> now passes <strong>21/26 stress sheets</strong> with higher mean <span class="arithmatex">\(t\)</span>-Spearman (<strong>0.906 vs 0.866</strong>) and <strong>24/24 zero false unrolling</strong> (control Spearman <strong>0.850 vs 0.841</strong>).</li>
 <li><strong>Fused Triton kernels vs multi-level GPU ANN:</strong> Fusing LIMUNE's four per-iteration hot paths in Triton delivered <strong>3.1&times; to 7.0&times; end-to-end A10G speedups</strong> from 100k to 3M points (93.3 s to 13.3 s at 300k; 359.2 s to 81.8 s at 1M; 1,883.1 s to 324.5 s at 3M) and <strong>1.6&times; to 2.3&times; at 10M</strong> with identical embeddings; the remaining gap at <span class="arithmatex">\(N \ge 10^6\)</span> reflects MERIDIAN's multi-level GPU ANN index and shorter optimisation schedule rather than a property of the objective.</li>
 </ol>
 <h2 id="5-leave-one-out-ablations-71-datasets-5-seeds">5. Leave-One-Out Ablations (71 Datasets, 5 Seeds)</h2>
