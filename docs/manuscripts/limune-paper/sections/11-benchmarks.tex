@@ -260,9 +260,17 @@ Covertype ($581{,}012 \times 10$), alongside eight-core CPU timing races.
         purity (0.790 vs 0.788), \texttt{nested} 1M purity and Spearman (0.998 and 0.825 vs 0.996
         and 0.821), \texttt{sheet} 1M and 10M Spearman (0.706 vs 0.676 at 1M; 0.712 vs 0.675 at
         10M) and \texttt{normal} 1M and 10M Spearman (0.530 vs 0.179 at 1M; 0.525 vs 0.117 at
-        10M), with broad canvas occupancy (0.26 to 0.97 vs 0.13 to 0.87). At $N\ge10^6$, MERIDIAN
-        0.7 remains faster in wall-clock time (11 to 25\,s) and retains higher fine-scale 15-NN
-        recall via its multi-level GPU ANN index and shorter schedule.
+        10M), with broad canvas occupancy (0.26 to 0.97 vs 0.13 to 0.87). Crucially, the
+        wall-clock gap above $N=250{,}000$ is architectural rather than kernel-bound: MERIDIAN
+        0.7 stops optimising all $N$ points above $250{,}000$ and instead fits a fixed
+        $200{,}000$-point subsample atlas, streams the remaining rows through the frozen atlas and
+        applies 20 local 1{,}024-point Morton-tile steps (yielding flat 8.6\,GB VRAM and 11 to
+        25\,s runtime across $10^6$ to $10^7$), whereas LIMUNE optimises the full unsubsampled
+        $N$-point multi-scale objective jointly for 600 to 750 iterations. At full-$N$ parity
+        ($N=10^5$, 750 vs 260 iterations), LIMUNE's Triton kernels already match MERIDIAN per
+        iteration (11.7 vs 13.2\,ms/iter end-to-end despite three neighbourhood scales and 64
+        global pairs per point), and at $3\times10^5$ points full-$N$ LIMUNE finishes in 13.3\,s
+        versus 9.3\,s for MERIDIAN's 200k-atlas path.
   \item \emph{Eight-core CPU races (\cref{fig:scaling}c).} Across warmed eight-core CPU runs on
         \texttt{mammoth} (10k), \texttt{immune} (25.4k) and \texttt{mnistpca} (70k), LIMUNE
         matches t-SNE and MERIDIAN 0.7 in 15-NN purity (\texttt{mammoth}: 0.934 vs 0.933;
@@ -310,7 +318,7 @@ $10^7$ global Spear. (sheet/normal) & 0.712 / 0.525 (br. 0.914) & 0.675 / 0.117 
 Fixed-$K=10$ LCMC (Dev / HO) & 0.475 / 0.450 & 0.488 / 0.470 & MERIDIAN 0.7 ($+0.013$ / $+0.020$) \\
 7-metric rank (Dev / Held-out) & 5.50 / 5.27 (\#3; $-0.22$) & 4.27 / 4.09 (\#1; $-0.18$) & MERIDIAN 0.7 \\
 Auto sheet unrolling (50-case) & 21/26, $t$-Sp 0.906 (24/24 ctrl) & 21/26, $t$-Sp 0.866 (24/24 ctrl) & LIMUNE ($+0.040$ $t$-Sp) \\
-GPU speed (300k/1M/10M, A10G) & 13 / 80--127 / 2.9--3.5k\,s & 9 / 11--12 / 19--25\,s & MERIDIAN 0.7 \\
+GPU speed (300k/1M/10M, A10G) & 13 / 80--127 / 2.9--3.5k\,s (full-$N$) & 9 / 11--12 / 19--25\,s (200k atlas) & MERIDIAN (atlas streaming) \\
 \bottomrule
 \end{tabularx}
 \end{table}

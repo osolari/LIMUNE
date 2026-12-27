@@ -6,7 +6,7 @@ Seed-0 embeddings (Procrustes-aligned per row) across six diverse structures: Sw
 
 <div class="limune-fig-frame">
   <img src="../assets/figures/fig_gallery.png" alt="Six-benchmark qualitative gallery and shift vectors">
-  <div class="limune-fig-cap"><strong>Figure 9.</strong> Qualitative gallery comparing UMAP, t-SNE, AnchorMap, MERIDIAN 0.7 and LIMUNE, plus paired shift vectors across all 71 development (filled) and 32 held-out (open) datasets.</div>
+  <div class="limune-fig-cap"><strong>Figure 9.</strong> Qualitative gallery comparing UMAP, t-SNE, AnchorMap, MERIDIAN 0.7 and LIMUNE (using <code>target="auto"</code> on Row 1 to match MERIDIAN's default automatic sheet unrolling: \(t\)-Spearman 1.000, DEMaP 0.984; ambient on Rows 2 to 6), plus paired shift vectors across all 71 development (filled) and 32 held-out (open) datasets.</div>
 </div>
 
 ## Developable Unrolling Stress Cases & \(10^7\)-Point Single-GPU Maps
@@ -15,5 +15,5 @@ Top two rows: 3-D stress manifolds from the 50-case unrolling battery and their 
 
 <div class="limune-fig-frame">
   <img src="../assets/figures/fig_unroll_megascale.png" alt="Unrolling stress cases and 10M-point density maps">
-  <div class="limune-fig-cap"><strong>Figure 12.</strong> Geodesic unrolling stress cases (a to d) and single-A10G log-density maps up to \(10^7\) points (e to h). All four \(10^7\)-point fits complete inside 13.5 to 15.0 GB peak allocated VRAM.</div>
+  <div class="limune-fig-cap"><strong>Figure 12.</strong> Geodesic unrolling stress cases (a to d) and single-A10G log-density maps up to \(10^7\) points (e to h). All four full-\(N\) \(10^7\)-point fits complete inside 15.4 to 17.7 GB peak allocated VRAM with flat global distance correlation (branching Spearman 0.914 at 10M).</div>
 </div>

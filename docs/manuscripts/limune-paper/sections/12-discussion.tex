@@ -56,14 +56,22 @@ specific mechanisms behind the remaining gaps against MERIDIAN 0.7 (\cref{tab:sc
         benchmark tables intact for pre-registration integrity and report the updated
         \texttt{target="auto"} results in \cref{tab:unroll50}, \cref{fig:gallery} and
         \cref{tab:scorecard}.
-  \item \emph{GPU kernel engineering and mega-scale ANN recall.} Our initial pure-PyTorch
-        reference implementation trailed MERIDIAN's fused Triton/Faiss kernels by $30$ to
-        $250\times$ at $10^6$ to $10^7$ points. Fusing LIMUNE's four per-iteration hot paths in
-        Triton (\cref{sec:algorithm}) cut single-A10G wall-clock time by $3.1$ to $7.0\times$ up
-        to $3\times10^6$ points ($13.3$\,s at $3\times10^5$, $80$ to $127$\,s at $10^6$, $324$\,s
-        at $3\times10^6$) and $1.6$ to $2.3\times$ at $10^7$ points with identical embeddings,
-        while the remaining wall-clock gap at $N\ge10^6$ reflects MERIDIAN's multi-level GPU ANN
-        index and shorter optimisation schedule rather than a property of the objective.
+  \item \emph{Full-$N$ joint optimisation versus 200k-atlas streaming above $N=250{,}000$.}
+        Fusing LIMUNE's four per-iteration hot paths in Triton (\cref{sec:algorithm}) cut
+        single-A10G wall-clock time by $3.1$ to $7.0\times$ up to $3\times10^6$ points ($8.8$\,s
+        at $10^5$, $13.3$\,s at $3\times10^5$, $80$ to $127$\,s at $10^6$, $324$\,s at
+        $3\times10^6$) and $1.6$ to $2.3\times$ at $10^7$ points with identical embeddings. At
+        full-$N$ parity ($N=10^5$), LIMUNE's Triton implementation already runs slightly faster
+        per iteration than MERIDIAN 0.7 (11.7 vs 13.2\,ms/iter end-to-end across 750 vs 260
+        iterations, despite three affinity scales and 64 global pairs per point). The larger
+        wall-clock gap in \cref{fig:scaling}a above $N=250{,}000$ is therefore algorithmic rather
+        than kernel-bound: above $250{,}000$ points, MERIDIAN 0.7 ceases full-$N$ optimisation,
+        fits a fixed $200{,}000$-point subsample atlas, streams the remaining rows through the
+        frozen atlas and runs 20 local 1{,}024-point tile steps, whereas LIMUNE optimises the
+        exact unsubsampled $N$-point objective over all $10^7$ points jointly. Pairing LIMUNE's
+        exact conditional out-of-sample solver (\cref{sec:transform}) with a 200k-point atlas
+        provides an immediate streaming alternative whenever sub-minute $10^7$-point turnaround is
+        preferred over full-$N$ joint optimisation.
 \end{enumerate}
 
 \paragraph{Core contributions and practical positioning.}
@@ -109,8 +117,9 @@ without perplexity tuning, lower out-of-sample refit displacement, and finite-sa
 novelty $p$-values that tell an analyst when new data fall outside the reference support.
 
 \paragraph{Future work.}
-Three directions follow directly from these results: a multi-level GPU ANN index to close the
-remaining mega-scale ($N\ge10^6$) neighbour-search recall and wall-clock gap while preserving our
-exact objective; shortcut-pruned geodesic graphs to extend sheet unrolling past heavy additive
-noise ($\sigma\ge0.7$); and joint estimation of the Student-$t$ degrees of freedom $\nu$ under
-the same neighbour likelihood \citep{vandermaaten2009parametric}.
+Three directions follow directly from these results: a streaming 200k-atlas mode pairing LIMUNE's
+exact conditional out-of-sample placement (\cref{sec:transform}) with local chart refinement for
+sub-minute $10^7$-point embeddings alongside full-$N$ joint optimisation; shortcut-pruned geodesic
+graphs to extend sheet unrolling past heavy additive noise ($\sigma\ge0.7$); and joint estimation
+of the Student-$t$ degrees of freedom $\nu$ under the same neighbour likelihood
+\citep{vandermaaten2009parametric}.

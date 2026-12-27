@@ -44,7 +44,11 @@ $$
 
 combining the local KL curvature \(k_i\) and global Gauss-Newton curvature \(h_i\). Every stationary point \(g = 0\) is preserved exactly (verified empirically: \(+0.000\) across all metrics on 71 ambient datasets, while lifting Swiss-roll 10-NN recall from 0.67 to 0.89).
 
-## 5. Frozen Defaults (`gate3-freeze`)
+## 5. Gauss-Developability Auto Target Selection
+
+With `target="auto"`, LIMUNE applies a fast (~0.1 s), scale- and dimension-invariant intrinsic developability screen grounded in Gauss's Theorema Egregium. On a subsample (\(n \le 4{,}000\), \(k = 15\)), each major connected component (\(\ge 15\%\) of points) compares pairwise landmark geodesic distances \(D_G\) against both its 2-D classical-MDS fit \(D_{\mathrm{2D}}\) and ambient chords \(D_E\). It selects `"geodesic"` iff a component is intrinsically near-2-D flat (\(r_{\mathrm{flat}} = \mathrm{corr}(D_G, D_{\mathrm{2D}}) \ge 0.93\)) and extrinsically folded (\(\Delta r \ge 0.04\), \(q_{0.90}(D_G / D_E) \ge 1.60\)). Across MERIDIAN's 50-case unrolling battery, `LIMUNE(target="auto")` passes **21/26** coiled sheets with higher mean \(t\)-Spearman than MERIDIAN 0.7 (**0.906 vs 0.866**) and **24/24** zero false unrolling on non-sheet controls.
+
+## 6. Frozen Defaults (`gate3-freeze`)
 
 | Setting | Frozen Default | Role |
 | :--- | :--- | :--- |
