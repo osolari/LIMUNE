@@ -524,10 +524,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-frozen-defaults-gate3-freeze" class="md-nav__link">
+  <a href="#5-gauss-developability-auto-target-selection" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5. Frozen Defaults (gate3-freeze)
+        5. Gauss-Developability Auto Target Selection
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-frozen-defaults-gate3-freeze" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Frozen Defaults (gate3-freeze)
       
     </span>
   </a>
@@ -721,10 +732,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-frozen-defaults-gate3-freeze" class="md-nav__link">
+  <a href="#5-gauss-developability-auto-target-selection" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5. Frozen Defaults (gate3-freeze)
+        5. Gauss-Developability Auto Target Selection
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-frozen-defaults-gate3-freeze" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Frozen Defaults (gate3-freeze)
       
     </span>
   </a>
@@ -783,7 +805,9 @@
 D_i \;=\; \frac{k_i}{k_i + \lambda h_i} \in (0, 1], \qquad \tilde{g}_i = D_i g_i,
 \]</div>
 <p>combining the local KL curvature <span class="arithmatex">\(k_i\)</span> and global Gauss-Newton curvature <span class="arithmatex">\(h_i\)</span>. Every stationary point <span class="arithmatex">\(g = 0\)</span> is preserved exactly (verified empirically: <span class="arithmatex">\(+0.000\)</span> across all metrics on 71 ambient datasets, while lifting Swiss-roll 10-NN recall from 0.67 to 0.89).</p>
-<h2 id="5-frozen-defaults-gate3-freeze">5. Frozen Defaults (<code>gate3-freeze</code>)</h2>
+<h2 id="5-gauss-developability-auto-target-selection">5. Gauss-Developability Auto Target Selection</h2>
+<p>With <code>target="auto"</code>, LIMUNE applies a fast (~0.1 s), scale- and dimension-invariant intrinsic developability screen grounded in Gauss's Theorema Egregium. On a subsample (<span class="arithmatex">\(n \le 4{,}000\)</span>, <span class="arithmatex">\(k = 15\)</span>), each major connected component (<span class="arithmatex">\(\ge 15\%\)</span> of points) compares pairwise landmark geodesic distances <span class="arithmatex">\(D_G\)</span> against both its 2-D classical-MDS fit <span class="arithmatex">\(D_{\mathrm{2D}}\)</span> and ambient chords <span class="arithmatex">\(D_E\)</span>. It selects <code>"geodesic"</code> iff a component is intrinsically near-2-D flat (<span class="arithmatex">\(r_{\mathrm{flat}} = \mathrm{corr}(D_G, D_{\mathrm{2D}}) \ge 0.93\)</span>) and extrinsically folded (<span class="arithmatex">\(\Delta r \ge 0.04\)</span>, <span class="arithmatex">\(q_{0.90}(D_G / D_E) \ge 1.60\)</span>). Across MERIDIAN's 50-case unrolling battery, <code>LIMUNE(target="auto")</code> passes <strong>21/26</strong> coiled sheets with higher mean <span class="arithmatex">\(t\)</span>-Spearman than MERIDIAN 0.7 (<strong>0.906 vs 0.866</strong>) and <strong>24/24</strong> zero false unrolling on non-sheet controls.</p>
+<h2 id="6-frozen-defaults-gate3-freeze">6. Frozen Defaults (<code>gate3-freeze</code>)</h2>
 <table>
 <thead>
 <tr>
