@@ -43,6 +43,7 @@ from .targets import (
     DiffusionState,
     LMDSState,
     ambient_targets,
+    developability_diagnostics,
     diffusion_targets,
     geodesic_targets,
     intrinsic_coordinates,
@@ -552,18 +553,37 @@ def select_target(
     model: LIMUNE,
     X,
     candidates=("ambient", "geodesic", "diffusion"),
-    n_sub: int = 8000,
+    n_sub: int = 4000,
     holdout: float = 0.1,
     k_local: int | None = None,
+    method: str = "developability",
 ) -> dict:
-    """Choose the global target by held-out predictive fit of local neighbourhoods.
+    """Choose the global target geometry automatically.
 
-    Fit on 90% of a subsample with each candidate, place the held-out 10% with ``transform``, and score
-    the held-out points' R_NX AUC over K <= k_local (default ``k_dense``), the scales where ambient and
-    intrinsic neighbourhoods agree, so the criterion does not favour either geometry by construction.
-    Ambient is kept unless another candidate beats it by more than two paired standard errors.
+    Default ``method="developability"`` applies a fast (~0.1 s), scale- and dimension-invariant
+    intrinsic developability screen (Gauss's Theorema Egregium) via
+    :func:`limune.targets.developability_diagnostics`: a major connected component selects
+    ``"geodesic"`` iff its pairwise geodesic distances embed nearly isometrically into R^2
+    (``geo_r >= 0.93``) while strongly disagreeing with ambient chords (``r_gain >= 0.04`` and
+    90th-percentile stretch ``>= 1.60``); otherwise ``"ambient"`` is kept.
+
+    Pass ``method="holdout"`` to run the slower held-out local R_NX cross-validation across all
+    ``candidates``.
     """
+    if method not in ("developability", "holdout"):
+        raise ValueError(f"method must be 'developability' or 'holdout', got {method!r}")
     dev = get_device(model.device)
+    if method == "developability" and "ambient" in candidates:
+        Xt = InputScaler(model.metric).fit_transform(X, dev, min_samples=8)
+        diag = developability_diagnostics(Xt, k=model.graph_k, n_sub=n_sub, seed=model.seed)
+        choice = "geodesic" if ("geodesic" in candidates and diag["is_developable"]) else "ambient"
+        scores = {c: (diag["geo_r"] if c == "geodesic" else (diag["amb_r"] if c == "ambient" else 0.0)) for c in candidates}
+        margins = {
+            c: (diag["r_gain"], diag["stretch90"]) if c == "geodesic" else (0.0, 1.0)
+            for c in candidates if c != "ambient"
+        }
+        return {"scores": scores, "margins": margins, "choice": choice, "developability": diag}
+
     X_valid = as_float_tensor(X, torch.device("cpu"), dtype=torch.float32).numpy()
     rng = np.random.default_rng(model.seed + 7)
     idx = rng.permutation(len(X_valid))[: min(n_sub, len(X_valid))]

@@ -243,13 +243,21 @@ eigenvalues \citep{desilva2002global}. Fine scales stay ambient, since at $K\le3
 intrinsic neighbourhoods agree on any reasonably sampled manifold.
 
 \paragraph{Choosing the target.}
-The choice is made by held-out prediction, not by a detector. On a subsample of up to 8{,}000
-points we fit with each target on 90\%, place the other 10\% with the conditional minimiser of
-\cref{sec:transform}, and score each placed point by its $\RNX$ AUC over $K\le k_d$ against the
-fitted points, with data-space ranks measured in the ambient space. At these scales ambient and
-intrinsic neighbourhoods should agree, so the criterion does not favour either geometry by
-construction. Ambient is kept unless another target improves the mean score by more than two
-paired standard errors.
+Automatic target selection (\texttt{target="auto"}) applies a fast ($\approx0.1$\,s), scale- and
+dimension-invariant \emph{intrinsic developability screen} grounded in Gauss's Theorema Egregium.
+On a deterministic subsample of up to $4{,}000$ points, LIMUNE builds the symmetrised $k$-NN graph
+($k=15$) and tests each connected component carrying at least $15\%$ of the points ($\ge100$
+points): across $L\le128$ landmarks, it compares the pairwise geodesic distance matrix $D_G$ with
+both its two-dimensional classical-MDS fit $D_{\mathrm{2D}}$ and ambient Euclidean chords $D_E$.
+A folded developable two-dimensional sheet is uniquely characterised by near-isometric 2-D
+intrinsic flatness ($r_{\mathrm{flat}}=\mathrm{corr}(D_G,D_{\mathrm{2D}})\ge0.93$) combined with
+strong extrinsic folding ($\Delta r=r_{\mathrm{flat}}-\mathrm{corr}(D_G,D_E)\ge0.04$ and
+90th-percentile stretch $q_{0.90}(D_G/D_E)\ge1.60$). Closed or non-developable manifolds (spheres,
+tori, cylinders, cube surfaces, helicoids, saddles) and high-dimensional clusters fail at least
+one condition, keeping ambient targets with zero false unrolling (\cref{sec:bench-secondary}). For
+comparing arbitrary candidate geometries (including commute-time diffusion), held-out predictive
+selection (\texttt{method="holdout"}) fits each candidate on 90\%, places the remaining 10\% via
+\cref{sec:transform}, and scores held-out $\RNX$ AUC over $K\le k_d$ (\cref{sec:controlled}).
 
 \subsection{New points and novelty}
 \label{sec:transform}

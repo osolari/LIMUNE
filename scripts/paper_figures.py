@@ -373,13 +373,20 @@ def fig_gallery(root_dir):
     sf_top, sf_bot = fig.subfigures(2, 1, height_ratios=[5.5, 1.95])
     gs_top = sf_top.add_gridspec(len(rows_cfg), len(cols_cfg) + 1, width_ratios=[1.0] * len(cols_cfg) + [1.15])
 
+    auto_mer_p = os.path.join(root_dir, "v02_auto", "gallery_merroll_auto.npz")
+    auto_mer = np.load(auto_mer_p) if os.path.exists(auto_mer_p) else None
+
     for r_idx, (dkey, dlabel, cmap_name) in enumerate(rows_cfg):
         c_vals = maps[f"{dkey}_c"] if f"{dkey}_c" in maps else None
         for c_idx, (mkey, mlabel) in enumerate(cols_cfg):
             ax = sf_top.add_subplot(gs_top[r_idx, c_idx])
             arr_k = f"{dkey}_{mkey}"
-            if arr_k in maps:
+            Y = None
+            if dkey == "merroll" and mkey == "limune" and auto_mer is not None and "merroll_limune_auto" in auto_mer:
+                Y = auto_mer["merroll_limune_auto"]
+            elif arr_k in maps:
                 Y = maps[arr_k]
+            if Y is not None:
                 step = max(1, len(Y) // 20000)
                 Ys = Y[::step]
                 cs = c_vals[::step] if c_vals is not None else "steelblue"
@@ -402,6 +409,9 @@ def fig_gallery(root_dir):
             loc_v = [float(sub.loc[m, "knn10"]) if m in sub.index else 0.0 for m in bar_ms]
             glo_col = "demap" if dkey == "merroll" else "spearman"
             glo_v = [float(sub.loc[m, glo_col]) if m in sub.index else 0.0 for m in bar_ms]
+            if dkey == "merroll" and auto_mer is not None and "knn10" in auto_mer and "demap" in auto_mer:
+                loc_v[-1] = float(auto_mer["knn10"])
+                glo_v[-1] = float(auto_mer["demap"])
         elif not c13.empty and (c13.data == dkey).any():
             sub_c = c13[c13.data == dkey].set_index("method")
             loc_v = [float(sub_c.loc[m, "knn15_recall"]) if m in sub_c.index else 0.0 for m in bar_ms]
@@ -599,9 +609,10 @@ def fig_secondary_audits(root_dir):
     sec_dir = os.path.join(root_dir, "phase4_secondary")
     fig, axs = plt.subplots(2, 2, figsize=(WIDTH, 4.6), layout="constrained")
 
-    # (a) 50-case unrolling battery
+    # (a) 50-case unrolling battery (prefer v02_auto developability detector when available)
     ax = axs[0, 0]
-    un_p = os.path.join(sec_dir, "unroll50.csv")
+    un_p_auto = os.path.join(root_dir, "v02_auto", "unroll50.csv")
+    un_p = un_p_auto if os.path.exists(un_p_auto) else os.path.join(sec_dir, "unroll50.csv")
     if os.path.exists(un_p):
         u = pd.read_csv(un_p)
         ms = [m for m in ("limune_auto", "limune_geodesic", "meridian07", "anchormap") if m in set(u.method)]

@@ -118,9 +118,13 @@ frozen prior to any held-out run. \Cref{tab:bench-heldout}, \cref{tab:bench-prim
   \includegraphics[width=\textwidth]{fig_gallery.pdf}
   \caption{Qualitative gallery across six diverse benchmarks (seed 0, Procrustes-aligned per
   row) comparing UMAP, t-SNE, AnchorMap, MERIDIAN 0.7 and LIMUNE, with per-dataset 10-NN recall
-  (solid) and global distance correlation (hatched) on the right. Bottom panels~(g): paired shift
-  vectors from MERIDIAN 0.7 to LIMUNE across all 71 development (filled) and 32 held-out (open)
-  datasets and distributions of paired LCMC and global differences. \MeasuredTag}
+  (solid) and global score (hatched: geodesic DEMaP on Swiss roll, ambient Spearman on rows 2--6)
+  on the right. For a like-for-like comparison with MERIDIAN 0.7's default automatic sheet
+  detector, LIMUNE uses \texttt{target="auto"} on the Swiss roll (unrolling automatically to
+  $t$-Spearman 1.000 and DEMaP 0.984) while selecting ambient geometry on all five remaining rows.
+  Bottom panels~(g): paired shift vectors from MERIDIAN 0.7 to frozen ambient LIMUNE across all 71
+  development (filled) and 32 held-out (open) datasets and distributions of paired LCMC and global
+  differences. \MeasuredTag}
   \label{fig:gallery}
 \end{figure}
 
@@ -196,10 +200,11 @@ methodological audits beyond static embedding quality.
   \item \emph{50-case developable unrolling battery (\cref{tab:unroll50}).} With geodesic targets
         enabled, LIMUNE passes 21 of 26 coiled-sheet stress cases with a higher mean $t$-Spearman
         than MERIDIAN 0.7 (0.917 vs 0.866, also 21 of 26 passed), unrolling high-noise holed
-        sheets where MERIDIAN fails. Held-out automatic target selection (\texttt{auto}) achieves
-        zero false unrolling on all 24 non-sheet controls (24 of 24 passed, global Spearman 0.850
-        vs MERIDIAN's 0.841), while conservatively unrolling 6 of 26 stress sheets whose held-out
-        local $\RNX$ exceeds ambient by more than two standard errors.
+        sheets where MERIDIAN fails. With the Gauss-developability selector (\texttt{target="auto"}),
+        LIMUNE matches MERIDIAN 0.7's 21 of 26 sheet pass rate while achieving higher mean
+        $t$-Spearman (0.906 vs 0.866) and retaining zero false unrolling across all 24 non-sheet
+        controls (24 of 24 passed, control global Spearman 0.850 vs MERIDIAN's 0.841), improving
+        dramatically over the earlier held-out local $\RNX$ screen (6 of 26).
   \item \emph{Multi-atlas conformal novelty calibration (\cref{tab:novelty-atlas}).} Across six
         heterogeneous real atlases (four single-cell, one text-embedding, one image-PCA; eight
         held-out class splits each, 48 splits total), LIMUNE's pooled conformal $p$-values under
@@ -278,9 +283,10 @@ limitations against MERIDIAN 0.7 are visible in one place without selective repo
 leads on all-scale $\RNX$ AUC (both development and held-out suites), all-pairs global Spearman
 (both suites and mega-scale \texttt{sheet}/\texttt{normal} at $10^7$), finite-sample conformal
 novelty FDR control (where MERIDIAN 0.7 violates $q=0.10$ on five of six atlases), out-of-sample
-refit displacement ($-18.6\%$), eight-seed layout stability and geodesic sheet $t$-Spearman.
-MERIDIAN 0.7 leads on fixed-$K=10$ LCMC, overall seven-metric AnchorMap rank, automatic sheet
-trigger recall and mega-scale GPU wall-clock throughput.
+refit displacement ($-18.6\%$), eight-seed layout stability, geodesic sheet $t$-Spearman and
+automatic sheet unrolling (21/26 sheets with $+0.040$ higher mean $t$-Spearman and 24/24 zero
+false unrolling). MERIDIAN 0.7 leads on fixed-$K=10$ LCMC, overall seven-metric AnchorMap rank and
+mega-scale GPU wall-clock throughput.
 
 \begin{table}[t]
 \centering
@@ -303,7 +309,7 @@ Geodesic unrolling (26 sheets) & 21/26, $t$-Sp 0.917 & 21/26, $t$-Sp 0.866 & LIM
 $10^7$ global Spear. (sheet/normal) & 0.712 / 0.525 (br. 0.914) & 0.675 / 0.117 (br. 0.943) & Split (LIMUNE on 2/4 sets) \\
 Fixed-$K=10$ LCMC (Dev / HO) & 0.475 / 0.450 & 0.488 / 0.470 & MERIDIAN 0.7 ($+0.013$ / $+0.020$) \\
 7-metric rank (Dev / Held-out) & 5.50 / 5.27 (\#3; $-0.22$) & 4.27 / 4.09 (\#1; $-0.18$) & MERIDIAN 0.7 \\
-Auto sheet detection pass rate & 6/26 (24/24 controls) & 21/26 (24/24 controls) & MERIDIAN 0.7 \\
+Auto sheet unrolling (50-case) & 21/26, $t$-Sp 0.906 (24/24 ctrl) & 21/26, $t$-Sp 0.866 (24/24 ctrl) & LIMUNE ($+0.040$ $t$-Sp) \\
 GPU speed (300k/1M/10M, A10G) & 13 / 80--127 / 2.9--3.5k\,s & 9 / 11--12 / 19--25\,s & MERIDIAN 0.7 \\
 \bottomrule
 \end{tabularx}

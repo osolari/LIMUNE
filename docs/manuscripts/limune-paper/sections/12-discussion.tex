@@ -43,15 +43,19 @@ specific mechanisms behind the remaining gaps against MERIDIAN 0.7 (\cref{tab:sc
         coarse scales ($K_{\mathrm{mid}}, K_{\max}$). That allocation wins all-scale $\RNX$ AUC
         (first of 16 on both suites) while missing the pre-registered $-0.005$ LCMC@10 margin
         (P2: $-0.013$ development, $-0.020$ held-out).
-  \item \emph{Local-flatness conservatism of held-out automatic target selection.} With geodesic
-        targets enabled, LIMUNE matches MERIDIAN 0.7's 21/26 sheet pass rate with higher mean
-        $t$-Spearman ($0.917$ vs $0.866$), and \texttt{target="auto"} achieves zero false
-        unrolling across all 24 non-sheet controls. However, evaluating held-out local $\RNX$ at
-        $K\le32$ only triggers on 6 of 26 stress sheets because thinly coiled sheets look locally
-        flat at $K\le32$ (which also explains the $-0.048$ DEMaP gap on the six synthetic
-        held-out manifolds). Testing a wider local horizon ($K\le128$) triggered additional rolls
-        but falsely unrolled the non-developable sphere control ($z=2.04$), so we kept the
-        conservative zero-false-unrolling default.
+  \item \emph{Frozen ambient defaults versus automatic sheet unrolling.} On the pre-registered
+        development and held-out suites, LIMUNE was frozen at \texttt{target="ambient"} so
+        coiled synthetic sheets remained un-unrolled (accounting for the $-0.048$ DEMaP gap on
+        the six synthetic held-out manifolds), whereas MERIDIAN 0.7 enables automatic sheet
+        unrolling by default. Our initial held-out $\RNX(K\le32)$ screen was too myopic (6/26
+        sheets triggered, and raising $K$ to $128$ false-triggered on the sphere control at
+        $z=2.04$). Replacing it with the Gauss-developability test (\cref{sec:targets}) closes
+        this gap completely: \texttt{target="auto"} now passes 21/26 stress sheets with higher
+        mean $t$-Spearman than MERIDIAN 0.7 ($0.906$ vs $0.866$) while preserving 24/24 zero
+        false unrolling in $\approx0.1$\,s. We keep the frozen \texttt{gate3-freeze} ambient
+        benchmark tables intact for pre-registration integrity and report the updated
+        \texttt{target="auto"} results in \cref{tab:unroll50}, \cref{fig:gallery} and
+        \cref{tab:scorecard}.
   \item \emph{GPU kernel engineering and mega-scale ANN recall.} Our initial pure-PyTorch
         reference implementation trailed MERIDIAN's fused Triton/Faiss kernels by $30$ to
         $250\times$ at $10^6$ to $10^7$ points. Fusing LIMUNE's four per-iteration hot paths in
@@ -107,7 +111,6 @@ novelty $p$-values that tell an analyst when new data fall outside the reference
 \paragraph{Future work.}
 Three directions follow directly from these results: a multi-level GPU ANN index to close the
 remaining mega-scale ($N\ge10^6$) neighbour-search recall and wall-clock gap while preserving our
-exact objective; a mid-scale held-out criterion for automatic intrinsic-target selection that lifts
-sheet recall without breaking zero-false-unrolling control on spheres and clusters; and joint
-estimation of the Student-$t$ degrees of freedom $\nu$ under the same neighbour likelihood
-\citep{vandermaaten2009parametric}.
+exact objective; shortcut-pruned geodesic graphs to extend sheet unrolling past heavy additive
+noise ($\sigma\ge0.7$); and joint estimation of the Student-$t$ degrees of freedom $\nu$ under
+the same neighbour likelihood \citep{vandermaaten2009parametric}.

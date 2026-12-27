@@ -222,8 +222,9 @@ def write_ablations_table(scores_csv: str, out_tex: str) -> None:
 
 
 def write_secondary_tables(sec_dir: str, out_dir: str) -> None:
-    # 1. Unrolling 50-case battery summary
-    unroll_p = os.path.join(sec_dir, "unroll50.csv")
+    # 1. Unrolling 50-case battery summary (prefer v02_auto developability detector when available)
+    auto_unroll_p = os.path.join(os.path.dirname(sec_dir), "v02_auto", "unroll50.csv")
+    unroll_p = auto_unroll_p if os.path.exists(auto_unroll_p) else os.path.join(sec_dir, "unroll50.csv")
     if os.path.exists(unroll_p):
         u = pd.read_csv(unroll_p)
         sheets = u[u.kind == "sheet"].groupby(["case", "method"], as_index=False).agg(

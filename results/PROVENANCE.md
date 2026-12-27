@@ -59,6 +59,9 @@ reusing cached competitor rows:
 - `results/v02_triton/`: v1.1 fused Triton GPU kernel single-A10G scaling (`scaling_a10.csv` and
   `scaling_density_maps.npz`), re-running ONLY `limune` and reusing the archived `meridian07` and
   `anchormap` rows from `results/phase4_secondary/scaling_a10.csv`.
+- `results/v02_auto/`: Gauss-developability `target="auto"` evaluation (`unroll50.csv` reusing
+  cached embeddings across all 50 cases: 21/26 sheets, mean $t$-Spearman 0.906, 24/24 zero false
+  unrolling, plus `gallery_merroll_auto.npz` for Figure 9 Row 1).
 
 ## 5. Compute Hardware Record
 

@@ -157,6 +157,87 @@ def geodesic_targets(X: torch.Tensor, landmarks: torch.Tensor, k: int = 15, seed
     return torch.as_tensor(D.T, dtype=torch.float32, device=X.device)
 
 
+def developability_diagnostics(
+    X: torch.Tensor,
+    k: int = 15,
+    n_sub: int = 4000,
+    n_lm: int = 128,
+    seed: int = 0,
+    flat_thresh: float = 0.93,
+    gain_thresh: float = 0.04,
+    stretch_thresh: float = 1.60,
+) -> dict:
+    """Test whether any major connected component of ``X`` is a folded developable 2-D sheet.
+
+    By Gauss's Theorema Egregium, a simply connected (or punctured) developable surface has zero
+    Gaussian curvature so its pairwise geodesic distance matrix ``D_G`` embeds nearly isometrically
+    into R^2 (high 2-D classical-MDS correlation ``geo_r``), while extrinsic folding makes ``D_G``
+    strongly disagree with ambient chord distances ``D_E`` (large ``r_gain = geo_r - amb_r`` and
+    90th-percentile stretch ``q_{0.90}(D_G / D_E)``). Closed or curved manifolds (spheres, tori,
+    cylinders, helicoids, saddles) and high-dimensional clouds fail at least one of these two
+    scale-invariant criteria.
+    """
+    n = X.shape[0]
+    rng = np.random.default_rng(seed + 7)
+    if n > n_sub:
+        sub = torch.as_tensor(np.sort(rng.choice(n, n_sub, replace=False)), device=X.device, dtype=torch.long)
+        Xs = X[sub]
+    else:
+        Xs = X
+    ns = Xs.shape[0]
+    if ns < max(k + 2, 64):
+        return dict(is_developable=False, geo_r=0.0, amb_r=1.0, r_gain=0.0, stretch90=1.0, eig2=0.0, comp_frac=0.0)
+
+    A, _, _ = _knn_graph(Xs, min(k, ns - 1))
+    _, lab = connected_components(A, directed=False)
+    sizes = np.bincount(lab)
+    X_np = Xs.detach().cpu().numpy().astype(np.float64)
+    best: dict | None = None
+    for c in np.argsort(-sizes)[:4]:
+        frac = float(sizes[c]) / ns
+        if frac < 0.15 or sizes[c] < 100:
+            continue
+        members = np.flatnonzero(lab == c)
+        Ac = A[members][:, members]
+        Xc = X_np[members]
+        L = min(n_lm, len(members))
+        lm = np.sort(rng.choice(len(members), L, replace=False))
+        DG = dijkstra(Ac, directed=False, indices=lm)[:, lm]
+        DG = 0.5 * (DG + DG.T)
+        DE = np.linalg.norm(Xc[lm][:, None, :] - Xc[lm][None, :, :], axis=-1)
+        iu = np.triu_indices(L, k=1)
+        dg, de = DG[iu], DE[iu]
+        D2 = DG ** 2
+        J = np.eye(L) - 1.0 / L
+        B = -0.5 * J @ D2 @ J
+        lam, V = np.linalg.eigh(B)
+        order = np.argsort(-lam)
+        lam, V = lam[order], V[:, order]
+        pos = np.maximum(lam, 0.0)
+        eig2 = float((pos[0] + pos[1]) / max(float(pos.sum()), 1e-30))
+        Y2 = V[:, :2] * np.sqrt(np.maximum(lam[:2], 0.0))[None, :]
+        D_mds2 = np.linalg.norm(Y2[:, None, :] - Y2[None, :, :], axis=-1)[iu]
+        geo_r = float(np.corrcoef(dg, D_mds2)[0, 1]) if np.std(D_mds2) > 0 and np.std(dg) > 0 else 0.0
+        amb_r = float(np.corrcoef(dg, de)[0, 1]) if np.std(de) > 0 and np.std(dg) > 0 else 1.0
+        r_gain = geo_r - amb_r
+        stretch90 = float(np.quantile(dg / np.maximum(de, 1e-12), 0.90))
+        trig = bool((geo_r >= flat_thresh) and (r_gain >= gain_thresh) and (stretch90 >= stretch_thresh))
+        cur = dict(
+            is_developable=trig,
+            geo_r=geo_r,
+            amb_r=amb_r,
+            r_gain=r_gain,
+            stretch90=stretch90,
+            eig2=eig2,
+            comp_frac=frac,
+        )
+        if trig:
+            return cur
+        if best is None or (cur["r_gain"] > best["r_gain"] and cur["geo_r"] >= 0.90):
+            best = cur
+    return best or dict(is_developable=False, geo_r=0.0, amb_r=1.0, r_gain=0.0, stretch90=1.0, eig2=0.0, comp_frac=0.0)
+
+
 @dataclass
 class DiffusionState:
     """Reference Coifman-Lafon (alpha = 1) diffusion operator state for exact Nyström extension."""

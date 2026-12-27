@@ -398,3 +398,33 @@ def test_pair_targets_multichunk_exactness():
         assert float((out[idx] - ref).abs().max()) < 1e-5
 
 
+def test_developability_select_target_sheets_vs_controls():
+    """Verify Gauss developability auto-selection detects coiled sheets and rejects non-sheet controls."""
+    from sklearn.datasets import make_s_curve
+
+    from limune import select_target
+
+    m = LIMUNE(seed=0)
+    # Coiled developable sheets -> must select geodesic
+    X_roll, _ = make_swiss_roll(2000, noise=0.05, random_state=0)
+    X_hole, _ = make_swiss_roll(2000, noise=0.05, random_state=1, hole=True)
+    X_sc, _ = make_s_curve(2000, noise=0.05, random_state=2)
+    for X_sh in (X_roll, X_hole, X_sc):
+        res = select_target(m, X_sh.astype(np.float32))
+        assert res["choice"] == "geodesic", f"expected geodesic, got {res}"
+
+    # Non-sheet controls (sphere, torus, cylinder, flat disk, 20-D Gaussian) -> must keep ambient
+    rng = np.random.default_rng(0)
+    v = rng.normal(size=(1500, 3))
+    X_sphere = v / np.linalg.norm(v, axis=1, keepdims=True)
+    a, b = rng.uniform(0, 2 * np.pi, 1800), rng.uniform(0, 2 * np.pi, 1800)
+    X_torus = np.c_[(3 + np.cos(b)) * np.cos(a), (3 + np.cos(b)) * np.sin(a), np.sin(b)]
+    X_cyl = np.c_[np.cos(a), np.sin(a), rng.uniform(0, 4, 1800)]
+    X_disk = np.c_[rng.normal(size=(1500, 2)), np.zeros(1500)]
+    X_g20 = rng.normal(size=(1500, 20))
+    for X_ctl in (X_sphere, X_torus, X_cyl, X_disk, X_g20):
+        res = select_target(m, X_ctl.astype(np.float32))
+        assert res["choice"] == "ambient", f"false geodesic trigger on control: {res}"
+
+
+
