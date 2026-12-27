@@ -72,13 +72,31 @@ A single map $Q$ thus has to explain neighbours across the fine-to-mesoscale hie
 scale can be won by sacrificing another without paying for it in the weighted average. Following
 \citet{vanassel2022probabilistic}, the cross-entropy $-\sum p_{ij}\log q_{ij}$ is the expected
 negative log-likelihood of a neighbour pair drawn from $P$ under the map's pair model $\Qnu$, so
-$\KL(P\Vert\Qnu)$ is a negative log-likelihood per pair up to a constant. Its gradient is the
-familiar one (\cref{app:proofs}):
+$\KL(P\Vert\Qnu)$ is a negative log-likelihood per pair up to a constant. Its gradient has the
+familiar Student-$t$ form.
+
+\begin{lemma}[Gradient of the multi-scale KL term]
+\label[lemma]{lem:klgrad}
+For symmetric $P$ with $\sum_{k\neq l}p_{kl}=1$ and the Student-$t$ kernel \cref{eq:kernel},
 \begin{equation}
   \frac{\partial\,\KL(P\Vert\Qnu)}{\partial\yv_i}=c_\nu\sum_{j}\paren{p_{ij}-q_{ij}}u_{ij}\paren{\yv_i-\yv_j},
   \qquad c_\nu=\frac{2(\nu+1)}{\nu}.
   \label{eq:klgrad}
 \end{equation}
+\end{lemma}
+\begin{proof}
+Write $\KL(P\Vert\Qnu)=\sum_{k\neq l} p_{kl}\log p_{kl}-\sum_{k\neq l} p_{kl}\log w_{kl}+\log Z$,
+using $\sum_{k\neq l} p_{kl}=1$. From \cref{eq:kernel},
+$\partial\log w_{kl}/\partial\yv_i=-\frac{\nu+1}{\nu}u_{kl}(\yv_k-\yv_l)\,(\Ind[k=i]-\Ind[l=i])$.
+The pairs $(i,j)$ and $(j,i)$ contribute equally because $P$ and $W$ are symmetric, so
+\begin{align*}
+  \frac{\partial}{\partial\yv_i}\Bigl(-\sum_{k\neq l} p_{kl}\log w_{kl}\Bigr)&=\frac{2(\nu+1)}{\nu}\sum_j p_{ij}u_{ij}(\yv_i-\yv_j),\\
+  \frac{\partial\log Z}{\partial\yv_i}=\sum_{k\neq l}q_{kl}\frac{\partial\log w_{kl}}{\partial\yv_i}&=-\frac{2(\nu+1)}{\nu}\sum_j q_{ij}u_{ij}(\yv_i-\yv_j).
+\end{align*}
+Adding the two terms gives \cref{eq:klgrad}. In implementation,
+$\sum_jq_{ij}u_{ij}(\yv_i-\yv_j)=F_i/Z$ with $F_i$ the repulsive field.
+\end{proof}
+
 For $\nu=1$ this is t-SNE's $4\sum_j(p_{ij}-q_{ij})(1+d_{ij}^2)^{-1}(\yv_i-\yv_j)$.
 
 \subsection{Distance likelihood on a regular pair graph}
@@ -246,11 +264,38 @@ position $\yv$, with the fitted map held fixed:
 Here $p_{j\mid\xv}$ are the multi-scale affinities of $\xv$ to the fitted points (same scales and
 subsamples, averaged over scales), $w$ is the kernel of \cref{eq:kernel}, and $\rho_a$ is the
 residual of the fitted measurement model ($\hat\alpha,\hat\beta,\hat s^2$) for the target from $\xv$
-to landmark $a$. The factor 2 matches the relative weight of one point's two terms in $N\Lobj$:
-a row of the symmetrised $P$ carries mass about $1/N$ and enters $\KL$ twice, while one point's
-$L$ landmark pairs change $\lglob$ by about $\sum_a\rho_a^2/(2NL\hat s^2)$
-(\cref{app:transform}). Duplicate reference indices across fine and coarse scales are merged by
-summing their probabilities so every neighbour enters once. For intrinsic targets, query geometry is
+to landmark $a$. Duplicate reference indices across fine and coarse scales are merged by
+summing their probabilities so every neighbour enters once.
+
+\paragraph{Derivation of the conditional objective and diagonal Newton step.}
+The terms of $N\Lobj$ that depend on a single point $\yv_i$ are, up to constants independent of $\yv_i$,
+\[
+  -2N\sum_j p_{ij}\log w_{ij}+N\log Z+N\lambda\,\lglob.
+\]
+\begin{itemize}
+  \item With $p_{ij}=(p_{j\mid i}+p_{i\mid j})/(2N)$, the attractive term is
+        $-\sum_j(p_{j\mid i}+p_{i\mid j})\log w_{ij}$. A new query has no incoming $p_{i\mid j}$
+        from the frozen reference points, so we replace the symmetrised row by $2p_{j\mid\xv}$,
+        preserving the same total mass 2.
+  \item $N\log Z$ depends on $\yv_i$ through $2\sum_j w_{ij}$, with gradient
+        $2N\,(z_i/Z)\,\partial\log z_i/\partial\yv_i$ where $z_i=\sum_j w_{ij}$. Since $N z_i/Z$ is
+        near 1 for a typical point, this gives $2\log z_i$.
+  \item The query's $L$ landmark pairs enter $\SSres$ as $\sum_{a\in\Land}\rho_a^2$. To first
+        order, $N\lambda\cdot\tfrac12\log\SSres$ changes by $N\lambda\sum_a\rho_a^2/(2\SSres)$,
+        and with $\SSres=M\hat s^2\approx NL\hat s^2$ this yields $\lambda\sum_a\rho_a^2/(2L\hat s^2)$.
+\end{itemize}
+Combining these three terms yields \cref{eq:transform}. Its gradient with respect to $\yv$ is
+\[
+  \nabla_{\yv}\ell(\yv\mid Y)
+  =\frac{2(\nu+1)}{\nu}\Biggl[\sum_j p_{j\mid\xv}u_{\yv j}(\yv-\yv_j)-\frac{F(\yv)}{z(\yv)}\Biggr]
+   +\frac{\lambda}{L\hat s^2}\sum_{a\in\Land}\rho_a(\yv)\,\nabla_{\yv}\rho_a(\yv),
+\]
+where $F(\yv)=\sum_k w(\yv,\yv_k)u(\yv,\yv_k)(\yv-\yv_k)$ and $z(\yv)=\sum_k w(\yv,\yv_k)$, and the
+damped diagonal Newton step (\cref{sec:algorithm}) divides by the sum of the two per-point
+curvatures $c_\nu\sum_j p_{j\mid\xv}u_{\yv j}$ and $\lambda\sum_a(\partial\rho_a/\partial d_a)^2/(L\hat s^2)$
+(which equals $\lambda\hat\beta^2/\hat s^2$ under the affine Gaussian and rank-copula models).
+
+For intrinsic targets, query geometry is
 extended consistently to both terms: for the geodesic target, $\delta_{\xv a}=\min_{j\in\mathcal{N}_k(\xv)}(\norm{\xv-\xv_j}+\delta_{ja})$
 and coarse intrinsic coordinates are triangulated analytically by the out-of-sample landmark-MDS
 projection (exact on fitted rows); for the diffusion target, coarse intrinsic coordinates $\Phi(\xv)$

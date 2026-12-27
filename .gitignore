@@ -17,6 +17,7 @@ jobs/*.out
 results/**/shards/
 results/**/*.npz
 /site/
+release_artifacts/
 
 # Overleaf mirror clones
 .overleaf/

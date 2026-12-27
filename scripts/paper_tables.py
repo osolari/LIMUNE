@@ -352,7 +352,7 @@ def write_secondary_tables(sec_dir: str, out_dir: str) -> None:
             )
             keep_m = [m for m in ("limune", "meridian07", "anchormap", "tsne", "umap") if m in set(agg.method)]
             lines = [
-                "\\begin{table}[t]",
+                "\\begin{table}[htb]",
                 "\\centering",
                 "\\caption{Comparison under MERIDIAN's Table~1 protocol (exact 15-NN recall on 3{,}000 full-$N$ "
                 "probes and 50{,}000-pair global Spearman, five-seed mean). \\MeasuredTag}",

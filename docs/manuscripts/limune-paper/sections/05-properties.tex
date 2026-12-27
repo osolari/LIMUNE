@@ -2,7 +2,7 @@
 \label{sec:properties}
 
 This section states what follows from \cref{eq:objective} and what it implies for optimisation.
-Proofs not given here are in \cref{app:proofs}.
+Every result is proved inline below.
 
 \subsection{Gradient and invariances of the distance term}
 
@@ -23,8 +23,26 @@ For $r>0$,
   \label{eq:globgrad}
 \end{equation}
 where the last sum runs over the pairs $p\in\Pair$ that contain $i$ and $\bar\imath$ is the other
-member of $p$. For $r\le0$ the gradient is zero.
+member of $p$. For $r\le0$ the gradient is zero. For the log-normal model,
+$\partial\lglob^{\mathrm{LN}}/\partial d_p=-(\varepsilon_p-\bar\varepsilon)/(M\hat s^2 d_p)$ with
+$\varepsilon=\log\delta-\log d$.
 \end{proposition}
+\begin{proof}
+Let $d^c=d-\bar d$, so $\SStot(d)=\norm{d^c}^2$, and let $\tilde t$ be the standardised target
+($u(\delta)$ for $\lglob^{\mathrm C}$, $\delta$ for $\lglob^{\mathrm G}$), which is centred, has
+unit norm and does not depend on $Y$. Then $r=\ip{d^c}{\tilde t}/\norm{d^c}$. Since $\tilde t$ is
+centred, $\partial\ip{d^c}{\tilde t}/\partial d_p=\tilde t_p$, and
+$\partial\norm{d^c}/\partial d_p=d^c_p/\norm{d^c}$. Hence
+\[
+  \frac{\partial r}{\partial d_p}=\frac{\tilde t_p-r\,d^c_p/\norm{d^c}}{\norm{d^c}}=\frac{e_p}{\SStot(d)^{1/2}}.
+\]
+Differentiating $\lglob^{\mathrm C}=1-r_+$ gives $-e_p/\SStot(d)^{1/2}$, and differentiating
+$\lglob^{\mathrm G}=\tfrac12\log(1-r_+^2)$ multiplies by $r/(1-r^2)$. For $r\le0$ the constrained
+slope is $\hat\beta=0$ and the gradient vanishes. The chain rule through
+$d_p=\norm{\yv_i-\yv_{\bar\imath}}$ gives the coordinate gradient. For the log-normal model, the
+same differentiation of $\tfrac12\log\Var_{\Pair}(\log\delta-\log d)$ with unit slope yields
+$\partial\lglob^{\mathrm{LN}}/\partial d_p=-(\varepsilon_p-\bar\varepsilon)/(M\hat s^2 d_p)$.
+\end{proof}
 
 A pair whose target exceeds what the regression predicts from its map distance ($e_p>0$) is pushed
 apart, and one whose target falls short is pulled together. Under $\lglob^{\mathrm G}$ the factor
@@ -42,8 +60,9 @@ Let $g_i=\partial\lglob/\partial\yv_i$ for any of the three models. Then
 \end{proposition}
 \begin{proof}
 Differentiate $\lglob(Y+t\mathbf{1}v^\top)$, $\lglob((1+t)Y)$ and $\lglob(YR_t)$ at $t=0$, where
-$R_t$ is a rotation, and use the invariances of \cref{prop:direction}. Homogeneity follows from
-$\lglob(cY)=\lglob(Y)$ by the chain rule.
+$R_t$ is a rotation, and use the invariances of \cref{prop:direction}. For homogeneity,
+differentiating $\lglob(cY)=\lglob(Y)$ with respect to $Y$ by the chain rule gives
+$c\,g_i(cY)=g_i(Y)$, hence $g_i(cY)=c^{-1}g_i(Y)$.
 \end{proof}
 
 The distance term exerts no net force, no net torque and no radial force: it moves points relative
@@ -121,9 +140,24 @@ We scale the gradient of the whole objective point by point,
 before the momentum update. This is Jacobi preconditioning with the two curvatures. Where the KL
 term dominates, $\tilde g_i\approx g_i$ and the optimiser behaves as openTSNE. Where the distance
 term dominates, the step becomes $\eta k_i/(\lambda h_i)$ times the gradient, a Newton-sized step
-for the combined objective at t-SNE's calibration $\eta k_i=O(1)$. Because the scaling is a positive
-diagonal matrix, $\tilde g=0$ exactly when $g=0$, and $\ip{\tilde g}{g}>0$ otherwise: the
-stationary points of $\Lobj$ and the descent property are unchanged. Using a fixed part of the
+for the combined objective at t-SNE's calibration $\eta k_i=O(1)$.
+
+\begin{proposition}[Stationary-point preservation and curvature cancellation]
+\label[proposition]{prop:jacobi}
+Let $D_i=k_i/(k_i+\lambda h_i)\in(0,1]$ for $k_i>0$, $h_i\ge0$, $\lambda\ge0$, and $\tilde g_i=D_i g_i$.
+Then: (i) $\tilde g=0$ if and only if $g=0$; (ii) $-\tilde g$ is a strict descent direction whenever
+$g\neq0$; and (iii) on a local quadratic model with curvature $k_i+\lambda h_i$ along the stiffest
+direction of $\yv_i$, the step $-\eta\tilde g_i$ contracts error by $1-\eta k_i$, independent of $h_i$.
+\end{proposition}
+\begin{proof}
+Since $D_i>0$ for every $i$, $\tilde g_i=D_i g_i=0$ holds if and only if $g_i=0$, and
+$\ip{g}{\tilde g}=\sum_i D_i\norm{g_i}^2>0$ whenever $g\neq0$, so $-\eta\tilde g$ is strictly
+descending. Along a coordinate direction of $\yv_i$ with local curvature $k_i+\lambda h_i$, the
+one-step error multiplier of $-\eta D_i g_i$ is $1-\eta D_i(k_i+\lambda h_i)=1-\eta k_i$, matching
+t-SNE's KL-only step regardless of how large $\lambda h_i$ becomes.
+\end{proof}
+
+Gains and momentum act on top of \cref{eq:precond} as in openTSNE. Using a fixed part of the
 Hessian as a preconditioner follows the partial-Hessian strategies of
 \citet{vladymyrov2012partial}. As a numerical safeguard we also cap each point's step at $0.1$
 times the map's root-mean-square radius (at least 0.1 kernel widths), which likewise leaves the

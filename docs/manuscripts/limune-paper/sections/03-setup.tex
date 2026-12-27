@@ -21,10 +21,14 @@ repulsion). Map distances are $d_{ij}=\norm{\yv_i-\yv_j}$.
           \label{eq:kernel}
         \end{equation}
         so that $\nu=1$ gives t-SNE's Cauchy kernel. We write $u_{ij}=(1+d_{ij}^2/\nu)^{-1}$.
-  \item \emph{Landmarks and targets.} $\Land\subset\{1,\dots,N\}$ is a set of $L$ landmarks drawn
-        uniformly at random ($L=64$ by default). $\Pair=\{(i,a): a\in\Land,\ i\neq a\}$ is the set of
-        point-to-landmark pairs, $M=\abs{\Pair}$. A target $\delta_{ia}>0$ is a data distance from point
-        $i$ to landmark $a$: ambient, graph-geodesic or diffusion (\cref{sec:targets}).
+  \item \emph{Global pairs, landmarks and targets.} $\Pair$ is a fixed set of $M$ global pairs
+        $(i,j)$ with $i\neq j$: by default a deterministic $K_{\mathrm{glob}}$-regular random pair
+        graph $\Pair_{\mathrm{reg}}$ ($K_{\mathrm{glob}}=64$ peers per point, uniform expected
+        degree $2K_{\mathrm{glob}}=128$), or optionally the bipartite star
+        $\Pair_{\mathrm{bip}}=\{(i,a): a\in\Land,\ i\neq a\}$ over $L=128$ uniformly sampled
+        landmarks $\Land\subset\{1,\dots,N\}$ (retained for initialisation and out-of-sample
+        placement). A target $\delta_{ij}>0$ is a data distance between $i$ and $j$: ambient,
+        graph-geodesic or diffusion (\cref{sec:targets}).
   \item \emph{Pair statistics.} For vectors $a,b$ indexed by $\Pair$, $\bar a$ is the mean,
         $\SStot(a)=\sum_{\Pair}(a-\bar a)^2$, and $r(a,b)$ is the Pearson correlation. We write
         $r=r(d,\delta)$ for the correlation between map distances and targets over $\Pair$.
@@ -45,3 +49,47 @@ so that $\RNX=0$ for a random map and $1$ for a perfect one. The summary
 \end{equation}
 weights each octave of $K$ equally \citep{lee2015multiscale}. We also use the seven scores of
 AnchorMap's benchmark (\cref{sec:protocol}).
+
+\paragraph{Default settings.}
+\Cref{tab:settings} collects the three user-facing knobs ($\lambda$, $\nu$, target geometry) and
+all frozen numerical settings used throughout the experiments.
+
+\begin{table}[htbp]
+\centering
+\caption{Frozen defaults of LIMUNE (v1.1; algorithmic defaults identical to the pre-held-out
+freeze \texttt{gate3-freeze}, accelerated on CUDA by fused Triton kernels). The first three rows
+are the method's knobs; the rest are numerical settings.}
+\label{tab:settings}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}L{4.2cm}L{2.5cm}Y@{}}
+\toprule
+\SAIMTableHead{Setting} & \SAIMTableHead{Default} & \SAIMTableHead{Role} \\
+\midrule
+$\lambda$ & 2 & Weight of the global distance term \\
+$\nu$ & 1 & Degrees of freedom of the map kernel \\
+Target & ambient & Ambient, geodesic, diffusion or held-out selection \\
+\midrule
+Scales & adaptive 3-scale & $\{15,\mathrm{round}(\sqrt{15K_{\max}}),K_{\max}\}$, $K_{\max}=\min(240,\lfloor\sqrt N\rfloor)$ \\
+$k_d$, $k_c$ & 64, 12 & Exact-neighbourhood cut-off and coarse subsample perplexity \\
+Affinities & t-SNE symmetrisation & Symmetric entropic affinities (SEA) optional \\
+Global pair graph & regular ($K_{\mathrm{glob}}=64$) & Uniform expected degree $128$ (bipartite landmarks optional) \\
+Measurement model & rank-copula & Affine Gaussian and log-normal optional \\
+Landmarks $L$ & 128 & Landmark-MDS initialisation and out-of-sample placement \\
+Graph $k$ & 15 & For geodesic and diffusion targets \\
+Initialisation & landmark MDS, s.d.\ 1 & Of the landmark targets \\
+Early exaggeration & $\rho=4$, 250 steps & Balanced $\lambda_t=\rho\lambda$ for $t\le250$; exact objective after \\
+Learning rate & $\max(N/\rho,50)$ & openTSNE's rule \\
+Momentum & 0.5, then 0.8 after 250 & openTSNE \\
+Gains & $+0.2$, $\times0.8$, floor 0.01 & openTSNE \\
+Step cap & $0.1\times$RMS radius, $\ge0.1$ & Per point and iteration \\
+Preconditioner & on & \cref{eq:precond} \\
+Stopping & $10^{-4}$ over 50 iterations; 250 to 750 & Relative change of $\Lobj$ \\
+Neighbour search & exact ($N\le250\text{k}$), IVF-Flat above & Pure-PyTorch GPU IVF-Flat ($n_{\mathrm{probe}}=24$) at mega-scale \\
+Exact repulsion up to & $N=1{,}024$ (CPU), $4{,}096$ (GPU) & Particle mesh above ($2{,}048$ in 3-D GPU) \\
+Grid & spacing $0.1\sqrt\nu$, $64\le G\le1{,}024$ & Over $[q_{0.001},q_{0.999}]$ ($0.22\sqrt\nu$, $G\le128$ in 3-D) \\
+Novelty & 10th neighbour; $|C|=5\%$ of $N$ in $[200,5{,}000]$ & Split-conformal (stratified per class if labelled) \\
+New points & $\le200$ damped Newton steps, damping 0.5, tol $10^{-4}$ & \cref{eq:transform} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\FloatBarrier

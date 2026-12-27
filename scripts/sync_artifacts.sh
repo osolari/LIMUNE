@@ -12,6 +12,7 @@
 #   ./scripts/sync_artifacts.sh pull-npz                    # pull only the 3 .npz figure archives (~13 MB)
 #   ./scripts/sync_artifacts.sh pull-runs [METHOD_GLOB]     # pull cached embeddings (e.g. "*_limune*.npy")
 #   ./scripts/sync_artifacts.sh pull-data [DATASET_GLOB]    # pull cached datasets from data/
+#   ./scripts/sync_artifacts.sh pull-zenodo <RECORD_ID>     # download runs & figure tarballs from Zenodo
 #   ./scripts/sync_artifacts.sh push-code                   # push tracked code/docs/scripts to NFS
 #
 # Override remote host/path via environment variables:
@@ -55,6 +56,20 @@ case "$CMD" in
         mkdir -p "$ROOT/data"
         rsync -avz --include="$PATTERN" --exclude='*' "$HOST:$REMOTE_DIR/data/" "$ROOT/data/"
         echo "Pulled data/$PATTERN from $HOST"
+        ;;
+    pull-zenodo)
+        REC="${1:-${LIMUNE_ZENODO_RECORD:-}}"
+        [ -n "$REC" ] || { echo "Usage: $0 pull-zenodo <ZENODO_RECORD_ID>" >&2; exit 2; }
+        BASE="https://zenodo.org/records/${REC}/files"
+        mkdir -p "$ROOT/release_artifacts"
+        for F in runs_v1.1.tar.gz figure_npz_v1.1.tar.gz SHA256SUMS.txt; do
+            echo "Downloading $F from Zenodo record $REC ..."
+            curl -fL "$BASE/$F?download=1" -o "$ROOT/release_artifacts/$F"
+        done
+        (cd "$ROOT/release_artifacts" && shasum -a 256 -c --ignore-missing SHA256SUMS.txt)
+        tar -xzf "$ROOT/release_artifacts/runs_v1.1.tar.gz" -C "$ROOT"
+        tar -xzf "$ROOT/release_artifacts/figure_npz_v1.1.tar.gz" -C "$ROOT"
+        echo "Extracted runs/ and figure .npz archives from Zenodo record $REC"
         ;;
     push-code)
         "$ROOT/scripts/remote_gpu.sh" sync "$HOST"
