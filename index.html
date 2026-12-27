@@ -460,10 +460,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#quickstart" class="md-nav__link">
+  <a href="#install-links-citation" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Quickstart
+        Install, Links &amp; Citation
       
     </span>
   </a>
@@ -651,10 +651,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#quickstart" class="md-nav__link">
+  <a href="#install-links-citation" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Quickstart
+        Install, Links &amp; Citation
       
     </span>
   </a>
@@ -686,7 +686,7 @@
 <div class="limune-hero">
   <div class="limune-hero-grid">
     <div>
-      <div class="limune-pill"><span class="limune-pill-dot"></span> v1.1 &middot; Fused Triton Kernels &middot; 16 Methods &middot; 103 Datasets</div>
+      <div class="limune-pill"><span class="limune-pill-dot"></span> v1.1.0 &middot; PyPI &middot; Fused Triton Kernels &middot; 16 Methods &middot; 103 Datasets</div>
       <h1>One Objective for Local&nbsp;&amp;&nbsp;Global Embedding</h1>
       <p class="lead">
         <strong>LIMUNE</strong> (<em>Likelihood-Integrated MUlti-scale Neighbour Embedding</em>) combines a
@@ -696,8 +696,9 @@
       </p>
       <div class="limune-cta-row">
         <a class="limune-btn limune-btn-primary" href="benchmarks/">Explore Live Benchmarks</a>
-        <a class="limune-btn limune-btn-secondary" href="assets/limune-paper.pdf" target="_blank">Read Paper PDF (v1.1)</a>
-        <a class="limune-btn limune-btn-secondary" href="quickstart/">Quickstart &amp; API</a>
+        <a class="limune-btn limune-btn-secondary" href="assets/limune-paper.pdf" target="_blank">Read Paper PDF (v1.1.0)</a>
+        <a class="limune-btn limune-btn-secondary" href="https://github.com/osolari/LIMUNE/releases/tag/v1.1.0" target="_blank">GitHub Release &amp; Archives</a>
+        <a class="limune-btn limune-btn-secondary" href="quickstart/">Quickstart &amp; PyPI</a>
       </div>
     </div>
     <div class="limune-sim-box">
@@ -743,6 +744,11 @@
 <div class="arithmatex">\[
 \mathcal{L}(Y) \;=\; \mathrm{KL}\!\left(P \,\Vert\, Q_\nu(Y)\right) \;+\; \lambda\,\ell_{\mathrm{glob}}(Y).
 \]</div>
+<div class="limune-fig-frame" style="margin: 1.25rem 0 1.75rem 0;">
+  <img src="assets/figures/fig_overview.png" alt="LIMUNE architectural overview and headline empirical results">
+  <div class="limune-fig-cap"><strong>Figure 1.</strong> LIMUNE architectural schematic (one objective, two likelihoods, Jacobi curvature preconditioning, conditional MAP placement, and split-conformal novelty) alongside headline empirical results across 103 datasets, 50-case sheet unrolling, 6-atlas conformal FDR calibration, and \(10^7\)-point single-A10G scaling.</div>
+</div>
+
 <div class="limune-feature-grid">
   <div class="limune-feature">
     <h3>1. One Explicit, Analysed Objective</h3>
@@ -766,7 +772,12 @@
 <p class="admonition-title">Fused Triton GPU Kernels &amp; Streaming Atlas Mode (v1.1)</p>
 <p>All hot paths (Parseval FFT CIC deposit/gather, coalesced <code>(K, N)</code> regular-pair moments and gradients, zero-atomic CSR sparse attraction, delta-bar-delta + Jacobi preconditioning, plus <code>entropic_rows</code> and conditional MAP Newton steps) run in fused Triton CUDA kernels verified to <span class="arithmatex">\(10^{-6}\)</span>--<span class="arithmatex">\(10^{-8}\)</span> equivalence against PyTorch. Full-<span class="arithmatex">\(N\)</span> joint optimisation accelerates <strong>3.1&times; to 7.0&times;</strong> up to 3M points, and optional density-tempered atlas streaming (<code>atlas_size=200_000</code>) embeds <strong>1M points in 19-35 s</strong>, <strong>3M points in 44.7 s</strong> (faster than AnchorMap), and <strong>10M points in 138-155 s</strong> inside a flat <strong>9.5 GB VRAM</strong> budget.</p>
 </div>
-<h2 id="quickstart">Quickstart</h2>
+<h2 id="install-links-citation">Install, Links &amp; Citation</h2>
+<ul>
+<li><strong>PyPI:</strong> <code>pip install limune</code> (<a href="https://pypi.org/project/limune/">https://pypi.org/project/limune/</a>)</li>
+<li><strong>GitHub &amp; Release <code>v1.1.0</code>:</strong> <a href="https://github.com/osolari/LIMUNE">https://github.com/osolari/LIMUNE</a> &middot; <a href="https://github.com/osolari/LIMUNE/releases/tag/v1.1.0">https://github.com/osolari/LIMUNE/releases/tag/v1.1.0</a></li>
+<li><strong>Zenodo Benchmark Archive &amp; arXiv Preprint:</strong> metadata in <code>.zenodo.json</code> &amp; <code>CITATION.cff</code> (<a href="https://zenodo.org/search?q=LIMUNE">https://zenodo.org/search?q=LIMUNE</a> &middot; <a href="https://arxiv.org/search/?query=LIMUNE+Multi-Scale+Neighbour+Embedding&amp;searchtype=all">https://arxiv.org/search/?query=LIMUNE+Multi-Scale+Neighbour+Embedding&amp;searchtype=all</a>)</li>
+</ul>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">limune</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">model</span> <span class="o">=</span> <span class="n">limune</span><span class="o">.</span><span class="n">LIMUNE</span><span class="p">(</span><span class="n">lam</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="s2">&quot;ambient&quot;</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>  <span class="c1"># &quot;ambient&quot;, &quot;geodesic&quot;, &quot;diffusion&quot;, &quot;auto&quot;</span>
