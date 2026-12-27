@@ -993,22 +993,37 @@
 <h2 id="6-publication-figures-full-resolution">6. Publication Figures (Full Resolution)</h2>
 <div class="limune-fig-frame">
   <img src="../assets/figures/fig_bench_cd.png" alt="Development suite CD ranks and Pareto frontier">
-  <div class="limune-fig-cap"><strong>Figure 7.</strong> Development suite (71 datasets, 16 methods, 5 seeds): overall 7-metric ranks, all-scale \(R_{NX}\) AUC ranks (#1 LIMUNE at 1.41), and local-versus-global Pareto frontier with LIMUNE's \(\lambda\in[0,8]\) curve.</div>
+  <div class="limune-fig-cap"><strong>Figure 7.</strong> Development suite (71 datasets, 16 methods, 5 seeds): overall 7-metric ranks, all-scale \(R_{NX}\) AUC ranks (#1 LIMUNE at 1.41), and fixed-\(K=10\) local-versus-global Pareto frontier with LIMUNE's \(\lambda\in[0,8]\) curve.</div>
+</div>
+
+<div class="limune-fig-frame">
+  <img src="../assets/figures/fig_multiscale_dominance.png" alt="All-scale Pareto dominance, R_NX(K) spectrum, and 103-dataset win waterfall">
+  <div class="limune-fig-cap"><strong>Figure 8.</strong> All-scale Pareto dominance and neighbourhood spectra across 103 datasets: (a)-(b) LIMUNE sits strictly top-right on \((R_{NX}\text{ AUC}, \text{All-pairs Spearman})\) ahead of all 15 competitors on Dev 71 and both MERIDIAN 0.7 and AnchorMap on Held-out 32; (c) scale-by-scale \(R_{NX}(K)\) spectrum across 12 real sets showing LIMUNE's +0.025 meso-scale lead over MERIDIAN 0.7 and +0.22 global lead over t-SNE/UMAP; (d) paired \(R_{NX}\) AUC wins across all 103 datasets (95/103 vs AnchorMap, 70/103 vs MERIDIAN 0.7).</div>
 </div>
 
 <div class="limune-fig-frame">
   <img src="../assets/figures/fig_heldout_audit.png" alt="Pre-registered held-out evaluation and overfitting audit">
-  <div class="limune-fig-cap"><strong>Figure 8.</strong> Pre-registered held-out audit (32 disjoint datasets, zero post-freeze tuning): (a) Bayesian signed-rank posteriors for (P1), (b) non-inferiority intervals for (P2) and (P3), and (c) development-vs-held-out generalisation audit.</div>
+  <div class="limune-fig-cap"><strong>Figure 9.</strong> Pre-registered held-out audit (32 disjoint datasets, zero post-freeze tuning): (a) Bayesian signed-rank posteriors for (P1), (b) non-inferiority intervals for (P2) and (P3), and (c) development-vs-held-out generalisation audit.</div>
 </div>
 
 <div class="limune-fig-frame">
   <img src="../assets/figures/fig_secondary_audits.png" alt="Secondary audits: unrolling, conformal FDR, OOS placement, stability">
-  <div class="limune-fig-cap"><strong>Figure 11.</strong> Secondary audits: (a) 50-case unrolling battery, (b) 6-atlas conformal FDR calibration, (c) 12-dataset out-of-sample placement displacement vs full refit, and (d) 8-seed Procrustes \(R^2\) stability.</div>
+  <div class="limune-fig-cap"><strong>Figure 12.</strong> Secondary audits: (a) 50-case unrolling battery, (b) 6-atlas conformal FDR calibration, (c) 12-dataset out-of-sample placement displacement vs full refit, and (d) 8-seed Procrustes \(R^2\) stability.</div>
+</div>
+
+<div class="limune-fig-frame">
+  <img src="../assets/figures/fig_novelty_calibration.png" alt="Per-atlas FDR control, OOS drift dumbbell, and regular-pair hub fix">
+  <div class="limune-fig-cap"><strong>Figure 13.</strong> Calibrated inference and regular-pair hub elimination: (a) realised FDP at \(q=0.10\) across all 6 real atlases (LIMUNE 0/6 violations vs MERIDIAN 0.7 5/6 violations up to 0.560); (b) paired OOS refit drift across 12 datasets (-18.6%); (c) 71-dataset paired gains of regular pair graph over bipartite landmarks (+0.059 Spearman, hub inflation 1.41&times; to 1.08&times;).</div>
+</div>
+
+<div class="limune-fig-frame">
+  <img src="../assets/figures/fig_megascale_scorecard.png" alt="10M-point global Spearman and 12-dimension head-to-head scorecard">
+  <div class="limune-fig-cap"><strong>Figure 14.</strong> (a) 10M-point global Spearman across all four mega-scale benchmarks (LIMUNE leads MERIDIAN 0.7 on 3/4 datasets, including 0.829 vs 0.781 with 99.998% purity on <code>nested</code>); (b) visual 12-dimension head-to-head scorecard contrasting LIMUNE's 9 leads (blue) against MERIDIAN 0.7's 3 leads (red).</div>
 </div>
 
 <div class="limune-fig-frame">
   <img src="../assets/figures/fig_scaling.png" alt="Single-GPU scaling and 8-core CPU timing">
-  <div class="limune-fig-cap"><strong>Figure 13.</strong> Scaling on one 24 GB NVIDIA A10G GPU (\(10^5\) to \(10^7\) points) and warmed 8-core CPU races. Fused Triton full-\(N\) LIMUNE (solid blue) accelerates pure PyTorch (dashed blue) 3.1&times; to 7.0&times; up to 3M points; density-tempered 200k-atlas streaming LIMUNE (teal diamonds) reaches 10 s (300k), 21.5 s (1M), 44.7 s (3M, faster than AnchorMap's 71.7 s), and 139 s (10M) inside a flat 9.5 GB VRAM budget.</div>
+  <div class="limune-fig-cap"><strong>Figure 16.</strong> Scaling on one 24 GB NVIDIA A10G GPU (\(10^5\) to \(10^7\) points) and warmed 8-core CPU races. Fused Triton full-\(N\) LIMUNE (solid blue) accelerates pure PyTorch (dashed blue) 3.1&times; to 7.0&times; up to 3M points; density-tempered 200k-atlas streaming LIMUNE (teal diamonds) reaches 10 s (300k), 21.5 s (1M), 44.7 s (3M, faster than AnchorMap's 71.7 s), and 139 s (10M) inside a flat 9.5 GB VRAM budget.</div>
 </div>
 
 
