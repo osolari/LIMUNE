@@ -763,8 +763,8 @@
 </div>
 
 <div class="admonition tip">
-<p class="admonition-title">Fused Triton GPU Kernels (v1.1)</p>
-<p>All four per-iteration hot paths (Parseval FFT CIC deposit/gather, coalesced <code>(K, N)</code> regular-pair moments and gradients, zero-atomic CSR sparse attraction, and fused delta-bar-delta + Jacobi preconditioning) run in fused Triton CUDA kernels verified to <span class="arithmatex">\(10^{-8}\)</span> equivalence against the pure-PyTorch reference, delivering <strong>3.5&times; to 7.0&times; end-to-end A10G speedups</strong> without changing a single mathematical equation.</p>
+<p class="admonition-title">Fused Triton GPU Kernels &amp; Streaming Atlas Mode (v1.1)</p>
+<p>All hot paths (Parseval FFT CIC deposit/gather, coalesced <code>(K, N)</code> regular-pair moments and gradients, zero-atomic CSR sparse attraction, delta-bar-delta + Jacobi preconditioning, plus <code>entropic_rows</code> and conditional MAP Newton steps) run in fused Triton CUDA kernels verified to <span class="arithmatex">\(10^{-6}\)</span>--<span class="arithmatex">\(10^{-8}\)</span> equivalence against PyTorch. Full-<span class="arithmatex">\(N\)</span> joint optimisation accelerates <strong>3.1&times; to 7.0&times;</strong> up to 3M points, and optional density-tempered atlas streaming (<code>atlas_size=200_000</code>) embeds <strong>1M points in 19-35 s</strong>, <strong>3M points in 44.7 s</strong> (faster than AnchorMap), and <strong>10M points in 138-155 s</strong> inside a flat <strong>9.5 GB VRAM</strong> budget.</p>
 </div>
 <h2 id="quickstart">Quickstart</h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">limune</span><span class="w"> </span><span class="kn">import</span> <span class="n">LIMUNE</span><span class="p">,</span> <span class="n">benjamini_hochberg</span>
