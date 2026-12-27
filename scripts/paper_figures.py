@@ -1012,12 +1012,17 @@ def fig_novelty_calibration(root_dir):
     w = 0.27
     m_cfg = [
         ("limune_pooled_bh", "LIMUNE (Pool BH)", "steelblue", -w),
-        ("limune_mondrian_by", "LIMUNE (Mond BY)", "#0d9488", 0.0),
+        ("limune_mondrian_by", "LIMUNE (Mond BY: 0.00)", "#0d9488", 0.0),
         ("meridian07_support_lt_q", "MERIDIAN 0.7", "crimson", w),
     ]
     for mk, lab, col, off in m_cfg:
         vals = [float(f10[(f10.data == a) & (f10.method == mk)]["fdp"].mean()) for a in atlases]
         axs[0].bar(x + off, vals, width=w * 0.92, color=col, label=lab, edgecolor="black", lw=0.35)
+        for xi, v in enumerate(vals):
+            if v <= 1e-6:
+                axs[0].plot(xi + off, 0.008, marker="o", ms=3.2, color=col, mec="black", mew=0.35, zorder=5)
+                axs[0].text(xi + off, 0.022, "0", ha="center", va="bottom", fontsize=5.2,
+                            color=col, fontweight="bold")
     axs[0].axhline(0.10, color="black", lw=0.9, ls="--", label="Nominal $q=0.10$")
     axs[0].set_xticks(x)
     axs[0].set_xticklabels(short_a, fontsize=6.4, rotation=24, ha="right")
