@@ -540,10 +540,38 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-leave-one-out-ablations-71-datasets-5-seeds" class="md-nav__link">
+  <a href="#4-honest-head-to-head-scorecard-limune-v11-vs-meridian-07" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Leave-One-Out Ablations (71 Datasets, 5 Seeds)
+        4. Honest Head-to-Head Scorecard: LIMUNE (v1.1) vs MERIDIAN 0.7
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Honest Head-to-Head Scorecard: LIMUNE (v1.1) vs MERIDIAN 0.7">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#why-meridian-07-still-leads-on-lcmc10-7-metric-rank-auto-unrolling-and-mega-scale-speed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why MERIDIAN 0.7 Still Leads on LCMC@10, 7-Metric Rank, Auto-Unrolling, and Mega-Scale Speed
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-leave-one-out-ablations-71-datasets-5-seeds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Leave-One-Out Ablations (71 Datasets, 5 Seeds)
       
     </span>
   </a>
@@ -551,10 +579,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-publication-figures-full-resolution" class="md-nav__link">
+  <a href="#6-publication-figures-full-resolution" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5. Publication Figures (Full Resolution)
+        6. Publication Figures (Full Resolution)
       
     </span>
   </a>
@@ -710,10 +738,38 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-leave-one-out-ablations-71-datasets-5-seeds" class="md-nav__link">
+  <a href="#4-honest-head-to-head-scorecard-limune-v11-vs-meridian-07" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Leave-One-Out Ablations (71 Datasets, 5 Seeds)
+        4. Honest Head-to-Head Scorecard: LIMUNE (v1.1) vs MERIDIAN 0.7
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Honest Head-to-Head Scorecard: LIMUNE (v1.1) vs MERIDIAN 0.7">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#why-meridian-07-still-leads-on-lcmc10-7-metric-rank-auto-unrolling-and-mega-scale-speed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why MERIDIAN 0.7 Still Leads on LCMC@10, 7-Metric Rank, Auto-Unrolling, and Mega-Scale Speed
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-leave-one-out-ablations-71-datasets-5-seeds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Leave-One-Out Ablations (71 Datasets, 5 Seeds)
       
     </span>
   </a>
@@ -721,10 +777,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-publication-figures-full-resolution" class="md-nav__link">
+  <a href="#6-publication-figures-full-resolution" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5. Publication Figures (Full Resolution)
+        6. Publication Figures (Full Resolution)
       
     </span>
   </a>
@@ -834,13 +890,107 @@
 <p class="admonition-title">Transparent interpretation of (P2)</p>
 <p>At <span class="arithmatex">\(\lambda = 0\)</span>, LIMUNE's multi-scale KL achieves <strong>0.4901 LCMC@10</strong> (higher than MERIDIAN 0.7's 0.4881). At <span class="arithmatex">\(\lambda = 2.0\)</span>, LIMUNE reaches an exact stationary point of its single objective, ranking <strong>#1 of 16 on all-scale <span class="arithmatex">\(R_{NX}\)</span> AUC</strong> on both suites while trailing MERIDIAN 0.7's post-hoc chart-polishing stage on fixed-<span class="arithmatex">\(K=10\)</span> LCMC.</p>
 </div>
-<h2 id="4-leave-one-out-ablations-71-datasets-5-seeds">4. Leave-One-Out Ablations (71 Datasets, 5 Seeds)</h2>
+<h2 id="4-honest-head-to-head-scorecard-limune-v11-vs-meridian-07">4. Honest Head-to-Head Scorecard: LIMUNE (v1.1) vs MERIDIAN 0.7</h2>
+<p>Every major empirical dimension from our 5-seed benchmarks, 6-atlas conformal novelty audit, 50-case unrolling battery, 12-dataset placement/stability audits, and single-A10G scaling suite:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Dimension</th>
+<th style="text-align: left;">LIMUNE (v1.1, Fused Triton)</th>
+<th style="text-align: left;">MERIDIAN 0.7</th>
+<th style="text-align: left;">Leader</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>All-scale <span class="arithmatex">\(R_{NX}\)</span> AUC (Dev 71)</strong></td>
+<td style="text-align: left;"><strong>0.490 (rank 1.41 / 16)</strong></td>
+<td style="text-align: left;">0.476 (rank 2.54)</td>
+<td style="text-align: left;"><strong>LIMUNE</strong> (+0.014, 54-17 wins, <span class="arithmatex">\(P=1.00\)</span>)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>All-scale <span class="arithmatex">\(R_{NX}\)</span> AUC (Held-out 32)</strong></td>
+<td style="text-align: left;"><strong>0.480 (rank 1.56 / 16)</strong></td>
+<td style="text-align: left;">0.479 (rank 1.75)</td>
+<td style="text-align: left;"><strong>LIMUNE</strong> (#1 of 16; leads 26 real sets, ROPE overall)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>All-pairs Global Spearman (Dev / Held-out)</strong></td>
+<td style="text-align: left;"><strong>0.781 / 0.805</strong></td>
+<td style="text-align: left;">0.769 / 0.776</td>
+<td style="text-align: left;"><strong>LIMUNE</strong> (+0.012 dev, +0.029 held-out)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Novelty FDR at <span class="arithmatex">\(q=0.10\)</span> (6 atlases)</strong></td>
+<td style="text-align: left;"><strong>FDP 0.000-0.049 (mean 0.022)</strong></td>
+<td style="text-align: left;">FDP 0.114-0.560 (violates 5/6)</td>
+<td style="text-align: left;"><strong>LIMUNE</strong> (calibrated finite-sample FDR)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Out-of-sample displacement vs full refit</strong></td>
+<td style="text-align: left;"><strong>0.231</strong> (15-NN recall 0.440)</td>
+<td style="text-align: left;">0.283 (15-NN recall 0.414)</td>
+<td style="text-align: left;"><strong>LIMUNE</strong> (18.6% less drift)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>8-seed layout stability (median <span class="arithmatex">\(R^2\)</span>)</strong></td>
+<td style="text-align: left;"><strong>0.935</strong></td>
+<td style="text-align: left;">0.913</td>
+<td style="text-align: left;"><strong>LIMUNE</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Geodesic unrolling quality (26 stress sheets)</strong></td>
+<td style="text-align: left;"><strong>21/26, mean <span class="arithmatex">\(t\)</span>-Sp 0.917</strong></td>
+<td style="text-align: left;">21/26, mean <span class="arithmatex">\(t\)</span>-Sp 0.866</td>
+<td style="text-align: left;"><strong>LIMUNE</strong> (geodesic)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Mega-scale <span class="arithmatex">\(10^7\)</span> Global Spearman (<code>sheet</code> / <code>normal</code> / <code>branch</code>)</strong></td>
+<td style="text-align: left;"><strong>0.712 / 0.525</strong> / 0.914</td>
+<td style="text-align: left;">0.675 / 0.117 / <strong>0.943</strong></td>
+<td style="text-align: left;"><strong>Split</strong> (LIMUNE leads <code>sheet</code> &amp; <code>normal</code> 10M)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Fixed-<span class="arithmatex">\(K=10\)</span> LCMC (Dev / Held-out)</strong></td>
+<td style="text-align: left;">0.475 / 0.450</td>
+<td style="text-align: left;"><strong>0.488 / 0.470</strong></td>
+<td style="text-align: left;">MERIDIAN 0.7 (+0.013 / +0.020)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Overall 7-metric AnchorMap rank (Dev / Held-out)</strong></td>
+<td style="text-align: left;">5.50 / 5.27 (#3; shift -0.22)</td>
+<td style="text-align: left;"><strong>4.27 / 4.09 (#1; shift -0.18)</strong></td>
+<td style="text-align: left;">MERIDIAN 0.7</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Auto sheet detection pass rate</strong></td>
+<td style="text-align: left;">6/26 (24/24 controls)</td>
+<td style="text-align: left;"><strong>21/26 (24/24 controls)</strong></td>
+<td style="text-align: left;">MERIDIAN 0.7</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Single-A10G GPU speed (<code>300k</code> / <code>1M</code> / <code>10M</code>)</strong></td>
+<td style="text-align: left;">13 s / 80-127 s / 2,865-3,532 s</td>
+<td style="text-align: left;"><strong>9 s / 11-12 s / 19-25 s</strong></td>
+<td style="text-align: left;">MERIDIAN 0.7 (Triton cut LIMUNE 3.1-7.0&times; up to 3M)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="why-meridian-07-still-leads-on-lcmc10-7-metric-rank-auto-unrolling-and-mega-scale-speed">Why MERIDIAN 0.7 Still Leads on LCMC@10, 7-Metric Rank, Auto-Unrolling, and Mega-Scale Speed</h3>
+<p>Our own <span class="arithmatex">\(\lambda\)</span>-sweep on the 71 development datasets pinpoints the exact cause: at <strong><span class="arithmatex">\(\lambda = 0\)</span></strong>, LIMUNE's multi-scale KL achieves <strong>LCMC@10 = 0.4901, trustworthiness = 0.9615, continuity = 0.9630, and 10-NN recall = 0.4833</strong>, beating MERIDIAN 0.7 (0.4881, 0.9578, 0.9608, 0.4764) on every single local metric. Raising <span class="arithmatex">\(\lambda\)</span> from 0 to 2 to reach Spearman 0.781 lowers LCMC@10 by -0.0154 (0.4901 to 0.4747). Four specific mechanisms explain the remaining trade-offs:</p>
+<ol>
+<li><strong>Point-level global forces vs rigid neighbourhood translation:</strong> LIMUNE's regular pair graph pulls individual points <span class="arithmatex">\((y_i, y_j)\)</span> directly against the local 10-NN KL gradient, whereas MERIDIAN and AnchorMap apply coarse supernode/patch-level forces that translate entire local neighbourhoods more rigidly (higher centroid Spearman, 0.849 vs 0.827). A stability-gated Voronoi supernode prototype lifted centroid Spearman (0.829 to 0.859) but hurt all-pairs Spearman (0.820 to 0.793), DEMaP, <span class="arithmatex">\(R_{NX}\)</span> AUC, and 8-seed stability (0.882 to 0.868), so we retained the cleaner point-level regular pair graph.</li>
+<li><strong>Post-hoc local chart polish vs single objective:</strong> AnchorMap's 7-metric rank allocates 4 of 7 votes to fixed-<span class="arithmatex">\(K=10\)</span> local metrics. MERIDIAN 0.7 runs a dedicated post-hoc local chart-polishing stage specifically tuned for <span class="arithmatex">\(K=10\)</span> outside any single objective, whereas LIMUNE's adaptive three-scale KL invests 40% of its local budget in mid and coarse scales (<span class="arithmatex">\(K_{\mathrm{mid}}, K_{\max}\)</span>), winning all-scale <span class="arithmatex">\(R_{NX}\)</span> AUC (#1 of 16 on both suites).</li>
+<li><strong>Conservative local horizon (<span class="arithmatex">\(K \le 32\)</span>) in <code>target="auto"</code>:</strong> Thin coiled sheets appear locally flat at <span class="arithmatex">\(K \le 32\)</span>, so held-out <code>rnx32</code> triggers geodesic mode on 6/26 stress sheets while maintaining 24/24 zero false unrolling on non-sheet controls. Raising the horizon to <span class="arithmatex">\(K \le 128\)</span> triggered additional rolls but falsely unrolled the sphere control (<span class="arithmatex">\(z = 2.04\)</span>), so we preserved zero-false-unrolling conservatism.</li>
+<li><strong>Fused Triton kernels vs multi-level GPU ANN:</strong> Fusing LIMUNE's four per-iteration hot paths in Triton delivered <strong>3.1&times; to 7.0&times; end-to-end A10G speedups</strong> from 100k to 3M points (93.3 s to 13.3 s at 300k; 359.2 s to 81.8 s at 1M; 1,883.1 s to 324.5 s at 3M) and <strong>1.6&times; to 2.3&times; at 10M</strong> with identical embeddings; the remaining gap at <span class="arithmatex">\(N \ge 10^6\)</span> reflects MERIDIAN's multi-level GPU ANN index and shorter optimisation schedule rather than a property of the objective.</li>
+</ol>
+<h2 id="5-leave-one-out-ablations-71-datasets-5-seeds">5. Leave-One-Out Ablations (71 Datasets, 5 Seeds)</h2>
 <p>Cells show paired mean difference from frozen default LIMUNE (blue: higher than default; red: lower; <strong>bold</strong>: exceeds 2 standard errors across the 71 datasets).</p>
 <div class="limune-chart-card">
   <div id="chart-ablations"></div>
 </div>
 
-<h2 id="5-publication-figures-full-resolution">5. Publication Figures (Full Resolution)</h2>
+<h2 id="6-publication-figures-full-resolution">6. Publication Figures (Full Resolution)</h2>
 <div class="limune-fig-frame">
   <img src="../assets/figures/fig_bench_cd.png" alt="Development suite CD ranks and Pareto frontier">
   <div class="limune-fig-cap"><strong>Figure 7.</strong> Development suite (71 datasets, 16 methods, 5 seeds): overall 7-metric ranks, all-scale \(R_{NX}\) AUC ranks (#1 LIMUNE at 1.41), and local-versus-global Pareto frontier with LIMUNE's \(\lambda\in[0,8]\) curve.</div>
@@ -858,7 +1008,7 @@
 
 <div class="limune-fig-frame">
   <img src="../assets/figures/fig_scaling.png" alt="Single-GPU scaling and 8-core CPU timing">
-  <div class="limune-fig-cap"><strong>Figure 13.</strong> Scaling on one 24 GB NVIDIA A10G GPU (\(10^5\) to \(10^7\) points) and warmed 8-core CPU races. LIMUNE completes all four \(10^7\)-point benchmarks inside 13.5 to 15.0 GB VRAM.</div>
+  <div class="limune-fig-cap"><strong>Figure 13.</strong> Scaling on one 24 GB NVIDIA A10G GPU (\(10^5\) to \(10^7\) points) and warmed 8-core CPU races. Fused Triton GPU kernels (solid blue) accelerate LIMUNE 3.1&times; to 7.0&times; up to 3M points and 1.6&times; to 2.3&times; at 10M points over the pure-PyTorch reference (dashed blue), completing all four \(10^7\)-point benchmarks inside 15.4 to 17.7 GB VRAM with flat global distance correlation (branching Spearman 0.914 at 10M).</div>
 </div>
 
 
