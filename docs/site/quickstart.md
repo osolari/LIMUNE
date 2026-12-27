@@ -49,21 +49,22 @@ Y_big = model_big.fit_transform(X_10M)
 ## Out-of-Sample Placement & Conformal Novelty Testing
 
 ```python
-from limune import LIMUNE, benjamini_hochberg, benjamini_yekutieli
+import limune
 
-# Fit reference atlas (pass labels `y_ref` to enable class-stratified Mondrian calibration)
-model = LIMUNE(lam=2.0, seed=0).fit(X_ref, y=y_ref)
+# Fit reference atlas (pooled conformal calibration)
+model = limune.LIMUNE(lam=2.0, seed=0).fit(X_ref)
 
 # Place unseen query points without moving the reference map
 Y_query = model.transform(X_query)
 
-# Pooled split-conformal p-values (Benjamini-Hochberg guarantees finite-sample FDR <= q)
-p_pooled = model.novelty_pvalues(X_query, mode="pooled")
-is_novel = benjamini_hochberg(p_pooled, q=0.10)
+# Pooled split-conformal p-values (Benjamini-Hochberg guarantees finite-sample FDR <= alpha)
+p_pooled = model.novelty_pvalues(X_query)
+is_novel = limune.benjamini_hochberg(p_pooled, alpha=0.10)
 
-# Class-conditional Mondrian p-values (Benjamini-Yekutieli under per-class dependence)
-p_mond = model.novelty_pvalues(X_query, mode="mondrian")
-is_novel_mond = benjamini_yekutieli(p_mond, q=0.10)
+# Class-conditional Mondrian calibration (pass reference labels; Benjamini-Yekutieli FDR)
+model_m = limune.LIMUNE(lam=2.0, seed=0).fit(X_ref, labels=y_ref)
+p_mond = model_m.novelty_pvalues(X_query)
+is_novel_mond = limune.benjamini_yekutieli(p_mond, alpha=0.10)
 ```
 
 ## Single-Cell `AnnData` Integration

@@ -92,11 +92,11 @@ $$
 ## Quickstart
 
 ```python
-from limune import LIMUNE, benjamini_hochberg
+import limune
 
-model = LIMUNE(lam=2.0, target="ambient", seed=0)   # target: "ambient", "geodesic", "diffusion", "auto"
-Y = model.fit_transform(X)                          # X: (N, D) array
-Y_new = model.transform(X_new)                      # conditional placement, reference fixed
-pvals = model.novelty_pvalues(X_new)                # finite-sample split-conformal p-values
-novel = benjamini_hochberg(pvals, q=0.10)           # rigorous FDR control
+model = limune.LIMUNE(lam=2.0, target="ambient", seed=0)  # "ambient", "geodesic", "diffusion", "auto"
+Y = model.fit_transform(X)                                # X: (N, D) array
+Y_new = model.transform(X_new)                            # conditional placement, reference fixed
+pvals = model.novelty_pvalues(X_new)                      # finite-sample split-conformal p-values
+novel = limune.benjamini_hochberg(pvals, alpha=0.10)      # rigorous FDR control
 ```

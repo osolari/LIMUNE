@@ -42,3 +42,39 @@ python scripts/paper_figures.py --results-root results \
 Benchmark runs were executed on NVIDIA A10G (24\,GB) and L4 (24\,GB) GPUs inside a pinned
 Apptainer container; controlled CPU timings were measured on an Apple M4 Pro. Seeds are fixed
 throughout.
+
+\section{Python usage example}
+\label{app:usage}
+
+Assuming \texttt{limune} is installed, the snippet below shows a complete workflow: fitting a
+reference embedding, projecting unseen queries onto the frozen map (\cref{eq:transform}),
+flagging out-of-distribution queries with finite-sample FDR control (\cref{eq:conformal}), and
+enabling the optional 200k streaming atlas for multi-million-point datasets
+(\cref{sec:algorithm}).
+\begingroup\small\setstretch{0.9}
+\begin{verbatim}
+import limune
+
+# 1. Fit a reference map (device="auto" selects CUDA when available).
+#    Set target="auto" to detect developable sheets via Gauss developability,
+#    or target="ambient" (default) / "geodesic" / "diffusion".
+model = limune.LIMUNE(lam=2.0, target="auto", seed=0)
+Y_ref = model.fit_transform(X_ref)          # (N_ref, 2) float32 array
+
+# 2. Place unseen points without moving the reference map (eq. 9).
+Y_new = model.transform(X_new)              # (N_new, 2) float32 array
+
+# 3. Finite-sample split-conformal novelty detection at nominal FDR alpha = 0.10.
+pvals = model.novelty_pvalues(X_new)        # pooled conformal p-values
+is_novel = limune.benjamini_hochberg(pvals, alpha=0.10)
+
+# Class-stratified Mondrian calibration (when reference class labels exist):
+model_m = limune.LIMUNE(lam=2.0, seed=0).fit(X_ref, labels=y_ref)
+pvals_m = model_m.novelty_pvalues(X_new)
+is_novel_m = limune.benjamini_yekutieli(pvals_m, alpha=0.10)
+
+# 4. Mega-scale streaming atlas (10^6 to 10^7 points inside ~9.5 GB VRAM).
+big = limune.LIMUNE(lam=2.0, atlas_size=200_000, novelty=False, seed=0)
+Y_big = big.fit_transform(X_big)
+\end{verbatim}
+\endgroup
