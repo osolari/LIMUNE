@@ -12,10 +12,10 @@ are intentionally excluded from git via `.gitignore`:
 | Directory / File | Size (NFS) | Contents | How to pull locally |
 | :--- | :---: | :--- | :--- |
 | `data/` | ~16 GB | 140 cached dataset files (71 dev + 32 held-out + Core-13 + synthetic) | `./scripts/sync_artifacts.sh pull-data` |
-| `runs/` | ~2.1 GB (`1.9 GB` tar.gz) | **15,125** `.npy` embeddings (16 methods × 5 seeds across Dev71 & Heldout32, 19 ablation arms × 71 × 5, Core-13 extras) | `./scripts/sync_artifacts.sh pull-zenodo <RECORD_ID>` or `pull-runs` |
+| `runs/` | ~2.1 GB (`1.9 GB` tar.gz) | **15,125** `.npy` embeddings (16 methods × 5 seeds across Dev71 & Heldout32, 19 ablation arms × 71 × 5, Core-13 extras) | `./scripts/sync_artifacts.sh pull-zenodo 25701777` or `pull-runs` |
 | `containers/` | ~11 GB | Pinned Apptainer `.sif` images (main PyTorch/CUDA + RAPIDS cuML) | Built via `Dockerfile` / `Dockerfile.gpu_ext` |
-| `results/*/*.npz` | ~16 MB tar.gz | Compact figure archives (`gallery_maps.npz`, `unroll_gallery.npz`, `scaling_density_maps.npz`, `digits_maps.npz`, `roll_maps.npz`) | `./scripts/sync_artifacts.sh pull-zenodo <RECORD_ID>` or `pull-npz` |
-| `release_artifacts/` | ~1.92 GB (local, gitignored) | Ready-to-upload Zenodo bundle (`runs_v1.1.tar.gz`, `figure_npz_v1.1.tar.gz`, `results_csv_v1.1.tar.gz`, `limune-paper-v1.1.pdf`, `SHA256SUMS.txt`) | Upload to Zenodo / GitHub Release `v1.1` |
+| `results/*/*.npz` | ~16 MB tar.gz | Compact figure archives (`gallery_maps.npz`, `unroll_gallery.npz`, `scaling_density_maps.npz`, `digits_maps.npz`, `roll_maps.npz`) | `./scripts/sync_artifacts.sh pull-zenodo 25701777` or `pull-npz` |
+| `release_artifacts/` | ~1.92 GB (local, gitignored) | Zenodo (`10.5281/zenodo.25701777`) & GitHub Release `v1.1.1` bundle (`runs_v1.1.tar.gz`, `figure_npz_v1.1.tar.gz`, `results_csv_v1.1.1.tar.gz`, `limune-paper-v1.1.1.pdf`, `limune-arxiv-v1.1.1.tar.gz`, `SHA256SUMS.txt`) | Live at <https://doi.org/10.5281/zenodo.25701777> & GitHub Release `v1.1.1` |
 
 All tabular results (`results/**/*.csv`) and manifests (`results/**/*.json`) **are tracked in git**,
 so every table, statistical test, and non-scatter figure is reproducible directly from this repo.

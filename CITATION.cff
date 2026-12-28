@@ -2,6 +2,7 @@ cff-version: 1.2.0
 message: "If you use LIMUNE in your research, please cite the software and preprint below."
 title: "LIMUNE: Multi-Scale Neighbour Embedding with a Distance Likelihood for Local and Global Structure"
 version: 1.1.1
+doi: 10.5281/zenodo.25701777
 date-released: "2026-12-27"
 license: MIT
 repository-code: "https://github.com/osolari/LIMUNE"
@@ -25,4 +26,5 @@ preferred-citation:
       given-names: "Omid Shams"
       affiliation: "sAIm Labs"
   year: 2026
+  doi: 10.5281/zenodo.25701777
   url: "https://github.com/osolari/LIMUNE/releases/tag/v1.1.1"

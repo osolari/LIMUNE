@@ -3,9 +3,11 @@
 ## Installation
 
 ```bash
+pip install limune
+# Or from source with development and benchmark extras:
 git clone https://github.com/osolari/LIMUNE.git
 cd LIMUNE
-pip install -e ".[dev]"
+pip install -e ".[dev,bench]"
 pytest -q
 ```
 
@@ -37,10 +39,11 @@ Y_geo = LIMUNE(lam=2.0, target="geodesic", seed=0).fit_transform(X_sheet)
 Y_auto = LIMUNE(lam=2.0, target="auto", seed=0).fit_transform(X)
 ```
 
-## Mega-Scale Streaming Atlas (\(10^6\) to \(10^7\) Points)
+## Mega-Scale 200k-Subsample Streaming (\(10^6\) to \(10^7\) Points)
 
 ```python
-# Optional density-tempered 200k-point atlas + fused Triton conditional MAP projection:
+# Optional density-tempered 200k-point subsample + fused Triton conditional MAP projection
+# (architecturally matching MERIDIAN 0.7's 200k-subsample mode above N = 250,000):
 # 1M points in 19-35 s, 3M in 44.7 s, 10M in 138-155 s inside a flat 9.5 GB VRAM budget
 model_big = LIMUNE(lam=2.0, atlas_size=200_000, novelty=False, seed=0)
 Y_big = model_big.fit_transform(X_10M)

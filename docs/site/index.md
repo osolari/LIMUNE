@@ -19,7 +19,7 @@ hide:
         <a class="limune-btn limune-btn-primary" href="benchmarks/">Explore Live Benchmarks</a>
         <a class="limune-btn limune-btn-secondary" href="assets/limune-paper.pdf" target="_blank">Read Paper PDF (v1.1.1)</a>
         <a class="limune-btn limune-btn-secondary" href="https://github.com/osolari/LIMUNE/releases/tag/v1.1.1" target="_blank">GitHub Release &amp; Archives</a>
-        <a class="limune-btn limune-btn-secondary" href="quickstart/">Quickstart &amp; PyPI</a>
+        <a class="limune-btn limune-btn-secondary" href="https://doi.org/10.5281/zenodo.25701777" target="_blank">Zenodo (10.5281/zenodo.25701777)</a>
       </div>
     </div>
     <div class="limune-sim-box">
@@ -99,7 +99,8 @@ $$
 
 - **PyPI:** `pip install limune` (<https://pypi.org/project/limune/>)
 - **GitHub & Release `v1.1.1`:** <https://github.com/osolari/LIMUNE> &middot; <https://github.com/osolari/LIMUNE/releases/tag/v1.1.1>
-- **Zenodo Benchmark Archive & arXiv Preprint:** metadata in `.zenodo.json` & `CITATION.cff` (<https://zenodo.org/search?q=LIMUNE> &middot; <https://arxiv.org/search/?query=LIMUNE+Multi-Scale+Neighbour+Embedding&searchtype=all>)
+- **Zenodo Archive (`10.5281/zenodo.25701777`):** <https://doi.org/10.5281/zenodo.25701777>
+- **arXiv Preprint:** <https://arxiv.org/search/?query=LIMUNE+Multi-Scale+Neighbour+Embedding&searchtype=all>
 
 ```python
 import limune

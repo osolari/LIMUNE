@@ -58,8 +58,7 @@ case "$CMD" in
         echo "Pulled data/$PATTERN from $HOST"
         ;;
     pull-zenodo)
-        REC="${1:-${LIMUNE_ZENODO_RECORD:-}}"
-        [ -n "$REC" ] || { echo "Usage: $0 pull-zenodo <ZENODO_RECORD_ID>" >&2; exit 2; }
+        REC="${1:-${LIMUNE_ZENODO_RECORD:-25701777}}"
         BASE="https://zenodo.org/records/${REC}/files"
         mkdir -p "$ROOT/release_artifacts"
         for F in runs_v1.1.tar.gz figure_npz_v1.1.tar.gz SHA256SUMS.txt; do
