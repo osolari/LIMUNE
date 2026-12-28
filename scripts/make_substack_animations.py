@@ -257,18 +257,17 @@ def make_swiss_roll_gif(out_path: Path) -> None:
 
     init_spiral_raw, _ = _project_3d(X, azim_deg=0.0, elev_deg=15.0)
 
-    # Dense early frames during dramatic uncoiling + smooth settling frames
+    # Dense early frames during dramatic uncoiling + smooth settling through iter 300
     rec_iters = set(
         list(range(1, 36, 1))
         + list(range(36, 120, 3))
-        + list(range(120, 240, 5))
-        + list(range(240, 651, 16))
+        + list(range(120, 301, 5))
     )
-    rec_iters.add(650)
+    rec_iters.add(300)
 
     tr = _run_traced_limune(
         X, lam=0.8, target="geodesic", global_model="gauss", pair_graph="regular",
-        init_override=init_spiral_raw, max_iter=650, n_early=200,
+        init_override=init_spiral_raw, max_iter=300, n_early=150,
         record_iters=rec_iters, seed=0,
     )
     raw_frames = tr["frames"]
@@ -404,8 +403,8 @@ def make_swiss_roll_gif(out_path: Path) -> None:
         # Clean full-width live training curves underneath the hero canvas
         ax_tel = fig.add_axes([0.095, 0.085, 0.865, 0.155])
         ax_tel.set_facecolor("#ffffff")
-        ax_tel.axvspan(0, 200, color="#eff6ff", alpha=0.72, zorder=0)
-        ax_tel.axvline(200, color="#94a3b8", lw=0.9, ls="--", zorder=1)
+        ax_tel.axvspan(0, 150, color="#eff6ff", alpha=0.72, zorder=0)
+        ax_tel.axvline(150, color="#94a3b8", lw=0.9, ls="--", zorder=1)
         ax_tel.plot(iters_arr[: curve_idx + 1], sp_arr[: curve_idx + 1],
                     color="#1d4ed8", lw=2.1, label="Unrolling t-Spearman", zorder=3)
         ax_tel.plot(iters_arr[: curve_idx + 1], r10_arr[: curve_idx + 1],
@@ -418,8 +417,8 @@ def make_swiss_roll_gif(out_path: Path) -> None:
         ax_tel.set_xlabel("Optimisation iteration t", fontsize=8.2, color="#334155", labelpad=3)
         ax_tel.set_ylabel("Fidelity", fontsize=8.2, color="#334155")
         ax_tel.tick_params(labelsize=7.5, colors="#475569")
-        ax_tel.text(100, 0.24, "Warm-up (4x attraction + Jacobi)", fontsize=7.1, color="#2563eb", ha="center", style="italic")
-        ax_tel.text(295, 0.24, "Exact single objective", fontsize=7.1, color="#475569", ha="center", style="italic")
+        ax_tel.text(75, 0.24, "Warm-up (4x attraction + Jacobi)", fontsize=7.0, color="#2563eb", ha="center", style="italic")
+        ax_tel.text(225, 0.62, "Exact single objective", fontsize=7.1, color="#475569", ha="center", style="italic")
         ax_tel.legend(loc="lower right", ncol=2, fontsize=7.5, frameon=True,
                       facecolor="white", framealpha=0.95, edgecolor="#cbd5e1", columnspacing=1.1)
         ax_tel.spines["top"].set_visible(False)
@@ -446,13 +445,13 @@ def make_swiss_roll_gif(out_path: Path) -> None:
         pil_frames.append(_render_single_frame(Y3, bx_i, by_i, p_lbl, p_fc, p_ec, p_tc, m_txt, 0, dep3, d_str))
         durations_ms.append(dur_i)
 
-    # 2. Render real LIMUNE optimisation frames (iter 1 -> 650)
+    # 2. Render real LIMUNE optimisation frames (iter 1 -> 300)
     total_opt = len(frames)
     for f_idx in range(1, total_opt):
         it_now, Y_now, _, _ = frames[f_idx]
         sp_now = sp_arr[f_idx]
         r10_now = r10_arr[f_idx]
-        if it_now <= 200:
+        if it_now <= 150:
             p_lbl, p_fc, p_ec, p_tc = f"Uncoiling + Jacobi Step (iter {it_now})", "#dbeafe", "#2563eb", "#1e3a8a"
         elif f_idx < total_opt - 1:
             p_lbl, p_fc, p_ec, p_tc = f"Exact Single Objective (iter {it_now})", "#e0e7ff", "#1e3a8a", "#1e1b4b"
@@ -518,11 +517,11 @@ def make_clustering_gif(out_path: Path) -> None:
 
     # Identical random init so viewer sees the objective itself creating clusters AND global layout!
     init_rand = rng.normal(scale=1.0, size=(n, 2)).astype(np.float32)
-    rec = set(list(range(1, 30, 1)) + list(range(30, 120, 3)) + list(range(120, 260, 6)) + list(range(260, 451, 15)) + [450])
+    rec = set(list(range(1, 30, 1)) + list(range(30, 120, 3)) + list(range(120, 301, 6)) + [300])
 
-    tr_local = _run_traced_limune(X, lam=0.0, target="ambient", pair_graph="regular", init_override=init_rand, max_iter=450, n_early=180, record_iters=rec, seed=0)
-    tr_bip = _run_traced_limune(X, lam=2.5, target="ambient", pair_graph="bipartite", n_landmarks=24, init_override=init_rand, max_iter=450, n_early=180, record_iters=rec, seed=0)
-    tr_reg = _run_traced_limune(X, lam=2.0, target="ambient", pair_graph="regular", init_override=init_rand, max_iter=450, n_early=180, record_iters=rec, seed=0)
+    tr_local = _run_traced_limune(X, lam=0.0, target="ambient", pair_graph="regular", init_override=init_rand, max_iter=300, n_early=150, record_iters=rec, seed=0)
+    tr_bip = _run_traced_limune(X, lam=2.5, target="ambient", pair_graph="bipartite", n_landmarks=24, init_override=init_rand, max_iter=300, n_early=150, record_iters=rec, seed=0)
+    tr_reg = _run_traced_limune(X, lam=2.0, target="ambient", pair_graph="regular", init_override=init_rand, max_iter=300, n_early=150, record_iters=rec, seed=0)
 
     sub_idx = rng.choice(n, size=450, replace=False)
     D_hi = pdist(X[sub_idx])
@@ -566,12 +565,12 @@ def make_clustering_gif(out_path: Path) -> None:
                  "3 macro-groups x 2 sister clusters in 16-D  |  Same multi-scale KL, different global graph",
                  fontsize=8.6, color="#64748b", va="center")
 
-        if it_now <= 180:
-            p_lbl, p_fc, p_ec, p_tc = f"Warm-up: 4x attraction (iter {it_now} / 450)", "#dbeafe", "#2563eb", "#1e3a8a"
+        if it_now <= 150:
+            p_lbl, p_fc, p_ec, p_tc = f"Warm-up: 4x attraction (iter {it_now} / 300)", "#dbeafe", "#2563eb", "#1e3a8a"
         elif idx < n_f - 1:
-            p_lbl, p_fc, p_ec, p_tc = f"Exact Single Objective (iter {it_now} / 450)", "#e0e7ff", "#1e3a8a", "#1e1b4b"
+            p_lbl, p_fc, p_ec, p_tc = f"Exact Single Objective (iter {it_now} / 300)", "#e0e7ff", "#1e3a8a", "#1e1b4b"
         else:
-            p_lbl, p_fc, p_ec, p_tc = "Converged Stationary Point (iter 450)", "#dcfce7", "#15803d", "#14532d"
+            p_lbl, p_fc, p_ec, p_tc = "Converged Stationary Point (iter 300)", "#dcfce7", "#15803d", "#14532d"
 
         fig.text(0.97, 0.946, p_lbl, fontsize=8.4, fontweight="bold", color=p_tc,
                  ha="right", va="center",
@@ -610,8 +609,8 @@ def make_clustering_gif(out_path: Path) -> None:
         # Clean full-width live Global Spearman training curve underneath
         ax_tel = fig.add_axes([0.085, 0.082, 0.885, 0.145])
         ax_tel.set_facecolor("#ffffff")
-        ax_tel.axvspan(0, 180, color="#eff6ff", alpha=0.72, zorder=0)
-        ax_tel.axvline(180, color="#94a3b8", lw=0.9, ls="--", zorder=1)
+        ax_tel.axvspan(0, 150, color="#eff6ff", alpha=0.72, zorder=0)
+        ax_tel.axvline(150, color="#94a3b8", lw=0.9, ls="--", zorder=1)
         ax_tel.plot(iters_c[: idx + 1], sp_reg_a[: idx + 1], color="#1d4ed8", lw=2.1, label="LIMUNE regular pairs", zorder=4)
         ax_tel.plot(iters_c[: idx + 1], sp_bip_a[: idx + 1], color="#d97706", lw=1.6, ls="--", label="Bipartite landmarks", zorder=3)
         ax_tel.plot(iters_c[: idx + 1], sp_loc_a[: idx + 1], color="#64748b", lw=1.6, ls=":", label="Local KL only", zorder=2)
@@ -624,8 +623,8 @@ def make_clustering_gif(out_path: Path) -> None:
         ax_tel.set_xlabel("Optimisation iteration t", fontsize=8.1, color="#334155", labelpad=3)
         ax_tel.set_ylabel("Global\nSpearman", fontsize=7.9, color="#334155")
         ax_tel.tick_params(labelsize=7.4, colors="#475569")
-        ax_tel.text(90, 0.04, "Warm-up (4x attraction)", fontsize=7.0, color="#2563eb", ha="center", style="italic")
-        ax_tel.text(315, 0.69, "Exact single objective", fontsize=7.0, color="#475569", ha="center", style="italic")
+        ax_tel.text(75, 0.04, "Warm-up (4x attraction)", fontsize=7.0, color="#2563eb", ha="center", style="italic")
+        ax_tel.text(225, 0.69, "Exact single objective", fontsize=7.0, color="#475569", ha="center", style="italic")
         ax_tel.legend(loc="lower right", ncol=3, fontsize=7.1, frameon=True,
                       facecolor="white", framealpha=0.95, edgecolor="#cbd5e1", columnspacing=1.0)
         ax_tel.spines["top"].set_visible(False)
