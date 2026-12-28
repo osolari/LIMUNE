@@ -68,11 +68,11 @@ Every major empirical dimension from our 5-seed benchmarks, 6-atlas conformal no
 | **Out-of-sample displacement vs full refit** | **0.231** (15-NN recall 0.440) | 0.283 (15-NN recall 0.414) | **LIMUNE** (18.6% less drift) |
 | **8-seed layout stability (median \(R^2\))** | **0.935** | 0.913 | **LIMUNE** |
 | **Geodesic unrolling quality (26 stress sheets)** | **21/26, mean \(t\)-Sp 0.917** | 21/26, mean \(t\)-Sp 0.866 | **LIMUNE** (geodesic) |
-| **Mega-scale \(10^7\) Global Spearman (`nested` / `sheet` / `normal`)** | **0.829 / 0.684 / 0.293** *(200k atlas)* | 0.781 / 0.675 / 0.117 | **LIMUNE** (leads 3/4 at \(10^7\); `nested` purity 99.998%) |
+| **Mega-scale \(10^7\) Global Spearman (`nested` / `sheet` / `normal`)** | **0.829 / 0.684 / 0.293** *(200k subsample)* | 0.781 / 0.675 / 0.117 *(200k sub. >250k)* | **LIMUNE** (leads 3/4 at \(10^7\); `nested` purity 99.998%) |
 | **Fixed-\(K=10\) LCMC (Dev / Held-out)** | 0.475 / 0.450 | **0.488 / 0.470** | MERIDIAN 0.7 (+0.013 / +0.020) |
 | **Overall 7-metric AnchorMap rank (Dev / Held-out)** | 5.50 / 5.27 (#3; shift -0.22) | **4.27 / 4.09 (#1; shift -0.18)** | MERIDIAN 0.7 |
 | **Auto sheet unrolling (50-case battery)** | **21/26, \(t\)-Sp 0.906 (24/24 controls)** | 21/26, \(t\)-Sp 0.866 (24/24 controls) | **LIMUNE** (+0.040 mean \(t\)-Sp, 0.1 s test) |
-| **Single-A10G GPU speed (`300k` / `1M` / `3M` / `10M`)** | 10 s / 19-35 s / **45 s** / 138-155 s *(200k atlas, 9.5 GB flat)* | **9 s / 11-12 s / 15 s / 19-25 s** *(200k atlas, 8.6 GB)* | MERIDIAN 0.7 (faster at \(10^7\); LIMUNE beats AnchorMap at 3M) |
+| **Single-A10G GPU speed (`300k` / `1M` / `3M` / `10M`)** | 10 s / 19-35 s / **45 s** / 138-155 s *(200k sub., 9.5 GB flat)* | **9 s / 11-12 s / 15 s / 19-25 s** *(200k sub. >250k, 8.6 GB)* | MERIDIAN 0.7 (faster at \(10^7\); LIMUNE beats AnchorMap at 3M) |
 
 ### Why MERIDIAN 0.7 Still Leads on LCMC@10, 7-Metric Rank, and Mega-Scale Speed
 
@@ -81,7 +81,7 @@ Our own \(\lambda\)-sweep on the 71 development datasets pinpoints the exact cau
 1. **Point-level global forces vs rigid neighbourhood translation:** LIMUNE's regular pair graph pulls individual points \((y_i, y_j)\) directly against the local 10-NN KL gradient, whereas MERIDIAN and AnchorMap apply coarse supernode/patch-level forces that translate entire local neighbourhoods more rigidly (higher centroid Spearman, 0.849 vs 0.827). A stability-gated Voronoi supernode prototype lifted centroid Spearman (0.829 to 0.859) but hurt all-pairs Spearman (0.820 to 0.793), DEMaP, \(R_{NX}\) AUC, and 8-seed stability (0.882 to 0.868), so we retained the cleaner point-level regular pair graph.
 2. **Post-hoc local chart polish vs single objective:** AnchorMap's 7-metric rank allocates 4 of 7 votes to fixed-\(K=10\) local metrics. MERIDIAN 0.7 runs a dedicated post-hoc local chart-polishing stage specifically tuned for \(K=10\) outside any single objective, whereas LIMUNE's adaptive three-scale KL invests 40% of its local budget in mid and coarse scales (\(K_{\mathrm{mid}}, K_{\max}\)), winning all-scale \(R_{NX}\) AUC (#1 of 16 on both suites).
 3. **Automatic sheet unrolling (closed via Gauss's Theorema Egregium):** The pre-registered benchmark kept `target="ambient"` frozen, and our initial held-out `rnx32` screen only triggered on 6/26 coiled sheets. Replacing it with our 0.1 s Gauss-developability test (`geo_r >= 0.93`, `r_gain >= 0.04`, `stretch90 >= 1.60`) closed the gap completely: `LIMUNE(target="auto")` now passes **21/26 stress sheets** with higher mean \(t\)-Spearman (**0.906 vs 0.866**) and **24/24 zero false unrolling** (control Spearman **0.850 vs 0.841**).
-4. **Full-\(N\) joint optimisation vs 200k-atlas streaming above \(N = 250{,}000\):** Fusing LIMUNE's four per-iteration hot paths in Triton delivered **3.1&times; to 7.0&times; full-\(N\) A10G speedups** from 100k to 3M points (8.8 s at 100k; 13.3 s at 300k; 81.8 s at 1M; 324.5 s at 3M) and **1.6&times; to 2.3&times; at 10M**. At full-\(N\) parity (\(N = 100\text{k}\)), LIMUNE's Triton kernels match MERIDIAN 0.7 per iteration (**11.7 vs 13.2 ms/iter** across 750 vs 260 iterations). Enabling LIMUNE's matching density-tempered streaming atlas (`atlas_size=200_000`) with fused Triton conditional MAP Newton kernels cuts \(10^7\)-point runtime **20&times; to 25&times;** (**10.0 s** at 300k, **19 to 35 s** at 1M, **44.7 s** at 3M, beating AnchorMap's 71.7 s, and **138 to 155 s** at 10M) inside a flat **9.4 to 9.6 GB VRAM** budget while beating MERIDIAN 0.7 in \(10^7\)-point global Spearman on 3 of 4 datasets (`nested` 0.829 vs 0.781, `sheet` 0.684 vs 0.675, `normal` 0.293 vs 0.117). MERIDIAN 0.7 remains 5&times; to 6&times; faster at \(10^7\) because its single-pass projection avoids iterative multi-scale Newton refinement across 216 atlas neighbours per query.
+4. **Full-\(N\) joint optimisation vs 200k-subsample streaming above \(N = 250{,}000\):** Fusing LIMUNE's four per-iteration hot paths in Triton delivered **3.1&times; to 7.0&times; full-\(N\) A10G speedups** from 100k to 3M points (8.8 s at 100k; 13.3 s at 300k; 81.8 s at 1M; 324.5 s at 3M) and **1.6&times; to 2.3&times; at 10M**. At full-\(N\) parity (\(N = 100\text{k}\)), LIMUNE's Triton kernels match MERIDIAN 0.7 per iteration (**11.7 vs 13.2 ms/iter** across 750 vs 260 iterations). Above \(N = 250{,}000\), MERIDIAN 0.7 switches to fitting a 200k subsample and streaming the remaining points; enabling LIMUNE's matching density-tempered 200k-subsample mode (`atlas_size=200_000`) with fused Triton conditional MAP Newton kernels cuts \(10^7\)-point runtime **20&times; to 25&times;** (**10.0 s** at 300k, **19 to 35 s** at 1M, **44.7 s** at 3M, beating AnchorMap's 71.7 s, and **138 to 155 s** at 10M) inside a flat **9.4 to 9.6 GB VRAM** budget while beating MERIDIAN 0.7 in \(10^7\)-point global Spearman on 3 of 4 datasets (`nested` 0.829 vs 0.781, `sheet` 0.684 vs 0.675, `normal` 0.293 vs 0.117). MERIDIAN 0.7 remains 5&times; to 6&times; faster at \(10^7\) because its single-pass projection avoids iterative multi-scale Newton refinement across 216 subsample neighbours per query.
 
 ## 5. Leave-One-Out Ablations (71 Datasets, 5 Seeds)
 
@@ -95,35 +95,35 @@ Cells show paired mean difference from frozen default LIMUNE (blue: higher than 
 
 <div class="limune-fig-frame">
   <img src="../assets/figures/fig_bench_cd.png" alt="Development suite CD ranks and Pareto frontier">
-  <div class="limune-fig-cap"><strong>Figure 7.</strong> Development suite (71 datasets, 16 methods, 5 seeds): overall 7-metric ranks, all-scale \(R_{NX}\) AUC ranks (#1 LIMUNE at 1.41), and fixed-\(K=10\) local-versus-global Pareto frontier with LIMUNE's \(\lambda\in[0,8]\) curve.</div>
+  <div class="limune-fig-cap"><strong>Figure 8.</strong> Development suite (71 datasets, 16 methods, 5 seeds): overall 7-metric ranks, all-scale \(R_{NX}\) AUC ranks (#1 LIMUNE at 1.41), and fixed-\(K=10\) local-versus-global Pareto frontier with LIMUNE's \(\lambda\in[0,8]\) curve.</div>
 </div>
 
 <div class="limune-fig-frame">
   <img src="../assets/figures/fig_multiscale_dominance.png" alt="All-scale Pareto dominance, R_NX(K) spectrum, and 103-dataset win waterfall">
-  <div class="limune-fig-cap"><strong>Figure 8.</strong> All-scale Pareto dominance and neighbourhood spectra across 103 datasets: (a)-(b) LIMUNE sits strictly top-right on \((R_{NX}\text{ AUC}, \text{All-pairs Spearman})\) ahead of all 15 competitors on Dev 71 and both MERIDIAN 0.7 and AnchorMap on Held-out 32; (c) scale-by-scale \(R_{NX}(K)\) spectrum across 12 real sets showing LIMUNE's +0.025 meso-scale lead over MERIDIAN 0.7 and +0.22 global lead over t-SNE/UMAP; (d) paired \(R_{NX}\) AUC wins across all 103 datasets (95/103 vs AnchorMap, 70/103 vs MERIDIAN 0.7).</div>
+  <div class="limune-fig-cap"><strong>Figure 9.</strong> All-scale Pareto dominance and neighbourhood spectra across 103 datasets: (a)-(b) LIMUNE sits strictly top-right on \((R_{NX}\text{ AUC}, \text{All-pairs Spearman})\) ahead of all 15 competitors on Dev 71 and both MERIDIAN 0.7 and AnchorMap on Held-out 32; (c) scale-by-scale \(R_{NX}(K)\) spectrum across 12 real sets showing LIMUNE's +0.025 meso-scale lead over MERIDIAN 0.7 and +0.22 global lead over t-SNE/UMAP; (d) paired \(R_{NX}\) AUC wins across all 103 datasets (95/103 vs AnchorMap, 70/103 vs MERIDIAN 0.7).</div>
 </div>
 
 <div class="limune-fig-frame">
   <img src="../assets/figures/fig_heldout_audit.png" alt="Pre-registered held-out evaluation and overfitting audit">
-  <div class="limune-fig-cap"><strong>Figure 9.</strong> Pre-registered held-out audit (32 disjoint datasets, zero post-freeze tuning): (a) Bayesian signed-rank posteriors for (P1), (b) non-inferiority intervals for (P2) and (P3), and (c) development-vs-held-out generalisation audit.</div>
+  <div class="limune-fig-cap"><strong>Figure 10.</strong> Pre-registered held-out audit (32 disjoint datasets, zero post-freeze tuning): (a) Bayesian signed-rank posteriors for (P1), (b) non-inferiority intervals for (P2) and (P3), and (c) development-vs-held-out generalisation audit.</div>
 </div>
 
 <div class="limune-fig-frame">
   <img src="../assets/figures/fig_secondary_audits.png" alt="Secondary audits: unrolling, conformal FDR, OOS placement, stability">
-  <div class="limune-fig-cap"><strong>Figure 12.</strong> Secondary audits: (a) 50-case unrolling battery, (b) 6-atlas conformal FDR calibration, (c) 12-dataset out-of-sample placement displacement vs full refit, and (d) 8-seed Procrustes \(R^2\) stability.</div>
+  <div class="limune-fig-cap"><strong>Figure 13.</strong> Secondary audits: (a) 50-case unrolling battery, (b) 6-atlas conformal FDR calibration, (c) 12-dataset out-of-sample placement displacement vs full refit, and (d) 8-seed Procrustes \(R^2\) stability.</div>
 </div>
 
 <div class="limune-fig-frame">
   <img src="../assets/figures/fig_novelty_calibration.png" alt="Per-atlas FDR control, OOS drift dumbbell, and regular-pair hub fix">
-  <div class="limune-fig-cap"><strong>Figure 13.</strong> Calibrated inference and regular-pair hub elimination: (a) realised FDP at \(q=0.10\) across all 6 real atlases (LIMUNE 0/6 violations vs MERIDIAN 0.7 5/6 violations up to 0.560); (b) paired OOS refit drift across 12 datasets (-18.6%); (c) 71-dataset paired gains of regular pair graph over bipartite landmarks (+0.059 Spearman, hub inflation 1.41&times; to 1.08&times;).</div>
+  <div class="limune-fig-cap"><strong>Figure 14.</strong> Calibrated inference and regular-pair hub elimination: (a) realised FDP at \(q=0.10\) across all 6 real atlases (LIMUNE 0/6 violations vs MERIDIAN 0.7 5/6 violations up to 0.560); (b) paired OOS refit drift across 12 datasets (-18.6%); (c) 71-dataset paired gains of regular pair graph over bipartite landmarks (+0.059 Spearman, hub inflation 1.41&times; to 1.08&times;).</div>
 </div>
 
 <div class="limune-fig-frame">
   <img src="../assets/figures/fig_megascale_scorecard.png" alt="10M-point global Spearman and 12-dimension head-to-head scorecard">
-  <div class="limune-fig-cap"><strong>Figure 14.</strong> (a) 10M-point global Spearman across all four mega-scale benchmarks (LIMUNE leads MERIDIAN 0.7 on 3/4 datasets, including 0.829 vs 0.781 with 99.998% purity on <code>nested</code>); (b) visual 12-dimension head-to-head scorecard contrasting LIMUNE's 9 leads (blue) against MERIDIAN 0.7's 3 leads (red).</div>
+  <div class="limune-fig-cap"><strong>Figure 15.</strong> (a) 10M-point global Spearman across all four mega-scale benchmarks (LIMUNE leads MERIDIAN 0.7 on 3/4 datasets, including 0.829 vs 0.781 with 99.998% purity on <code>nested</code>); (b) visual 12-dimension head-to-head scorecard contrasting LIMUNE's 9 leads (blue) against MERIDIAN 0.7's 3 leads (red).</div>
 </div>
 
 <div class="limune-fig-frame">
   <img src="../assets/figures/fig_scaling.png" alt="Single-GPU scaling and 8-core CPU timing">
-  <div class="limune-fig-cap"><strong>Figure 16.</strong> Scaling on one 24 GB NVIDIA A10G GPU (\(10^5\) to \(10^7\) points) and warmed 8-core CPU races. Fused Triton full-\(N\) LIMUNE (solid blue) accelerates pure PyTorch (dashed blue) 3.1&times; to 7.0&times; up to 3M points; density-tempered 200k-atlas streaming LIMUNE (teal diamonds) reaches 10 s (300k), 21.5 s (1M), 44.7 s (3M, faster than AnchorMap's 71.7 s), and 139 s (10M) inside a flat 9.5 GB VRAM budget.</div>
+  <div class="limune-fig-cap"><strong>Figure 17.</strong> Scaling on one 24 GB NVIDIA A10G GPU (\(10^5\) to \(10^7\) points) and warmed 8-core CPU races. Fused Triton full-\(N\) LIMUNE (solid blue) accelerates pure PyTorch (dashed blue) 3.1&times; to 7.0&times; up to 3M points; density-tempered 200k-subsample LIMUNE (navy diamonds, matching MERIDIAN 0.7's 200k-subsample regime above 250k points) reaches 10 s (300k), 21.5 s (1M), 44.7 s (3M, faster than AnchorMap's 71.7 s), and 139 s (10M) inside a flat 9.5 GB VRAM budget.</div>
 </div>

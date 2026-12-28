@@ -27,7 +27,7 @@ $$
 - **$P$ (multi-scale neighbour distribution):** adaptive 3-scale dyadic mixture $\{15, \mathrm{round}(\sqrt{15 K_{\max}}), K_{\max}\}$ with $K_{\max} = \min(240, \lfloor\sqrt{N}\rfloor)$, eliminating single-perplexity tuning (`affinity="ea"` default; symmetric entropic affinities `affinity="sea"` optional).
 - **$Q_\nu$ (Student-$t$ map kernel):** $\nu = 1$ default, evaluated via deterministic Parseval particle-mesh FFT repulsion with exact $2^m \times 2^m$ self-term removal and exact blocked sums for out-of-box points.
 - **$\ell_{\mathrm{glob}}$ (monotone rank-copula distance loss on a regular pair graph):** evaluated over a symmetric $K_{\mathrm{glob}}$-regular random pair graph (`pair_graph="regular"`, $K_{\mathrm{glob}} = 64$, uniform expected degree $128$), eliminating the $N/L$ radial hub-inflation pathology ($1.41\times \to 1.08\times$ on MNIST; $+0.059$ Spearman across 71 datasets) of bipartite landmark stars while streaming in $O(N)$ memory.
-- **Gauss-developability target selection, conditional MAP placement & conformal novelty:** ambient, graph-geodesic, or commute-time diffusion targets (`target="auto"` runs a $\approx 0.1\text{ s}$ intrinsic developability screen grounded in Gauss's *Theorema Egregium*); damped diagonal Newton out-of-sample `transform()`; finite-sample calibrated split-conformal `novelty_pvalues()` (pooled BH or class-stratified Mondrian BY); and optional density-tempered 200k streaming atlas mode (`atlas_size=200_000`) scaling to $10^7$ points inside flat $9.5\text{ GB}$ VRAM.
+- **Gauss-developability target selection, conditional MAP placement & conformal novelty:** ambient, graph-geodesic, or commute-time diffusion targets (`target="auto"` runs a $\approx 0.1\text{ s}$ intrinsic developability screen grounded in Gauss's *Theorema Egregium*); damped diagonal Newton out-of-sample `transform()`; finite-sample calibrated split-conformal `novelty_pvalues()` (pooled BH or class-stratified Mondrian BY); and optional density-tempered 200k-subsample streaming mode (`atlas_size=200_000`, matching MERIDIAN 0.7's 200k-subsample regime above $250{,}000$ points) scaling to $10^7$ points inside flat $9.5\text{ GB}$ VRAM.
 
 ---
 
@@ -56,7 +56,7 @@ Y_new = model.transform(X_new)
 pvals = model.novelty_pvalues(X_new)
 is_novel = limune.benjamini_hochberg(pvals, alpha=0.10)
 
-# 4. Mega-scale streaming atlas (10^6 to 10^7 points inside flat ~9.5 GB VRAM)
+# 4. Mega-scale 200k-subsample streaming (10^6 to 10^7 points inside flat ~9.5 GB VRAM)
 big = limune.LIMUNE(lam=2.0, atlas_size=200_000, novelty=False, seed=0)
 Y_big = big.fit_transform(X_big)
 ```

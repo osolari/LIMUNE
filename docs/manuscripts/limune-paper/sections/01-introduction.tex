@@ -5,18 +5,20 @@
   \centering
   \includegraphics[width=\textwidth]{fig_overview.pdf}
   \caption{Overview of LIMUNE and headline empirical results. (a)~Architecture: high-dimensional
-  input $X\in\R^{N\times D}$ feeds two likelihood arms, an adaptive multi-scale neighbour
-  distribution $P$ matched to a Student-$t$ kernel $Q_\nu(Y)$ via Parseval particle-mesh FFT and a
-  monotone rank-copula distance model over a uniform-degree $K_{\mathrm{glob}}$-regular pair graph
-  $\Pair_{\mathrm{reg}}$ (eliminating bipartite $N/L$ landmark-hub drift), combined by one weight
-  $\lambda$ and solved with Jacobi curvature preconditioning; the same objective yields conditional
-  MAP placement for unseen queries, split-conformal novelty $p$-values and density-tempered 200k
-  atlas streaming. (b)~All-scale Pareto dominance across all 103 benchmark datasets (16 methods,
-  five seeds): LIMUNE ranks first on both all-scale $\RNX$ AUC and all-pairs global Spearman.
-  (c)~Automatic Gauss-developability unrolling on the 15k Swiss roll ($t$-Spearman 1.000; 21/26
-  sheets, 24/24 controls). (d)~Finite-sample conformal FDR control at $q=0.10$ across six real
-  atlases (0/6 violations vs 5/6 for MERIDIAN 0.7). (e)~Single-A10G scaling to $10^7$ points in
-  flat 9.5\,GB VRAM.}
+  input $X\in\R^{N\times D}$ (slate) feeds two likelihood arms, (1)~an adaptive multi-scale
+  neighbour distribution $P$ matched to a Student-$t$ kernel $Q_\nu(Y)$ via Parseval particle-mesh
+  FFT (blue) and (2)~a monotone rank-copula distance model over a uniform-degree
+  $K_{\mathrm{glob}}$-regular pair graph $\Pair_{\mathrm{reg}}$ eliminating bipartite $N/L$
+  landmark-hub drift (teal), coupled by an intrinsic Gauss-developability screen and fused into one
+  unified objective $\Lobj(Y)$ solved with Jacobi curvature preconditioning (deep navy) to produce
+  both a stationary 2-D/3-D map $Y$ and calibrated conditional MAP placement and conformal novelty
+  $p$-values for unseen queries $X^*$. (b)~All-scale Pareto dominance across all 103 benchmark
+  datasets (16 methods, five seeds): LIMUNE ranks first on both all-scale $\RNX$ AUC and all-pairs
+  global Spearman. (c)~Finite-sample conformal novelty FDR control at $q=0.10$ across six real
+  atlases (0/6 violations; Mondrian BY achieves 0.000 FDP vs 5/6 violations for MERIDIAN 0.7).
+  (d)~Single-A10G scaling from $10^5$ to $10^7$ points: above $N=250{,}000$, MERIDIAN 0.7 switches
+  from full-$N$ optimisation to a $200{,}000$-point subsample plus streaming, matching LIMUNE's
+  200k-subsample mode (\texttt{atlas\_size=200\_000}) inside flat 9.5\,GB VRAM.}
   \label{fig:overview}
 \end{figure}
 
@@ -101,7 +103,8 @@ with one objective made of two likelihoods and a single weight between them
         lowering refit drift by 18.6\%, and tested for novelty by finite-sample split-conformal
         $p$-values \citep{vovk2005algorithmic,bates2023testing}, pooled or class-stratified. Fused
         Triton CUDA kernels support both full-$N$ joint optimisation and an optional
-        density-tempered $200{,}000$-point streaming atlas up to $N=10^7$ points on one 24\,GB GPU.
+        density-tempered $200{,}000$-point subsample (\texttt{atlas\_size=200\_000}) up to $N=10^7$
+        points on one 24\,GB GPU.
   \item \textbf{Empirical supremacy on all-scale fidelity and calibrated inference.} Across 16
         methods and five seeds on 103 datasets (71 development plus 32 strictly disjoint held-out
         sets), LIMUNE ranks first of 16 on all-scale $\RNX$ AUC on both suites (winning 95/103

@@ -40,7 +40,7 @@ iterations, after at least 250 iterations, or at 750 iterations.
 \end{algorithmic}
 \end{algorithm}
 
-\paragraph{Cost, full-$N$ streaming and optional streaming atlas mode ($N>250{,}000$).}
+\paragraph{Cost, full-$N$ streaming and optional 200k-subsample mode ($N>250{,}000$).}
 Per iteration, attraction costs $O(\mathrm{nnz}(P))$. Under the adaptive three-scale schedule
 ($k_d=64$, $k_c=12$), fine scales contribute at most $3\times64=192$ entries per row and coarse
 scales $3\times12=36$ entries per scale, so $\mathrm{nnz}(P)$ is bounded at $O(N)$ regardless of
@@ -55,15 +55,17 @@ one 24\,GB GPU (\cref{sec:benchmarks}):
         ($C=\min(4{,}096,2\lceil\sqrt N\rceil)$ k-means centroids, 24 probes, $>97\%$ recall),
         compact upper-triangular \texttt{int32}/\texttt{float32} undirected edges streamed in
         16M-edge chunks when $N>10^6$, and 250k-row chunked regular-pair evaluation.
-  \item \emph{Density-tempered streaming atlas} (\texttt{atlas\_size=200\_000}): for sub-three-minute
+  \item \emph{Density-tempered 200k-subsample streaming} (\texttt{atlas\_size=200\_000}, named after
+        single-cell reference-atlas mapping and matching MERIDIAN 0.7's 200k-subsample architecture
+        above $N=250{,}000$): for sub-three-minute
         $10^7$-point turnaround in flat $O(1)$ GPU memory ($\approx9.5$\,GB), LIMUNE fits a
-        $k$-means++ Voronoi partition ($C\le512$ cells), samples $N_{\mathrm{atlas}}=200{,}000$
+        $k$-means++ Voronoi partition ($C\le512$ cells), samples $N_{\mathrm{sub}}=200{,}000$
         rows without replacement using Efraimidis--Spirakis weights $w_i=n_{c(i)}^{-1/2}$ (so
         expected cell representation scales as $\sqrt{n_c}$, preserving rare clusters without hard
-        quotas), optimises the exact joint objective $\Lobj$ on the atlas, and streams the
-        remaining $N-N_{\mathrm{atlas}}$ rows through \cref{eq:transform} in 131k-row batches using
-        a cached atlas IVF index and fused Triton \texttt{entropic\_rows} and damped diagonal
-        Newton kernels (45 iterations, zero reference drift on atlas points).
+        quotas), optimises the exact joint objective $\Lobj$ on the 200k reference subsample, and
+        streams the remaining $N-N_{\mathrm{sub}}$ rows through \cref{eq:transform} in 131k-row
+        batches using a cached IVF index and fused Triton \texttt{entropic\_rows} and damped
+        diagonal Newton kernels (45 iterations, zero drift on reference points).
 \end{enumerate}
 
 \paragraph{Placing new points.}

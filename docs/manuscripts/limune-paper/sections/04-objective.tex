@@ -7,8 +7,33 @@ LIMUNE returns a minimiser of
   \label{eq:objective}
 \end{equation}
 in which both terms are negative log-likelihoods per observation. The first is the neighbour
-likelihood of \cref{sec:local}, the second the distance likelihood of \cref{sec:distance}. This
-section defines both and the choices of target distance on which the second depends.
+likelihood of \cref{sec:local}, the second the distance likelihood of \cref{sec:distance}.
+\Cref{fig:geometric-intuition} illustrates how the two terms interact geometrically to form
+well-separated local clusters, arrange macro-scale inter-cluster distances without landmark-hub
+distortion, unroll folded developable sheets without numerical stiffness, and place or filter
+unseen query points. This section defines both likelihoods and the choices of target distance on
+which the second depends.
+
+\begin{figure}[!ht]
+  \centering
+  \includegraphics[width=\textwidth]{fig_geometric_intuition.pdf}
+  \caption{Geometric mechanism of LIMUNE. (a)~Fine-scale ($K=15$) attraction pulls local neighbours
+  into compact clusters and mesoscale ($K_{\max}$) bridges preserve sister-cluster adjacency, while
+  the continuous Student-$t$ Parseval FFT repulsive potential $-\nabla\log Z$ carves clean
+  inter-cluster margins without crowding. (b)~Global distance graph topology: a bipartite landmark
+  star $V\times\Land$ imposes an $N/L$ degree imbalance that pulls hub landmarks radially out of
+  their clusters, whereas LIMUNE's symmetric $K_{\mathrm{glob}}$-regular pair graph
+  $\Pair_{\mathrm{reg}}$ gives every point uniform expected degree $2K_{\mathrm{glob}}$ and aligns
+  inter-cluster distances without radial drift ($+0.059$ Spearman across 71 datasets). (c)~On
+  folded developable manifolds, measuring coarse scales of $P$ in the same intrinsic geodesic
+  geometry eliminates ambient fold shortcuts, and the diagonal Jacobi preconditioner
+  $k_i/(k_i+\lambda h_i)$ damps stiff $(1-r^2)^{-1}$ oscillations near isometry (lifting Swiss-roll
+  10-NN recall from $0.67$ to $0.89$). (d)~Unseen queries converge via damped diagonal Newton steps
+  from landmark initialisation $y^{(0)}$ on the conditional objective \cref{eq:transform} without
+  moving reference points, while split-conformal $k$-NN support contours (\cref{eq:conformal}) flag
+  out-of-distribution queries at guaranteed finite-sample $\mathrm{FDR}\le\alpha$.}
+  \label{fig:geometric-intuition}
+\end{figure}
 
 \subsection{Neighbour likelihood at every scale}
 \label{sec:local}
@@ -97,7 +122,8 @@ Adding the two terms gives \cref{eq:klgrad}. In implementation,
 $\sum_jq_{ij}u_{ij}(\yv_i-\yv_j)=F_i/Z$ with $F_i$ the repulsive field.
 \end{proof}
 
-For $\nu=1$ this is t-SNE's $4\sum_j(p_{ij}-q_{ij})(1+d_{ij}^2)^{-1}(\yv_i-\yv_j)$.
+For $\nu=1$ this is t-SNE's $4\sum_j(p_{ij}-q_{ij})(1+d_{ij}^2)^{-1}(\yv_i-\yv_j)$
+(\cref{fig:geometric-intuition}a).
 
 \subsection{Distance likelihood on a regular pair graph}
 \label{sec:distance}
@@ -116,7 +142,8 @@ their clusters to inflate landmark correlation without aligning all-pairs distan
 LIMUNE therefore evaluates the global term on a deterministic \emph{regular random pair graph}
 $\Pair_{\mathrm{reg}}$: each point $i\in\{1,\dots,N\}$ is paired with $K_{\mathrm{glob}}=64$
 uniformly sampled peers $j\neq i$, symmetrised so every vertex has uniform expected pair degree
-$2K_{\mathrm{glob}}=128$ and total cost $O(N K_{\mathrm{glob}})$. Landmarks ($L=128$) are retained
+$2K_{\mathrm{glob}}=128$ and total cost $O(N K_{\mathrm{glob}})$
+(\cref{fig:geometric-intuition}b). Landmarks ($L=128$) are retained
 only for classical-scaling initialisation and out-of-sample placement.
 
 \begin{definition}[Three measurement models]
@@ -239,7 +266,7 @@ manifold, such as adjacent layers of a Swiss roll. The two likelihoods then desc
 and pull against each other. We therefore measure the coarse scales ($K>k_d$) in the target's
 geometry: in diffusion coordinates for the diffusion target, and for the geodesic target in the
 coordinates of a landmark MDS of the geodesic distances, keeping up to 20 dimensions with positive
-eigenvalues \citep{desilva2002global}. Fine scales stay ambient, since at $K\le32$ ambient and
+eigenvalues \citep{desilva2002global} (\cref{fig:geometric-intuition}c). Fine scales stay ambient, since at $K\le32$ ambient and
 intrinsic neighbourhoods agree on any reasonably sampled manifold.
 
 \paragraph{Choosing the target.}
@@ -263,7 +290,7 @@ selection (\texttt{method="holdout"}) fits each candidate on 90\%, places the re
 \label{sec:transform}
 
 A new point $\xv$ is placed by minimising the per-point analogue of \cref{eq:objective} over its
-position $\yv$, with the fitted map held fixed:
+position $\yv$, with the fitted map held fixed (\cref{fig:geometric-intuition}d):
 \begin{equation}
   \ell(\yv\mid Y)=-2\sum_j p_{j\mid\xv}\log\frac{w(\yv,\yv_j)}{\sum_k w(\yv,\yv_k)}
   +\lambda\sum_{a\in\Land}\frac{\rho_a(\yv)^2}{2L\hat s^2}.

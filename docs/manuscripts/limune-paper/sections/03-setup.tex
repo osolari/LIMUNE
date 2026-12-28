@@ -89,7 +89,7 @@ Exact repulsion up to & $N=1{,}024$ (CPU), $4{,}096$ (GPU) & Particle mesh above
 Grid & spacing $0.1\sqrt\nu$, $64\le G\le1{,}024$ & Over $[q_{0.001},q_{0.999}]$ ($0.22\sqrt\nu$, $G\le128$ in 3-D) \\
 Novelty & 10th neighbour; $|C|=5\%$ of $N$ in $[200,5{,}000]$ & Split-conformal (stratified per class if labelled) \\
 New points & $\le200$ damped Newton steps, damping 0.5, tol $10^{-4}$ & \cref{eq:transform} \\
-Streaming atlas & none (optional $200{,}000$) & Full-$N$ joint fit, or density-tempered atlas $+$ conditional MAP \\
+200k-subsample mode & none (optional $200{,}000$) & Full-$N$ joint fit, or density-tempered 200k subsample $+$ conditional MAP \\
 \bottomrule
 \end{tabularx}
 \end{table}

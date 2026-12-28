@@ -70,7 +70,7 @@ $$
 
 <div class="limune-fig-frame" style="margin: 1.25rem 0 1.75rem 0;">
   <img src="assets/figures/fig_overview.png" alt="LIMUNE architectural overview and headline empirical results">
-  <div class="limune-fig-cap"><strong>Figure 1.</strong> LIMUNE architectural schematic (one objective, two likelihoods, Jacobi curvature preconditioning, conditional MAP placement, and split-conformal novelty) alongside headline empirical results across 103 datasets, 50-case sheet unrolling, 6-atlas conformal FDR calibration, and \(10^7\)-point single-A10G scaling.</div>
+  <div class="limune-fig-cap"><strong>Figure 1.</strong> LIMUNE semantic architecture schematic (input standardisation, multi-scale neighbour likelihood, regular-pair distance likelihood, unified Jacobi-preconditioned objective, and calibrated query inference) alongside headline empirical results across 103 datasets, 6-atlas conformal FDR calibration, and \(10^7\)-point single-A10G scaling (showing 200k-subsample parity with MERIDIAN 0.7 above \(N = 250{,}000\)).</div>
 </div>
 
 <div class="limune-feature-grid">
@@ -92,8 +92,8 @@ $$
   </div>
 </div>
 
-!!! tip "Fused Triton GPU Kernels & Streaming Atlas Mode (v1.1)"
-    All hot paths (Parseval FFT CIC deposit/gather, coalesced `(K, N)` regular-pair moments and gradients, zero-atomic CSR sparse attraction, delta-bar-delta + Jacobi preconditioning, plus `entropic_rows` and conditional MAP Newton steps) run in fused Triton CUDA kernels verified to \(10^{-6}\)--\(10^{-8}\) equivalence against PyTorch. Full-\(N\) joint optimisation accelerates **3.1&times; to 7.0&times;** up to 3M points, and optional density-tempered atlas streaming (`atlas_size=200_000`) embeds **1M points in 19-35 s**, **3M points in 44.7 s** (faster than AnchorMap), and **10M points in 138-155 s** inside a flat **9.5 GB VRAM** budget.
+!!! tip "Fused Triton GPU Kernels & 200k-Subsample Streaming Mode (v1.1)"
+    All hot paths (Parseval FFT CIC deposit/gather, coalesced `(K, N)` regular-pair moments and gradients, zero-atomic CSR sparse attraction, delta-bar-delta + Jacobi preconditioning, plus `entropic_rows` and conditional MAP Newton steps) run in fused Triton CUDA kernels verified to \(10^{-6}\)--\(10^{-8}\) equivalence against PyTorch. Full-\(N\) joint optimisation accelerates **3.1&times; to 7.0&times;** up to 3M points, and optional density-tempered 200k-subsample streaming (`atlas_size=200_000`, matching MERIDIAN 0.7's 200k-subsample regime above 250k points) embeds **1M points in 19-35 s**, **3M points in 44.7 s** (faster than AnchorMap), and **10M points in 138-155 s** inside a flat **9.5 GB VRAM** budget.
 
 ## Install, Links & Citation
 

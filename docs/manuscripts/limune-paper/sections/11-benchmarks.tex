@@ -312,22 +312,22 @@ Covertype ($581{,}012 \times 10$), alongside eight-core CPU timing races.
         ($N=10^5$, 750 vs 260 iterations), LIMUNE's Triton kernels already match MERIDIAN per
         iteration (11.7 vs 13.2\,ms/iter end-to-end despite three neighbourhood scales and 64
         global pairs per point), and at $3\times10^5$ points full-$N$ LIMUNE finishes in 13.3\,s
-        versus 9.3\,s for MERIDIAN's 200k-atlas path.
-  \item \emph{Density-tempered 200k streaming atlas} (\texttt{atlas\_size=200\_000}, teal diamonds
-        in \cref{fig:scaling}a--b). Putting LIMUNE on the same 200k-atlas architectural footing
+        versus 9.3\,s for MERIDIAN's 200k-subsample path.
+  \item \emph{Density-tempered 200k-subsample streaming} (\texttt{atlas\_size=200\_000}, navy diamonds
+        in \cref{fig:scaling}a--b). Putting LIMUNE on the same 200k-subsample architectural footing
         via \cref{sec:algorithm} cuts GPU runtime by $20$ to $25\times$ at $10^7$ points while
         keeping peak allocated VRAM flat at 9.36 to 9.57\,GB across $10^6$, $3\times10^6$ and
         $10^7$ points: \texttt{branch} finishes in 10.0\,s ($3\times10^5$), 21.5\,s ($10^6$),
         44.7\,s ($3\times10^6$, $1.6\times$ faster than AnchorMap's 71.7\,s) and 139.1\,s ($10^7$)
         with flat Spearman 0.926 to 0.927 (higher than full-$N$ LIMUNE's 0.914 at $10^7$). Across
         all four $10^7$-point benchmarks (\texttt{branch}, \texttt{nested}, \texttt{sheet},
-        \texttt{normal}), \texttt{LIMUNE (200k atlas)} finishes in 137.6 to 154.8\,s and beats
+        \texttt{normal}), \texttt{LIMUNE (200k sub.)} finishes in 137.6 to 154.8\,s and beats
         MERIDIAN 0.7 in $10^7$-point global Spearman on three of four datasets: \texttt{nested}
         (0.829 vs 0.781, with 99.998\% vs 99.76\% 15-NN purity), \texttt{sheet} (0.684 vs 0.675)
         and \texttt{normal} (0.293 vs 0.117). The remaining $5$ to $6\times$ runtime difference
         against MERIDIAN 0.7 at $10^7$ points (138 to 155\,s vs 19 to 25\,s) reflects LIMUNE's 45
         damped diagonal Newton iterations solving the exact multi-scale conditional MAP
-        \cref{eq:transform} across 180 fine and 36 coarse atlas neighbours plus 128 landmarks per
+        \cref{eq:transform} across 180 fine and 36 coarse subsample neighbours plus 128 landmarks per
         point, rather than single-pass projection with 20 local 1{,}024-point tile steps.
   \item \emph{Eight-core CPU races (\cref{fig:scaling}c).} Across warmed eight-core CPU runs on
         \texttt{mammoth} (10k), \texttt{immune} (25.4k) and \texttt{mnistpca} (70k), LIMUNE
@@ -363,8 +363,8 @@ AnchorMap rank and $10^7$-point GPU wall-clock throughput.
   (a)~Global Spearman at $N=10^7$ across all four mega-scale benchmarks (\texttt{branch},
   \texttt{nested}, \texttt{sheet}, \texttt{normal}) on one NVIDIA A10G GPU: LIMUNE leads
   MERIDIAN 0.7 on three of four datasets (\texttt{nested}: 0.829 vs 0.781 with 99.998\% purity;
-  \texttt{sheet}: 0.712 full-$N$ / 0.684 atlas vs 0.675; \texttt{normal}: 0.525 full-$N$ / 0.293
-  atlas vs 0.117). (b)~Summary profile of all 12 benchmark and audit dimensions contrasting
+  \texttt{sheet}: 0.712 full-$N$ / 0.684 200k-sub.\ vs 0.675; \texttt{normal}: 0.525 full-$N$ / 0.293
+  200k-sub.\ vs 0.117). (b)~Summary profile of all 12 benchmark and audit dimensions contrasting
   LIMUNE's nine leads (blue) against MERIDIAN 0.7's three leads (red).}
   \label{fig:megascale-scorecard}
 \end{figure}
@@ -414,10 +414,11 @@ GPU speed (300k/1M/3M/10M) & 10/19--35/45/138--155\,s (200k) & 9/11--12/15/19--2
   \includegraphics[width=\textwidth]{fig_scaling.pdf}
   \caption{Scaling and timing. (a)~Wall-clock fit time on one NVIDIA A10G GPU for \texttt{branch}
   ($D=48$) from $10^5$ to $10^7$ points, comparing pure-PyTorch full-$N$ LIMUNE (dashed), fused
-  Triton full-$N$ LIMUNE (blue circles), fused Triton 200k-atlas streaming LIMUNE (teal diamonds),
-  MERIDIAN 0.7 (200k atlas above 250k) and AnchorMap. (b)~Peak allocated GPU VRAM versus $N$
-  against the 23\,GB A10G budget (dashed red); 200k-atlas LIMUNE stays flat at 9.5\,GB from $10^6$
-  to $10^7$. (c)~Median eight-core CPU fit time on warmed runs.}
+  Triton full-$N$ LIMUNE (blue circles), fused Triton 200k-subsample LIMUNE (navy diamonds,
+  \texttt{atlas\_size=200\_000}), MERIDIAN 0.7 (which switches to a 200k subsample plus streaming
+  above $N=250{,}000$) and AnchorMap (full-$N$). (b)~Peak allocated GPU VRAM versus $N$ against the
+  23\,GB A10G budget (dashed red); 200k-subsample LIMUNE stays flat at 9.5\,GB from $10^6$ to
+  $10^7$. (c)~Median eight-core CPU fit time on warmed runs.}
   \label{fig:scaling}
 \end{figure}
 \FloatBarrier

@@ -322,8 +322,9 @@ def write_secondary_tables(sec_dir: str, out_dir: str) -> None:
                 "\\centering",
                 "\\caption{Single-GPU (1$\\times$ NVIDIA A10G, 24\\,GB) scaling from $10^5$ to $10^7$ points "
                 "and Forest Covertype ($581{,}012 \\times 10$). LIMUNE (full-$N$) jointly optimises all $N$ "
-                "points with fused Triton kernels; LIMUNE (200k atlas) fits a density-tempered 200k atlas "
-                "and streams the remaining rows through the exact conditional MAP \\cref{eq:transform}. "
+                "points with fused Triton kernels; LIMUNE (200k sub.) fits a density-tempered 200k-point "
+                "subsample and streams the remaining rows through the conditional MAP \\cref{eq:transform}, "
+                "matching MERIDIAN 0.7's 200k-subsample streaming regime above $N=250{,}000$. "
                 "Exact 15-NN recall searches all $N$ rows in float64 on 3{,}000 fixed probes.}",
                 "\\label{tab:scaling}",
                 "\\scriptsize",
@@ -340,7 +341,7 @@ def write_secondary_tables(sec_dir: str, out_dir: str) -> None:
                 if r.method == "limune_atlas":
                     if int(r.n) <= 200_000:
                         continue  # identical to full-N when N <= atlas_size
-                    m_disp = "LIMUNE (200k atlas)"
+                    m_disp = "LIMUNE (200k sub.)"
                 elif r.method == "limune" and has_atlas:
                     m_disp = "LIMUNE (full-$N$)"
                 else:

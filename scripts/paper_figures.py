@@ -55,103 +55,142 @@ def _letter(ax, s, dx=-0.16, dy=1.04):
 
 
 def fig_overview(root_dir):
-    """Multifaceted Figure 1 right after the abstract: (a) LIMUNE architectural schematic
-    (one objective, two likelihoods, Jacobi preconditioning, conditional MAP & conformal novelty)
-    paired with (b)-(e) four headline empirical results across 103 datasets, 50-case unrolling,
-    6-atlas conformal FDR, and 10^7-point single-GPU scaling."""
-    from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
+    """Multifaceted Figure 1 right after the abstract:
+    (a) Harmonious, semantically colour-coded architectural schematic with embedded geometric
+        glyphs (Slate = Input/Outputs, Steelblue = Local/Meso Neighbour KL, Amber = Global
+        Regular-Pair Copula, Deep Navy = Unified LIMUNE Objective & Jacobi Preconditioner).
+    (b)-(d) Three spacious, high-legibility empirical panels: 103-dataset all-scale Pareto
+        dominance, 6-atlas split-conformal novelty FDR control, and single-A10G scaling to 10^7
+        points with explicit 200k-subsample architectural parity."""
+    from matplotlib.patches import Circle, FancyArrowPatch, FancyBboxPatch
 
     dev_dir = os.path.join(root_dir, "phase3_dev")
     ho_dir = os.path.join(root_dir, "phase4_heldout")
     sec_dir = os.path.join(root_dir, "phase4_secondary")
 
-    fig = plt.figure(figsize=(WIDTH, 4.95), layout="constrained")
-    gs = fig.add_gridspec(2, 4, height_ratios=[1.18, 1.0])
+    fig = plt.figure(figsize=(WIDTH, 5.05), layout="constrained")
+    gs = fig.add_gridspec(2, 3, height_ratios=[1.14, 1.0])
 
-    # ---------------- Panel (a): Architectural schematic ----------------
+    # ---------------- Panel (a): Cohesive semantic architectural schematic ----------------
     ax_a = fig.add_subplot(gs[0, :])
-    ax_a.set_xlim(0, 100)
-    ax_a.set_ylim(0, 44)
+    ax_a.set_xlim(0, 118)
+    ax_a.set_ylim(0, 49.4)
     ax_a.axis("off")
 
-    def _box(x, y, w, h, fc, ec, lw=0.9):
-        p = FancyBboxPatch(
-            (x, y), w, h, boxstyle="round,pad=0.35,rounding_size=1.4",
-            facecolor=fc, edgecolor=ec, linewidth=lw, zorder=2,
+    # Cohesive semantic palette:
+    #   Slate (#475569 / #e2e8f0 / #f8fafc) : Raw Input X and Calibrated Outputs (Y, X*)
+    #   Blue  (#2563eb / #dbeafe / #f8fbff) : 1. Multi-Scale Neighbour Likelihood KL(P || Q_nu)
+    #   Teal  (#0d9488 / #ccfbf1 / #f6fefc) : 2. Regular-Pair Distance Likelihood l_glob(Y)
+    #   Navy  (#1e3a8a / #e0e7ff / #f5f7ff) : Unified LIMUNE Objective L(Y) = KL + lambda * l_glob
+    def _card(x, y, w, h, title, body_fc, hdr_fc, border_ec, title_col, lw=0.95):
+        outer = FancyBboxPatch(
+            (x, y), w, h, boxstyle="round,pad=0.0,rounding_size=1.35",
+            facecolor=body_fc, edgecolor=border_ec, linewidth=lw, zorder=2,
         )
-        ax_a.add_patch(p)
+        ax_a.add_patch(outer)
+        hh = 4.6
+        hdr = FancyBboxPatch(
+            (x + 0.35, y + h - hh - 0.35), w - 0.7, hh,
+            boxstyle="round,pad=0.0,rounding_size=1.0",
+            facecolor=hdr_fc, edgecolor="none", zorder=3,
+        )
+        ax_a.add_patch(hdr)
+        ax_a.plot([x + 0.6, x + w - 0.6], [y + h - hh - 0.55, y + h - hh - 0.55],
+                  color=border_ec, lw=0.45, alpha=0.45, zorder=3)
+        yc = y + h - 0.5 * hh - 0.35
+        ax_a.text(x + 0.5 * w, yc, title,
+                  ha="center", va="center", fontsize=5.8, fontweight="bold", color=title_col, zorder=4)
 
-    def _arr(x0, y0, x1, y1, col="#1e293b", ls="-", lw=0.95):
+    def _flow(x0, y0, x1, y1, col="#334155", rad=0.0, ls="-", lw=1.1):
         ar = FancyArrowPatch(
-            (x0, y0), (x1, y1), arrowstyle="-|>,head_length=3.2,head_width=2.0",
-            color=col, linestyle=ls, linewidth=lw, shrinkA=0, shrinkB=0, zorder=3,
+            (x0, y0), (x1, y1),
+            connectionstyle=f"arc3,rad={rad}",
+            arrowstyle="-|>,head_length=3.3,head_width=2.0",
+            color=col, linestyle=ls, linewidth=lw, shrinkA=0, shrinkB=0, zorder=5,
         )
         ax_a.add_patch(ar)
 
-    # 1. Input box
-    _box(0.6, 13.0, 14.0, 18.0, "#f8fafc", "#475569", lw=0.95)
-    ax_a.text(7.6, 27.6, "Input Data", ha="center", va="center", fontsize=6.9, fontweight="bold", color="#0f172a")
-    ax_a.text(7.6, 22.3, "$X \\in \\mathbb{R}^{N \\times D}$", ha="center", va="center", fontsize=6.7, color="#0f172a")
-    ax_a.text(7.6, 16.7, "64-bit affine\nstd. $(\\mu, s)$", ha="center", va="center", fontsize=5.5, color="#475569")
+    # 1. Input Data Card (Neutral Cool Slate)
+    _card(0.4, 11.5, 18.8, 26.4, "Input Data", "#f8fafc", "#e2e8f0", "#475569", "#0f172a")
+    rng_g = np.random.default_rng(4)
+    for (cx, cy), gcol in [((3.5, 26.8), "#2563eb"), ((6.1, 28.1), "#0d9488"), ((4.9, 23.8), "#1e3a8a")]:
+        pts_g = rng_g.normal(size=(7, 2)) * 0.45 + np.array([cx, cy])
+        ax_a.scatter(pts_g[:, 0], pts_g[:, 1], s=4.0, color=gcol, alpha=0.88, zorder=4)
+    ax_a.text(13.1, 26.3, "$X \\in \\mathbb{R}^{N \\times D}$", ha="center", va="center",
+              fontsize=6.0, fontweight="bold", color="#0f172a", zorder=4)
+    ax_a.text(9.8, 16.5, "64-bit affine std. $(\\mu, s)$\nExact scale invariance",
+              ha="center", va="center", fontsize=5.15, color="#475569", linespacing=1.3, zorder=4)
 
-    # 2A. Multi-scale neighbour likelihood arm
-    _box(18.0, 24.6, 33.2, 17.4, "#eff6ff", "#2563eb", lw=1.0)
-    ax_a.text(34.6, 38.8, "1. Multi-Scale Neighbour Arm", ha="center", va="center",
-              fontsize=6.6, fontweight="bold", color="#1d4ed8")
-    ax_a.text(34.6, 33.3, "$P = \\sum_h w_h P^{(K_h)}$,  $K \\in \\{15, K_{\\mathrm{mid}}, K_{\\max}\\}$",
-              ha="center", va="center", fontsize=5.8, color="#0f172a")
-    ax_a.text(34.6, 27.8, "Student-$t$ Parseval FFT $\\to$ $\\mathrm{KL}(P \\,\\|\\, Q_\\nu(Y))$",
-              ha="center", va="center", fontsize=5.7, color="#1e3a8a")
+    # 2A. Local-to-Meso Multi-Scale Neighbour Card (Cobalt Blue)
+    _card(23.2, 27.0, 38.6, 21.2, "1. Multi-Scale Neighbour Likelihood",
+          "#f8fbff", "#dbeafe", "#2563eb", "#1e3a8a")
+    gx1, gy1 = 27.7, 35.1
+    for rad_c, al_c, ls_c in [(3.25, 0.38, ":"), (2.2, 0.58, "--"), (1.12, 0.88, "-")]:
+        ax_a.add_patch(Circle((gx1, gy1), rad_c, facecolor="none", edgecolor="#2563eb", lw=0.75, ls=ls_c, alpha=al_c, zorder=3))
+    ax_a.scatter([gx1], [gy1], s=10, color="#1d4ed8", zorder=4)
+    for ang in (0.4, 1.9, 3.3, 4.9, 5.7):
+        rr = 1.0 + 1.55 * ((ang * 7) % 1.0)
+        ax_a.scatter([gx1 + rr * np.cos(ang)], [gy1 + rr * np.sin(ang)], s=4.5, color="#3b82f6", zorder=4)
+    ax_a.text(46.0, 38.1, "$P = \\sum_h w_h P^{(K_h)}$\n$K \\in \\{15,\\, K_{\\mathrm{mid}},\\, K_{\\max}\\}$",
+              ha="center", va="center", fontsize=5.4, color="#0f172a", linespacing=1.28, zorder=4)
+    ax_a.text(46.0, 30.8, "Parseval FFT Student-$t$: $\\mathrm{KL}(P \\,\\|\\, Q_\\nu)$",
+              ha="center", va="center", fontsize=5.15, fontweight="bold", color="#1d4ed8", zorder=4)
 
-    # 2B. Regular-pair distance likelihood arm
-    _box(18.0, 2.0, 33.2, 17.4, "#f0fdfa", "#0f766e", lw=1.0)
-    ax_a.text(34.6, 16.2, "2. Regular-Pair Global Arm", ha="center", va="center",
-              fontsize=6.6, fontweight="bold", color="#0f766e")
-    ax_a.text(34.6, 10.9, "$\\mathcal{M}_{\\mathrm{reg}}$ ($K_{\\mathrm{glob}}=64$ peers/pt, deg 128)",
-              ha="center", va="center", fontsize=5.7, color="#0f172a")
-    ax_a.text(34.6, 5.5, "Gauss screen $\\cdot$ $\\ell_{\\mathrm{glob}}(Y) = 1 - r_+(d, u(\\delta))$",
-              ha="center", va="center", fontsize=5.6, color="#115e59")
+    # 2B. Global Regular-Pair Distance Card (Deep Teal)
+    _card(23.2, 1.2, 38.6, 21.2, "2. Regular-Pair Distance Likelihood",
+          "#f6fefc", "#ccfbf1", "#0d9488", "#134e4a")
+    gx2, gy2 = 27.7, 9.3
+    ang_v = np.linspace(0, 2 * np.pi, 7, endpoint=False)
+    vx, vy = gx2 + 2.8 * np.cos(ang_v), gy2 + 2.8 * np.sin(ang_v)
+    for i_v in range(7):
+        for step_v in (2, 3):
+            j_v = (i_v + step_v) % 7
+            ax_a.plot([vx[i_v], vx[j_v]], [vy[i_v], vy[j_v]], color="#0d9488", lw=0.65, alpha=0.72, zorder=3)
+    ax_a.scatter(vx, vy, s=7.0, color="#0f766e", zorder=4)
+    ax_a.text(46.0, 12.6, "Uniform $K_{\\mathrm{glob}}=64$ regular pairs\n(eliminates $N/L$ landmark-hub drift)",
+              ha="center", va="center", fontsize=5.25, color="#0f172a", linespacing=1.28, zorder=4)
+    ax_a.text(46.0, 5.0, "Rank-copula $\\ell_{\\mathrm{glob}}(Y) = 1 - r_+(d, u(\\delta))$",
+              ha="center", va="center", fontsize=5.15, fontweight="bold", color="#0f766e", zorder=4)
 
-    # Intrinsic geometry coupling between arms
-    _arr(34.6, 19.7, 34.6, 24.3, col="#475569", ls="--", lw=0.8)
-    ax_a.text(33.5, 22.0, "intrinsic coarse geometry", ha="right", va="center", fontsize=5.3,
-              color="#475569", style="italic")
+    # Intrinsic geometry coupling pill between the two likelihood arms
+    _flow(42.5, 22.6, 42.5, 26.8, col="#475569", ls="--", lw=0.85)
+    ax_a.text(42.5, 24.7, "Gauss screen: shared intrinsic geometry",
+              ha="center", va="center", fontsize=4.95, color="#334155", style="italic",
+              bbox=dict(boxstyle="round,pad=0.18", fc="white", ec="#cbd5e1", lw=0.55), zorder=6)
 
-    # 3. Central single objective & preconditioner
-    _box(54.6, 8.5, 22.6, 27.0, "#f8fafc", "#1e3a8a", lw=1.35)
-    ax_a.text(65.9, 32.0, "Single Objective", ha="center", va="center",
-              fontsize=7.0, fontweight="bold", color="#1e3a8a")
-    ax_a.text(65.9, 26.3, "$\\mathcal{L}(Y) = \\mathrm{KL} + \\lambda\\,\\ell_{\\mathrm{glob}}$",
-              ha="center", va="center", fontsize=6.7, fontweight="bold", color="#0f172a")
-    ax_a.text(65.9, 19.5, "Jacobi curvature step:\n$\\tilde{g}_i = \\frac{k_i}{k_i + \\lambda h_i}\\,g_i$",
-              ha="center", va="center", fontsize=5.9, color="#1e293b")
-    ax_a.text(65.9, 11.8, "Fused Triton CUDA\n(full-$N$ or 200k atlas)", ha="center", va="center",
-              fontsize=5.4, color="#475569")
+    # 3. Unified Objective & Jacobi Solver Card (Deep Royal Navy = Blue + Teal fused)
+    _card(65.8, 7.6, 26.8, 34.2, "Unified LIMUNE Objective",
+          "#f5f7ff", "#e0e7ff", "#1e3a8a", "#1e1b4b", lw=1.25)
+    ax_a.text(79.2, 32.8, "$\\mathcal{L}(Y) = \\mathrm{KL}(P\\,\\|\\,Q_\\nu) + \\lambda\\,\\ell_{\\mathrm{glob}}$",
+              ha="center", va="center", fontsize=5.7, fontweight="bold", color="#0f172a",
+              bbox=dict(boxstyle="round,pad=0.26", fc="white", ec="#c7d2fe", lw=0.6), zorder=4)
+    ax_a.text(79.2, 23.2, "Jacobi curvature step:\n$\\tilde{g}_i = \\frac{k_i}{k_i + \\lambda h_i}\\,g_i$",
+              ha="center", va="center", fontsize=5.45, color="#1e293b", linespacing=1.35, zorder=4)
+    ax_a.text(79.2, 12.6, "6 fused Triton CUDA kernels\nFull-$N$ or 200k subsample",
+              ha="center", va="center", fontsize=5.15, color="#475569", linespacing=1.28, zorder=4)
 
-    # 4A. Embedding output
-    _box(80.6, 24.2, 18.8, 17.8, "#f0fdf4", "#15803d", lw=1.0)
-    ax_a.text(90.0, 38.6, "Map $Y \\in \\mathbb{R}^{N\\times 2}$", ha="center", va="center",
-              fontsize=6.5, fontweight="bold", color="#166534")
-    ax_a.text(90.0, 30.8, "Exact stationary pt.\nZero post-hoc polish\nScales to $10^7$ pts",
-              ha="center", va="center", fontsize=5.4, color="#14532d")
+    # 4A. Map Output Card (Soft Navy-Slate output card)
+    _card(96.4, 27.0, 21.2, 21.2, "Fitted Map Y",
+          "#f8fafc", "#e0e7ff", "#1e3a8a", "#1e1b4b")
+    ax_a.text(107.0, 34.8, "Exact stationary point\nZero post-hoc polish\nAuto sheet unrolling\nScales to $10^7$ points",
+              ha="center", va="center", fontsize=5.1, color="#1e293b", linespacing=1.34, zorder=4)
 
-    # 4B. Inference output
-    _box(80.6, 2.0, 18.8, 17.8, "#f0fdf4", "#15803d", lw=1.0)
-    ax_a.text(90.0, 16.4, "New Queries $X_*$", ha="center", va="center",
-              fontsize=6.5, fontweight="bold", color="#166534")
-    ax_a.text(90.0, 8.6, "Cond. MAP (eq. 9)\n$-18.6\\%$ refit drift\nConformal $\\mathrm{FDR}\\leq\\alpha$",
-              ha="center", va="center", fontsize=5.4, color="#14532d")
+    # 4B. Unseen Query Inference Card (Soft Teal-Slate output card)
+    _card(96.4, 1.2, 21.2, 21.2, "Query Inference X*",
+          "#f8fafc", "#ccfbf1", "#0f766e", "#134e4a")
+    ax_a.text(107.0, 9.0, "Damped Newton MAP\n$-18.6\\%$ refit drift\nConformal $p$-values\nGuaranteed $\\mathrm{FDR}\\leq\\alpha$",
+              ha="center", va="center", fontsize=5.1, color="#1e293b", linespacing=1.34, zorder=4)
 
-    # Flow arrows
-    _arr(14.9, 25.5, 17.7, 32.5)
-    _arr(14.9, 18.5, 17.7, 11.5)
-    _arr(51.5, 32.5, 54.3, 26.0, col="#2563eb")
-    _arr(51.5, 11.5, 54.3, 18.0, col="#0f766e")
-    _arr(77.5, 26.0, 80.3, 32.5, col="#15803d")
-    _arr(77.5, 18.0, 80.3, 11.5, col="#15803d")
-    ax_a.text(-0.01, 1.01, "a", transform=ax_a.transAxes, fontsize=10, fontweight="bold", va="bottom", ha="left")
+    # Smooth curved flow arrows matching semantic arm colours
+    _flow(19.4, 28.5, 22.9, 36.2, col="#2563eb", rad=-0.12)
+    _flow(19.4, 20.9, 22.9, 13.2, col="#0d9488", rad=0.12)
+    _flow(62.0, 36.2, 65.5, 28.5, col="#2563eb", rad=-0.12)
+    _flow(62.0, 13.2, 65.5, 20.9, col="#0d9488", rad=0.12)
+    _flow(92.8, 28.5, 96.1, 36.0, col="#1e3a8a", rad=-0.10)
+    _flow(92.8, 20.9, 96.1, 13.4, col="#0d9488", rad=0.10)
+    ax_a.text(-0.004, 1.01, "a", transform=ax_a.transAxes, fontsize=10, fontweight="bold", va="bottom", ha="left")
 
-    # ---------------- Panel (b): 103-dataset all-scale Pareto ----------------
+    # ---------------- Panel (b): Spacious 103-dataset All-Scale Pareto ----------------
     ax_b = fig.add_subplot(gs[1, 0])
     sc_dev = pd.read_csv(os.path.join(dev_dir, "scores_mean.csv"))
     sc_ho = pd.read_csv(os.path.join(ho_dir, "scores_mean.csv"))
@@ -159,108 +198,275 @@ def fig_overview(root_dir):
     both = both[~both.method.str.startswith("limune-")]
     pts = both.groupby("method")[["rnx_auc", "spearman"]].mean()
     lx, ly = float(pts.loc["limune", "rnx_auc"]), float(pts.loc["limune", "spearman"])
-    ax_b.axvspan(0.24, lx, ymin=0.0, ymax=(ly - 0.42) / (0.83 - 0.42), color="steelblue", alpha=0.09, zorder=0)
+    ax_b.axvspan(0.24, lx, ymin=0.0, ymax=(ly - 0.41) / (0.835 - 0.41), color="#dbeafe", alpha=0.50, zorder=0)
+    ax_b.axvline(lx, color="#2563eb", lw=0.65, ls=":", alpha=0.75, zorder=1)
+    ax_b.axhline(ly, color="#2563eb", lw=0.65, ls=":", alpha=0.75, zorder=1)
     for m, r in pts.iterrows():
         is_lim = m == "limune"
         is_key = m in ("limune", "meridian07", "anchormap", "tsne", "umap", "ncvisplus", "pca")
         ax_b.plot(
             r.rnx_auc, r.spearman, "*" if is_lim else "o",
-            color=_colour(m), ms=8.0 if is_lim else (4.4 if is_key else 2.8),
-            mec="black", mew=0.45, zorder=6 if is_lim else 3,
+            color=_colour(m), ms=9.5 if is_lim else (5.0 if is_key else 3.3),
+            mec="black", mew=0.5, zorder=6 if is_lim else 3,
         )
-    ax_b.text(lx - 0.01, ly + 0.016, "LIMUNE (#1)", fontsize=5.8, fontweight="bold", color="steelblue", ha="right")
-    ax_b.text(pts.loc["meridian07", "rnx_auc"] - 0.012, pts.loc["meridian07", "spearman"] - 0.042,
-              "MER 0.7", fontsize=5.5, color="crimson", ha="right")
-    ax_b.text(pts.loc["anchormap", "rnx_auc"] - 0.005, pts.loc["anchormap", "spearman"] - 0.075,
-              "AnchorMap", fontsize=5.5, color="#b45309", ha="right")
-    ax_b.text(pts.loc["tsne", "rnx_auc"] - 0.01, pts.loc["tsne", "spearman"] - 0.036,
-              "t-SNE", fontsize=5.3, color="forestgreen", ha="right")
+    ax_b.annotate("LIMUNE (#1 both)", xy=(lx, ly), xytext=(lx - 0.112, ly + 0.022),
+                  fontsize=6.2, fontweight="bold", color="#1d4ed8", ha="center", va="center",
+                  arrowprops=dict(arrowstyle="-", color="#1d4ed8", lw=0.65, shrinkA=0, shrinkB=4.5))
+    ax_b.annotate("MERIDIAN 0.7", xy=(pts.loc["meridian07", "rnx_auc"], pts.loc["meridian07", "spearman"]),
+                  xytext=(pts.loc["meridian07", "rnx_auc"] - 0.115, pts.loc["meridian07", "spearman"] - 0.058),
+                  fontsize=5.9, color="crimson", ha="center", va="center",
+                  arrowprops=dict(arrowstyle="-", color="crimson", lw=0.6, shrinkA=0, shrinkB=3.5))
+    ax_b.annotate("AnchorMap", xy=(pts.loc["anchormap", "rnx_auc"], pts.loc["anchormap", "spearman"]),
+                  xytext=(pts.loc["anchormap", "rnx_auc"] - 0.032, pts.loc["anchormap", "spearman"] - 0.108),
+                  fontsize=5.9, color="#b45309", ha="center", va="center",
+                  arrowprops=dict(arrowstyle="-", color="#b45309", lw=0.6, shrinkA=0, shrinkB=3.5))
+    ax_b.text(pts.loc["ncvisplus", "rnx_auc"] - 0.013, pts.loc["ncvisplus", "spearman"] - 0.004,
+              "NCVis+", fontsize=5.7, color="#475569", ha="right", va="center")
+    ax_b.text(pts.loc["pca", "rnx_auc"] + 0.008, pts.loc["pca", "spearman"] + 0.015,
+              "PCA", fontsize=5.7, color="#475569", ha="left")
+    ax_b.text(pts.loc["tsne", "rnx_auc"] - 0.012, pts.loc["tsne", "spearman"] - 0.035,
+              "t-SNE", fontsize=5.7, color="forestgreen", ha="right")
     ax_b.text(pts.loc["umap", "rnx_auc"], pts.loc["umap", "spearman"] - 0.038,
-              "UMAP", fontsize=5.3, color="black", ha="center")
-    ax_b.set_xlim(0.245, 0.51)
-    ax_b.set_ylim(0.42, 0.83)
-    ax_b.set_xlabel("$R_{NX}$ AUC (103 sets)", fontsize=7.2)
-    ax_b.set_ylabel("Global Spearman", fontsize=7.2)
-    ax_b.set_title("103-set Pareto (#1)", loc="left", fontsize=7.8)
-    _letter(ax_b, "b", dx=-0.28, dy=1.04)
+              "UMAP", fontsize=5.7, color="black", ha="center")
+    ax_b.set_xlim(0.245, 0.512)
+    ax_b.set_ylim(0.41, 0.835)
+    ax_b.set_xlabel("All-scale $R_{NX}$ AUC (103 sets)")
+    ax_b.set_ylabel("All-pairs Global Spearman")
+    ax_b.set_title("All-scale Pareto (103 sets)", loc="left", fontsize=8.3)
+    _letter(ax_b, "b", dx=-0.22, dy=1.04)
 
-    # ---------------- Panel (c): Auto Gauss-developability unrolling ----------------
+    # ---------------- Panel (c): Spacious 6-Atlas Conformal Novelty FDR ----------------
     ax_c = fig.add_subplot(gs[1, 1])
-    auto_npz = os.path.join(root_dir, "v02_auto", "gallery_merroll_auto.npz")
-    gal_npz = os.path.join(dev_dir, "gallery_maps.npz")
-    if os.path.exists(auto_npz) and os.path.exists(gal_npz):
-        za = np.load(auto_npz)
-        zg = np.load(gal_npz)
-        Ya = za["merroll_limune_auto"]
-        c_roll = zg["merroll_c"]
-        sub = np.random.default_rng(0).choice(len(Ya), min(3500, len(Ya)), replace=False)
-        ys = Ya[sub].copy()
-        # Orient major axis horizontally for compact display
-        yc = ys - ys.mean(0)
-        _, _, vt = np.linalg.svd(yc, full_matrices=False)
-        yr = yc @ vt.T
-        if np.corrcoef(yr[:, 0], c_roll[sub])[0, 1] < 0:
-            yr[:, 0] = -yr[:, 0]
-        ax_c.scatter(yr[:, 0], yr[:, 1], c=c_roll[sub], cmap="viridis", s=1.1, alpha=0.85, rasterized=True)
-        ylo, yhi = float(yr[:, 1].min()), float(yr[:, 1].max())
-        ax_c.set_ylim(ylo - 0.34 * (yhi - ylo), yhi + 0.08 * (yhi - ylo))
-        ax_c.text(0.5, 0.11, "$t$-Sp 1.000 (21/26)",
-                  transform=ax_c.transAxes, ha="center", va="center", fontsize=5.3, fontweight="bold",
-                  color="#1e3a8a", bbox=dict(boxstyle="round,pad=0.18", fc="#f8fafc", ec="#cbd5e1", lw=0.5))
-    ax_c.set_xticks([])
-    ax_c.set_yticks([])
-    ax_c.set_xlabel("LIMUNE (target='auto')", fontsize=7.2)
-    ax_c.set_title("Auto sheet unrolling", loc="left", fontsize=7.8)
-    _letter(ax_c, "c", dx=-0.16, dy=1.04)
-
-    # ---------------- Panel (d): 6-atlas conformal novelty FDR ----------------
-    ax_d = fig.add_subplot(gs[1, 2])
     fdr = pd.read_csv(os.path.join(sec_dir, "atlas_fdr_curve.csv"))
     f10 = fdr[np.isclose(fdr["q"], 0.10)]
     atlases = ["immune", "hydra", "heart", "pancreas", "llm_banking77", "fmnistpca"]
+    short_a = ["immune", "hydra", "heart", "pancreas", "bank77", "fmnist"]
     xa = np.arange(len(atlases))
-    v_lim = [float(f10[(f10.data == a) & (f10.method == "limune_pooled_bh")]["fdp"].mean()) for a in atlases]
-    v_mer = [float(f10[(f10.data == a) & (f10.method == "meridian07_support_lt_q")]["fdp"].mean()) for a in atlases]
-    ax_d.bar(xa - 0.17, v_lim, width=0.32, color="steelblue", edgecolor="black", lw=0.3, label="LIMUNE")
-    ax_d.bar(xa + 0.17, v_mer, width=0.32, color="crimson", edgecolor="black", lw=0.3, label="MER 0.7")
-    for xi, vl in enumerate(v_lim):
-        if vl <= 1e-6:
-            ax_d.plot(xi - 0.17, 0.01, "o", ms=2.6, color="steelblue", mec="black", mew=0.3)
-    ax_d.axhline(0.10, color="black", lw=0.8, ls="--")
-    ax_d.text(1.0, 0.118, "$q=0.10$", fontsize=5.2, color="black", ha="center")
-    ax_d.set_xticks(xa)
-    ax_d.set_xticklabels(["imm", "hyd", "hrt", "pan", "bnk", "fmn"], fontsize=5.6, rotation=28, ha="right")
-    ax_d.set_ylim(0, 0.61)
-    ax_d.set_ylabel("Realised FDP", fontsize=7.2)
-    ax_d.set_title("Conformal FDR (6/6)", loc="left", fontsize=7.8)
-    ax_d.legend(loc="upper left", fontsize=5.4, handlelength=1.0, labelspacing=0.2)
-    _letter(ax_d, "d", dx=-0.28, dy=1.04)
+    w_b = 0.27
+    for mk, lab, col, off in [
+        ("limune_pooled_bh", "LIMUNE (Pool BH)", "steelblue", -w_b),
+        ("limune_mondrian_by", "LIMUNE (Mond BY: 0)", "#0d9488", 0.0),
+        ("meridian07_support_lt_q", "MER 0.7 (5/6 fail)", "crimson", w_b),
+    ]:
+        vals = [float(f10[(f10.data == a) & (f10.method == mk)]["fdp"].mean()) for a in atlases]
+        ax_c.bar(xa + off, vals, width=w_b * 0.92, color=col, edgecolor="black", lw=0.35, label=lab)
+        for xi, vl in enumerate(vals):
+            if vl <= 1e-6:
+                ax_c.plot(xi + off, 0.009, "o", ms=3.0, color=col, mec="black", mew=0.3, zorder=5)
+    ax_c.axhline(0.10, color="black", lw=0.85, ls="--", label="Nominal $q=0.10$")
+    ax_c.set_xticks(xa)
+    ax_c.set_xticklabels(short_a, fontsize=6.4, rotation=24, ha="right")
+    ax_c.set_ylim(0, 0.62)
+    ax_c.set_ylabel("Realised FDP at $q=0.10$")
+    ax_c.set_title("Conformal novelty FDR (6/6)", loc="left", fontsize=8.3)
+    ax_c.legend(loc="upper left", fontsize=5.4, handlelength=1.05, labelspacing=0.2)
+    _letter(ax_c, "c", dx=-0.22, dy=1.04)
 
-    # ---------------- Panel (e): Single-A10G scaling to 10^7 points ----------------
-    ax_e = fig.add_subplot(gs[1, 3])
+    # ---------------- Panel (d): Spacious 10^7-pt GPU Scaling with Subsample Parity ----------------
+    ax_d = fig.add_subplot(gs[1, 2])
     sc_p = os.path.join(root_dir, "v02_atlas", "scaling_a10.csv")
     if os.path.exists(sc_p):
         sc = pd.read_csv(sc_p)
         br = sc[(sc.dataset == "branch") & (sc.status == "ok")]
+        # Highlight N > 250k regime where MERIDIAN switches to 200k subsampling
+        ax_d.axvspan(250_000, 13_000_000, color="#f1f5f9", alpha=0.88, zorder=0)
+        ax_d.axvline(250_000, color="#64748b", lw=0.8, ls=":", zorder=1)
         for m, mk, col, lab in [
-            ("limune", "o", "steelblue", "Full-$N$"),
-            ("limune_atlas", "D", "#0d9488", "200k atlas"),
-            ("meridian07", "s", "crimson", "MER 0.7"),
-            ("anchormap", "^", "goldenrod", "AnchorMap"),
+            ("limune", "o", "steelblue", "LIMUNE (full-$N$)"),
+            ("limune_atlas", "D", "#1e3a8a", "LIMUNE (200k sub.)"),
+            ("meridian07", "s", "crimson", "MER 0.7 (200k sub. >250k)"),
+            ("anchormap", "^", "goldenrod", "AnchorMap (full-$N$)"),
         ]:
             sub = br[br.method == m].sort_values("n")
             if not sub.empty:
-                ax_e.plot(sub.n, sub.fit_s, marker=mk, color=col, ms=3.0, lw=1.1, label=lab)
-        ax_e.set_xscale("log")
-        ax_e.set_yscale("log")
-        ax_e.set_ylim(1.2, 6500)
-        ax_e.text(0.97, 0.04, "9.5 GB flat\n3/4 @ $10^7$",
-                  transform=ax_e.transAxes, ha="right", va="bottom", fontsize=5.0, color="#0f766e", fontweight="bold")
-        ax_e.legend(loc="upper left", fontsize=5.1, handlelength=1.1, labelspacing=0.18)
-    ax_e.set_xlabel("Points $N$ (to $10^7$)", fontsize=7.2)
-    ax_e.set_ylabel("1x A10G time (s)", fontsize=7.2)
-    ax_e.set_title("$10^7$-pt GPU scaling", loc="left", fontsize=7.8)
-    _letter(ax_e, "e", dx=-0.28, dy=1.04)
+                ax_d.plot(sub.n, sub.fit_s, marker=mk, color=col, ms=3.6, lw=1.2, label=lab, zorder=4)
+        ax_d.set_xscale("log")
+        ax_d.set_yscale("log")
+        ax_d.set_xlim(75_000, 13_000_000)
+        ax_d.set_ylim(1.5, 6500)
+        ax_d.text(300_000, 2.2, "$N>250$k: both stream\nvia 200k subsample",
+                  fontsize=5.2, color="#334155", ha="left", va="bottom", style="italic",
+                  bbox=dict(boxstyle="round,pad=0.18", fc="white", ec="#cbd5e1", lw=0.45, alpha=0.92))
+        ax_d.legend(loc="upper left", fontsize=5.15, handlelength=1.15, labelspacing=0.2)
+    ax_d.set_xlabel("Points $N$ (to $10^7$)")
+    ax_d.set_ylabel("Fit time on $1\\times$ A10G (s)")
+    ax_d.set_title("Single-GPU scaling to $10^7$", loc="left", fontsize=8.3)
+    _letter(ax_d, "d", dx=-0.22, dy=1.04)
+    return fig
+
+
+def fig_geometric_intuition(root_dir):
+    """Standalone Figure 2 (Section 4): Four-panel geometric mechanism schematic explaining
+    HOW LIMUNE forms clusters, arranges global layout without hub drift, unrolls folded sheets
+    via Jacobi preconditioning, and places/filters unseen queries."""
+    from matplotlib.patches import Circle, FancyArrowPatch
+
+    fig, axs = plt.subplots(2, 2, figsize=(WIDTH, 4.75), layout="constrained")
+    rng = np.random.default_rng(7)
+
+    # ---------- Panel (a): Multi-scale attraction vs Student-t FFT repulsion ----------
+    ax = axs[0, 0]
+    centres = np.array([[-2.2, 1.3], [-0.4, 1.8], [2.2, -1.3]])
+    cols_c = ["#1d4ed8", "#3b82f6", "#1e3a8a"]
+    pts_list = [rng.normal(scale=0.34, size=(24, 2)) + c for c in centres]
+    Y_all = np.vstack(pts_list)
+
+    # Compute exact 2-D Cauchy potential z(y) = sum_j (1 + ||y - y_j||^2)^-1 on grid
+    gx = np.linspace(-3.6, 3.6, 90)
+    gy = np.linspace(-2.8, 3.1, 80)
+    GX, GY = np.meshgrid(gx, gy)
+    grid_pts = np.c_[GX.ravel(), GY.ravel()]
+    d2_g = ((grid_pts[:, None, :] - Y_all[None, :, :]) ** 2).sum(-1)
+    Z_pot = (1.0 / (1.0 + d2_g)).sum(1).reshape(GX.shape)
+    ax.contourf(GX, GY, Z_pot, levels=8, cmap="Blues", alpha=0.16, zorder=0)
+    ax.contour(GX, GY, Z_pot, levels=6, colors="#94a3b8", linewidths=0.45, alpha=0.55, zorder=1)
+
+    # Fine-scale (K=15) intra-cluster edges
+    for pts_c in pts_list:
+        d2_c = ((pts_c[:, None, :] - pts_c[None, :, :]) ** 2).sum(-1)
+        for i in range(0, len(pts_c), 2):
+            nn = np.argsort(d2_c[i])[1:4]
+            for j in nn:
+                ax.plot([pts_c[i, 0], pts_c[j, 0]], [pts_c[i, 1], pts_c[j, 1]],
+                        color="#2563eb", lw=0.55, alpha=0.55, zorder=2)
+    # Meso-scale (K_mid, K_max) sister-cluster bridges
+    for i in range(5):
+        ax.plot([pts_list[0][i, 0], pts_list[1][i, 0]], [pts_list[0][i, 1], pts_list[1][i, 1]],
+                color="#0284c7", lw=0.8, ls="--", alpha=0.75, zorder=2)
+    # Outward Parseval FFT repulsive arrows between clusters
+    for (x0, y0), (dx, dy) in [((-1.3, 1.0), (-0.55, -0.55)), ((0.7, 0.7), (-0.5, 0.55)),
+                               ((1.3, -0.4), (0.6, -0.55)), ((-2.3, 2.1), (-0.6, 0.45))]:
+        ax.add_patch(FancyArrowPatch((x0, y0), (x0 + dx, y0 + dy),
+                                     arrowstyle="-|>,head_length=3.0,head_width=1.8",
+                                     color="#64748b", lw=0.9, zorder=3))
+    for pts_c, cc in zip(pts_list, cols_c):
+        ax.scatter(pts_c[:, 0], pts_c[:, 1], s=14, color=cc, edgecolor="white", lw=0.35, zorder=4)
+
+    ax.text(-1.3, 2.68, "Fine $K=15$ + Meso $K_{\\max}$ bridges", fontsize=5.9, fontweight="bold",
+            color="#1d4ed8", ha="center")
+    ax.text(1.45, 1.85, "Student-$t$ FFT\nrepulsion $-\\nabla\\log Z$", fontsize=5.7,
+            color="#475569", ha="center")
+    ax.set_xlim(-3.55, 3.55)
+    ax.set_ylim(-2.65, 3.05)
+    ax.set_xticks([])
+    ax.set_yticks([])
+    ax.set_title("Local/meso attraction vs FFT repulsion", loc="left", fontsize=8.3)
+    _letter(ax, "a", dx=-0.06, dy=1.03)
+
+    # ---------- Panel (b): Bipartite Hub Detachment vs Regular Pair Graph ----------
+    ax = axs[0, 1]
+    ax.axvline(0.0, color="#cbd5e1", lw=0.9, ls="--", zorder=1)
+    # Left half: Bipartite star V x L (hub landmarks detached radially outward!)
+    bip_centres = np.array([[-2.4, 1.1], [-1.3, 0.8], [-1.85, -0.6]])
+    det_hubs = np.array([[-3.25, 2.25], [-0.45, 2.15], [-1.85, -2.15]])
+    for c_pt, h_pt in zip(bip_centres, det_hubs):
+        cl = rng.normal(scale=0.22, size=(14, 2)) + c_pt
+        ax.scatter(cl[:, 0], cl[:, 1], s=10, color="#94a3b8", alpha=0.8, zorder=3)
+        for p_i in cl[::3]:
+            ax.plot([p_i[0], h_pt[0]], [p_i[1], h_pt[1]], color="crimson", lw=0.45, alpha=0.35, zorder=2)
+        ax.scatter([c_pt[0]], [c_pt[1]], s=24, facecolors="none", edgecolors="crimson", lw=0.8, ls="--", zorder=4)
+        ax.add_patch(FancyArrowPatch(tuple(c_pt), tuple(h_pt),
+                                     arrowstyle="-|>,head_length=3.2,head_width=2.0",
+                                     color="crimson", lw=1.1, zorder=5))
+        ax.scatter([h_pt[0]], [h_pt[1]], s=34, marker="*", color="crimson", edgecolor="black", lw=0.4, zorder=6)
+    ax.text(-1.85, 2.72, "Bipartite $V\\times\\mathcal{L}$", fontsize=6.2, fontweight="bold", color="crimson", ha="center")
+    ax.text(-1.85, -2.62, "Hub deg $N/L \\to$ radial drift", fontsize=5.4, color="crimson", ha="center")
+
+    # Right half: Symmetric K_glob-regular pair graph (intact clusters, exact global triangle)
+    reg_centres = np.array([[1.05, 1.35], [2.75, 1.25], [1.90, -1.25]])
+    reg_cl = [rng.normal(scale=0.23, size=(15, 2)) + c for c in reg_centres]
+    for a_i in range(3):
+        b_i = (a_i + 1) % 3
+        for k_e in range(4):
+            p1, p2 = reg_cl[a_i][k_e * 3], reg_cl[b_i][k_e * 3 + 1]
+            ax.plot([p1[0], p2[0]], [p1[1], p2[1]], color="#0d9488", lw=0.72, alpha=0.68, zorder=2)
+    for cl in reg_cl:
+        ax.scatter(cl[:, 0], cl[:, 1], s=12, color="#1d4ed8", edgecolor="white", lw=0.3, zorder=4)
+    ax.text(1.90, 2.72, "Regular $\\mathcal{M}_{\\mathrm{reg}}$ (LIMUNE)", fontsize=6.1,
+            fontweight="bold", color="#0f766e", ha="center")
+    ax.text(1.88, -2.62, "Uniform deg $2K_{\\mathrm{glob}}$ ($+0.059$ Sp.)", fontsize=5.35,
+            color="#0f766e", fontweight="bold", ha="center")
+    ax.set_xlim(-3.75, 3.85)
+    ax.set_ylim(-2.95, 3.15)
+    ax.set_xticks([])
+    ax.set_yticks([])
+    ax.set_title("Global distance graph: hubs vs regular pairs", loc="left", fontsize=8.3)
+    _letter(ax, "b", dx=-0.06, dy=1.03)
+
+    # ---------- Panel (c): Folded Sheet Unrolling & Jacobi Preconditioning ----------
+    ax = axs[1, 0]
+    ax.axhline(0.0, color="#cbd5e1", lw=0.8, ls="--", zorder=1)
+    # Top half: Folded C-sheet with crossed-out ambient shortcut + stiff vs Jacobi trajectory
+    t_arc = np.linspace(0.15 * np.pi, 1.75 * np.pi, 44)
+    r_arc = 0.65 + 0.16 * t_arc
+    fx = -1.95 + 0.60 * r_arc * np.cos(t_arc)
+    fy = 1.45 + 0.46 * r_arc * np.sin(t_arc)
+    ax.scatter(fx, fy, c=t_arc, cmap="viridis", s=13, edgecolor="black", lw=0.25, zorder=4)
+    # Ambient shortcut across fold gap
+    ax.plot([fx[2], fx[-4]], [fy[2], fy[-4]], color="crimson", lw=1.1, ls=":", zorder=5)
+    mx_s, my_s = 0.5 * (fx[2] + fx[-4]), 0.5 * (fy[2] + fy[-4])
+    ax.text(mx_s, my_s, "$\\times$", fontsize=10, fontweight="bold", color="crimson", ha="center", va="center", zorder=6)
+    ax.text(-1.95, 2.38, "Ambient fold shortcut", fontsize=5.4, color="crimson", ha="center")
+
+    # Right side of top half: stiff oscillating trajectory vs smooth Jacobi trajectory
+    zx = np.linspace(0.25, 2.95, 8)
+    ax.plot([0.20, 3.05], [1.18, 1.18], color="#94a3b8", lw=0.65, ls=":", zorder=1)
+    zy_bad = 1.18 + np.array([0.46, -0.40, 0.34, -0.28, 0.22, -0.17, 0.12, -0.08])
+    zy_good = 1.18 + np.array([0.46, 0.19, 0.07, 0.025, 0.008, 0.002, 0.0, 0.0])
+    ax.plot(zx, zy_bad, color="crimson", lw=0.85, marker="o", ms=1.9, alpha=0.82, zorder=3)
+    ax.plot(zx, zy_good, color="#1e3a8a", lw=1.1, marker="o", ms=2.0, zorder=4)
+    ax.text(1.62, 2.32, "Stiff $(1-r^2)^{-1}$ oscillation", fontsize=5.3, color="crimson", ha="center")
+    ax.text(2.15, 0.42, "Jacobi step ($R_{10}$: $0.67\\to0.89$)", fontsize=5.2, fontweight="bold", color="#1e3a8a", ha="center")
+
+    # Bottom half: Isometric unrolled strip via intrinsic coarse P + geodesic target
+    ux = np.linspace(-3.0, 3.0, 44)
+    uy = -1.52 + rng.uniform(-0.35, 0.35, size=44)
+    ax.scatter(ux, uy, c=t_arc, cmap="viridis", s=14, edgecolor="black", lw=0.25, zorder=4)
+    ax.add_patch(FancyArrowPatch((-2.95, -0.82), (2.95, -0.82),
+                                 arrowstyle="<->,head_length=3.0,head_width=1.8",
+                                 color="#0d9488", lw=1.0, zorder=5))
+    ax.text(0.0, -0.42, "Intrinsic coarse $P$ + geodesic target, step $k_i/(k_i+\\lambda h_i)$",
+            fontsize=5.35, fontweight="bold", color="#1e3a8a", ha="center")
+    ax.set_xlim(-3.75, 3.75)
+    ax.set_ylim(-2.35, 2.75)
+    ax.set_xticks([])
+    ax.set_yticks([])
+    ax.set_title("Intrinsic coarse geometry & Jacobi step", loc="left", fontsize=8.3)
+    _letter(ax, "c", dx=-0.06, dy=1.03)
+
+    # ---------- Panel (d): Conditional MAP Placement & Split-Conformal Contours ----------
+    ax = axs[1, 1]
+    ref_c = [(-2.0, 0.95, "#1d4ed8", 0.92), (0.65, 1.35, "#3b82f6", 0.85), (-0.45, -1.02, "#1e3a8a", 0.82)]
+    for cx, cy, col_r, rad_r in ref_c:
+        pts_r = rng.normal(scale=0.28, size=(22, 2)) + np.array([cx, cy])
+        ax.scatter(pts_r[:, 0], pts_r[:, 1], s=12, color=col_r, alpha=0.65, edgecolor="white", lw=0.25, zorder=3)
+        # Split-conformal k-NN acceptance boundary at level alpha = 0.10
+        ax.add_patch(Circle((cx, cy), rad_r, facecolor=col_r, alpha=0.07, zorder=1))
+        ax.add_patch(Circle((cx, cy), rad_r, facecolor="none", edgecolor=col_r, lw=0.85, ls="--", alpha=0.75, zorder=2))
+
+    # In-distribution query Newton trajectory -> lands inside Cluster 1
+    q_path = np.array([[-0.78, 0.25], [-1.32, 0.56], [-1.66, 0.78], [-1.85, 0.90]])
+    ax.plot(q_path[:, 0], q_path[:, 1], "-o", color="#0f172a", lw=1.0, ms=2.6, zorder=5)
+    ax.text(q_path[0, 0] + 0.18, q_path[0, 1] - 0.18, "$\\mathbf{y}^{(0)}$", fontsize=5.3, color="#334155")
+    ax.scatter([q_path[-1, 0]], [q_path[-1, 1]], s=46, marker="*", color="#1d4ed8", edgecolor="black", lw=0.5, zorder=6)
+    ax.text(-1.72, 2.22, "In-support query $\\mathbf{x}_{\\mathrm{in}}$\nNewton MAP ($p=0.58$)",
+            fontsize=5.55, fontweight="bold", color="#1d4ed8", ha="center")
+
+    # Novel OOD query outside conformal support -> flagged at FDR <= alpha
+    xn, yn = 2.35, -1.05
+    ax.scatter([xn], [yn], s=52, marker="*", color="crimson", edgecolor="black", lw=0.5, zorder=6)
+    ax.plot([0.65, xn], [1.35, yn], color="crimson", lw=0.75, ls=":", alpha=0.7, zorder=2)
+    ax.text(2.1, -1.92, "Novel query $\\mathbf{x}_{\\mathrm{novel}}$\n$p=0.008 \\leq \\alpha$ (flagged)",
+            fontsize=5.55, fontweight="bold", color="crimson", ha="center")
+    ax.text(0.0, -2.55, "Dashed rings: split-conformal $k$-NN support ($\\alpha=0.10$)",
+            fontsize=5.25, color="#475569", ha="center", style="italic")
+
+    ax.set_xlim(-3.35, 3.45)
+    ax.set_ylim(-2.82, 2.72)
+    ax.set_xticks([])
+    ax.set_yticks([])
+    ax.set_title("Conditional MAP & conformal novelty", loc="left", fontsize=8.3)
+    _letter(ax, "d", dx=-0.06, dy=1.03)
     return fig
 
 
@@ -1007,11 +1213,14 @@ def fig_scaling(root_dir):
                     br_old.n, br_old.fit_s, marker="o", color=_colour("limune"),
                     ms=2.8, lw=0.85, ls="--", alpha=0.45, label="LIMUNE (PyTorch)",
                 )
+        for ax_s in (axs[0], axs[1]):
+            ax_s.axvspan(250_000, 13_000_000, color="#f1f5f9", alpha=0.85, zorder=0)
+            ax_s.axvline(250_000, color="#64748b", lw=0.8, ls=":", zorder=1)
         series = [
             ("limune", "o", _colour("limune"), "LIMUNE (Triton full-N)" if os.path.exists(tri_p) else "LIMUNE"),
-            ("limune_atlas", "D", "#0d9488", "LIMUNE (200k atlas)"),
-            ("meridian07", "s", _colour("meridian07"), NAMES.get("meridian07", "MERIDIAN 0.7")),
-            ("anchormap", "^", _colour("anchormap"), NAMES.get("anchormap", "AnchorMap")),
+            ("limune_atlas", "D", "#1e3a8a", "LIMUNE (200k subsample)"),
+            ("meridian07", "s", _colour("meridian07"), "MERIDIAN 0.7 (200k sub. >250k)"),
+            ("anchormap", "^", _colour("anchormap"), "AnchorMap (full-N)"),
         ]
         for m, mk, col, lbl in series:
             sub = br[br.method == m].sort_values("n")
@@ -1020,11 +1229,15 @@ def fig_scaling(root_dir):
                 axs[1].plot(sub.n, sub.peak_alloc_gb, marker=mk, color=col, ms=3.8, lw=1.25, label=lbl)
         axs[0].set_xscale("log")
         axs[0].set_yscale("log")
+        axs[0].set_xlim(75_000, 13_000_000)
         axs[1].set_xscale("log")
+        axs[1].set_xlim(75_000, 13_000_000)
         axs[1].axhline(23.0, color="crimson", lw=0.8, ls="--")
-        axs[0].legend(loc="upper left", fontsize=5.3, handlelength=1.4, labelspacing=0.25)
+        axs[0].text(300_000, 2.2, "$N>250$k: 200k sub.\n+ streaming", fontsize=5.2, color="#334155", style="italic")
+        axs[1].text(300_000, 19.6, "$N>250$k: 200k sub.", fontsize=5.2, color="#334155", style="italic")
+        axs[0].legend(loc="upper left", fontsize=5.0, handlelength=1.3, labelspacing=0.22)
     axs[0].set_xlabel("Points $N$")
-    axs[0].set_ylabel("Fit time on 1x A10G (s)")
+    axs[0].set_ylabel("Fit time on $1\\times$ A10G (s)")
     axs[0].set_title("Single-GPU runtime", loc="left")
     axs[1].set_xlabel("Points $N$")
     axs[1].set_ylabel("Peak allocated VRAM (GB)")
@@ -1307,8 +1520,8 @@ def fig_megascale_scorecard(root_dir):
     w = 0.25
     bars = [
         ("limune", "LIMUNE (full-$N$)", "steelblue", -w),
-        ("limune_atlas", "LIMUNE (200k atlas)", "#0d9488", 0.0),
-        ("meridian07", "MERIDIAN 0.7 (200k)", "crimson", w),
+        ("limune_atlas", "LIMUNE (200k sub.)", "#1e3a8a", 0.0),
+        ("meridian07", "MER 0.7 (200k sub.)", "crimson", w),
     ]
     for mk, lab, col, off in bars:
         vals = [float(s10[(s10.dataset == d) & (s10.method == mk)]["global_spearman"].iloc[0]) for d in ds_order]
@@ -1365,6 +1578,7 @@ def fig_megascale_scorecard(root_dir):
 
 FIGS = {
     "overview": ("root", fig_overview),
+    "geometric_intuition": ("root", fig_geometric_intuition),
     "published_ranks": ("ranks", fig_ranks),
     "fft": ("res", fig_fft),
     "digits": ("res", fig_digits),

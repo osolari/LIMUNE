@@ -8,6 +8,11 @@ $$
 
 where \(\lambda \ge 0\) is a single generalised-Bayes learning rate weighing the multi-scale neighbour likelihood against the global distance-preservation loss.
 
+<div class="limune-fig-frame" style="margin: 1.25rem 0 1.75rem 0;">
+  <img src="../assets/figures/fig_geometric_intuition.png" alt="Geometric mechanism of LIMUNE clustering, global layout, sheet unrolling, and query placement">
+  <div class="limune-fig-cap"><strong>Figure 2 (Geometric Intuition).</strong> (a) Fine-scale (\(K=15\)) attraction and mesoscale (\(K_{\max}\)) bridges balanced against the Student-\(t\) Parseval FFT repulsive potential \(-\nabla\log Z\). (b) Bipartite landmark stars (\(V\times\mathcal{L}\)) detach hub landmarks radially under \(N/L\) degree asymmetry, whereas LIMUNE's uniform-degree \(K_{\mathrm{glob}}\)-regular pair graph \(\mathcal{M}_{\mathrm{reg}}\) positions clusters without radial drift (+0.059 Spearman). (c) Shared intrinsic coarse geometry eliminates ambient fold shortcuts while Jacobi curvature preconditioning \(k_i/(k_i+\lambda h_i)\) damps near-isometric stiffness. (d) Damped diagonal Newton conditional MAP placement and split-conformal \(k\)-NN novelty contours.</div>
+</div>
+
 ## 1. Multi-Scale Neighbour Likelihood
 
 Rather than committing to a single perplexity, LIMUNE forms a uniform mixture of entropic neighbour distributions across an adaptive 3-scale dyadic ladder:
@@ -60,4 +65,4 @@ With `target="auto"`, LIMUNE applies a fast (~0.1 s), scale- and dimension-invar
 | `max_scale` | `"adaptive"` | 3-scale ladder \(\{15, K_{\mathrm{mid}}, \min(240, \lfloor\sqrt{N}\rfloor)\}\) |
 | `exaggeration` | `4.0` (250 steps) | Balanced \(\lambda_t = \rho\lambda\) during early phase; exact \(\mathcal{L}(Y)\) after |
 | `max_iter` | `750` | Delta-bar-delta + Jacobi preconditioning + trust region |
-| `atlas_size` | `None` (optional `200_000`) | Full-\(N\) joint fit (`None`) or density-tempered streaming atlas + conditional MAP |
+| `atlas_size` | `None` (optional `200_000`) | Full-\(N\) joint fit (`None`) or density-tempered 200k subsample + conditional MAP streaming |

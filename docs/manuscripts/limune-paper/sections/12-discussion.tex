@@ -56,7 +56,7 @@ specific mechanisms behind the remaining gaps against MERIDIAN 0.7 (\cref{tab:sc
         benchmark tables intact for pre-registration integrity and report the updated
         \texttt{target="auto"} results in \cref{tab:unroll50}, \cref{fig:gallery} and
         \cref{tab:scorecard}.
-  \item \emph{Full-$N$ joint optimisation versus 200k-atlas streaming above $N=250{,}000$.}
+  \item \emph{Full-$N$ joint optimisation versus 200k-subsample streaming above $N=250{,}000$.}
         Fusing LIMUNE's four per-iteration hot paths in Triton (\cref{sec:algorithm}) cut full-$N$
         single-A10G wall-clock time by $3.1$ to $7.0\times$ up to $3\times10^6$ points ($8.8$\,s
         at $10^5$, $13.3$\,s at $3\times10^5$, $80$ to $127$\,s at $10^6$, $324$\,s at
@@ -64,14 +64,14 @@ specific mechanisms behind the remaining gaps against MERIDIAN 0.7 (\cref{tab:sc
         full-$N$ parity ($N=10^5$), LIMUNE's Triton kernels match MERIDIAN 0.7 per iteration
         (11.7 vs 13.2\,ms/iter end-to-end across 750 vs 260 iterations). Above $250{,}000$ points,
         MERIDIAN 0.7 ceases full-$N$ optimisation and fits a fixed $200{,}000$-point subsample
-        atlas plus streaming projection. Enabling LIMUNE's matching density-tempered streaming
-        atlas (\texttt{atlas\_size=200\_000}) with fused Triton conditional MAP Newton kernels
+        plus streaming projection. Enabling LIMUNE's matching density-tempered 200k-subsample mode
+        (\texttt{atlas\_size=200\_000}) with fused Triton conditional MAP Newton kernels
         closes most of the mega-scale gap, reaching 10.0\,s at $3\times10^5$, 19 to 35\,s at
         $10^6$, 44.7\,s at $3\times10^6$ (faster than AnchorMap's 71.7\,s) and 138 to 155\,s at
         $10^7$ inside flat 9.4 to 9.6\,GB VRAM while leading MERIDIAN 0.7 in $10^7$-point global
         Spearman on three of four datasets (\texttt{nested}, \texttt{sheet}, \texttt{normal});
         MERIDIAN 0.7 remains $5$ to $6\times$ faster at $10^7$ because its single-pass projection
-        avoids iterative multi-scale Newton refinement across 216 atlas neighbours per query.
+        avoids iterative multi-scale Newton refinement across 216 subsample neighbours per query.
 \end{enumerate}
 
 \paragraph{Core contributions and practical positioning.}
