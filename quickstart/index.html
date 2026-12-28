@@ -820,21 +820,21 @@
 <h2 id="basic-embedding">Basic Embedding</h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">limune</span><span class="w"> </span><span class="kn">import</span> <span class="n">LIMUNE</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="c1"># Frozen v1.0 default: lam=2.0, global_model=&quot;copula&quot;, pair_graph=&quot;regular&quot;, max_scale=&quot;adaptive&quot;</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="c1"># Frozen v1.2 default: lam=2.0, global_model=&quot;copula&quot;, pair_graph=&quot;regular&quot;, max_scale=&quot;adaptive&quot;, C1 homotopy</span>
 <a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">model</span> <span class="o">=</span> <span class="n">LIMUNE</span><span class="p">(</span><span class="n">lam</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
 <a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">Y</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">fit_transform</span><span class="p">(</span><span class="n">X</span><span class="p">)</span>          <span class="c1"># (N, 2) float32 array</span>
 </code></pre></div>
 <h3 id="tuning-the-single-trade-off-knob-lambda">Tuning the Single Trade-Off Knob <span class="arithmatex">\(\lambda\)</span></h3>
 <ul>
-<li><code>lam=0.0</code>: pure multi-scale neighbour embedding (highest local LCMC@10: 0.490 across 71 sets).</li>
+<li><code>lam=0.0</code>: pure multi-scale neighbour embedding (highest local LCMC@10: 0.491 across 71 sets, exceeding MERIDIAN 0.7's 0.488).</li>
 <li><code>lam=2.0</code> <em>(default)</em>: maximises all-scale <span class="arithmatex">\(R_{NX}\)</span> AUC (#1 of 16 methods on dev and held-out).</li>
-<li><code>lam=4.0</code> to <code>8.0</code>: emphasises global geometry (distance Spearman 0.816 to 0.842).</li>
+<li><code>lam=4.0</code> to <code>8.0</code>: emphasises global geometry (distance Spearman 0.815 to 0.842).</li>
 </ul>
 <h2 id="intrinsic-manifold-targets">Intrinsic Manifold Targets</h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># Graph-geodesic target (unrolls developable sheets, e.g. Swiss roll, holed sheets)</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">Y_geo</span> <span class="o">=</span> <span class="n">LIMUNE</span><span class="p">(</span><span class="n">lam</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="s2">&quot;geodesic&quot;</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">fit_transform</span><span class="p">(</span><span class="n">X_sheet</span><span class="p">)</span>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="c1"># Automatic Gauss-developability target selection (21/26 sheets, 24/24 zero false unrolling)</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="c1"># Automatic Gauss-developability target selection (22/26 sheets, 24/24 zero false unrolling)</span>
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="n">Y_auto</span> <span class="o">=</span> <span class="n">LIMUNE</span><span class="p">(</span><span class="n">lam</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="s2">&quot;auto&quot;</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">fit_transform</span><span class="p">(</span><span class="n">X</span><span class="p">)</span>
 </code></pre></div>
 <h2 id="mega-scale-200k-subsample-streaming-106-to-107-points">Mega-Scale 200k-Subsample Streaming (<span class="arithmatex">\(10^6\)</span> to <span class="arithmatex">\(10^7\)</span> Points)</h2>

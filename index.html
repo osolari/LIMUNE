@@ -752,15 +752,15 @@
 <div class="limune-feature-grid">
   <div class="limune-feature">
     <h3>1. Unified, Analysed Objective</h3>
-    <p>Two per-pair log-likelihood losses coupled by one scalar trade-off weight \(\lambda\), with exact stationary points, proved scale invariance, Jacobi curvature preconditioning, and no multi-stage schedule or post-hoc refinement pass.</p>
+    <p>Two per-pair log-likelihood losses coupled by one scalar trade-off weight \(\lambda\), with exact stationary points, proved scale invariance, parameter-free \(C^1\) cosine repulsion homotopy, Jacobi curvature preconditioning, and no multi-stage schedule or post-hoc refinement pass.</p>
   </div>
   <div class="limune-feature">
     <h3>2. #1 All-Scale \(R_{NX}\) AUC, Zero Overfitting</h3>
     <p>Ranks first of 16 methods on both the 71-dataset dev suite (rank 1.28) and the 32-dataset unseen held-out suite (rank 1.41), improving overall rank on unseen data (<code>5.39 &rarr; 5.29</code>) while AnchorMap degrades (<code>+0.43</code>).</p>
   </div>
   <div class="limune-feature">
-    <h3>3. #1 All-Pairs Global Spearman</h3>
-    <p>Replaces bipartite landmark stars (\(V \times \mathcal{L}\), which impose an \(N/L\) hub-degree drift) with a symmetric \(K_{\mathrm{glob}}\)-regular random pair graph, reaching 0.779 (dev) and 0.804 (held-out) Spearman (+0.057 over bipartite).</p>
+    <h3>3. #1 All-Pairs Global Spearman (103 Sets)</h3>
+    <p>Replaces bipartite landmark stars (\(V \times \mathcal{L}\), which impose an \(N/L\) hub-degree drift) with a symmetric \(K_{\mathrm{glob}}\)-regular random pair graph, reaching 0.779 (#1 on dev) and 0.804 (held-out, ahead of AnchorMap 0.795 and MERIDIAN 0.7 0.776; +0.060 over bipartite).</p>
   </div>
   <div class="limune-feature">
     <h3>4. Finite-Sample Calibrated Inference</h3>
@@ -769,13 +769,13 @@
 </div>
 
 <div class="admonition tip">
-<p class="admonition-title">Fused Triton GPU Kernels &amp; 200k-Subsample Streaming Mode (v1.1)</p>
-<p>All hot paths (Parseval FFT CIC deposit/gather, coalesced <code>(K, N)</code> regular-pair moments and gradients, zero-atomic CSR sparse attraction, delta-bar-delta + Jacobi preconditioning, plus <code>entropic_rows</code> and conditional MAP Newton steps) run in fused Triton CUDA kernels verified to <span class="arithmatex">\(10^{-6}\)</span>--<span class="arithmatex">\(10^{-8}\)</span> equivalence against PyTorch. Full-<span class="arithmatex">\(N\)</span> joint optimisation accelerates <strong>3.1&times; to 7.0&times;</strong> up to 3M points, and optional density-tempered 200k-subsample streaming (<code>atlas_size=200_000</code>, matching MERIDIAN 0.7's 200k-subsample regime above 250k points) embeds <strong>1M points in 19-35 s</strong>, <strong>3M points in 44.7 s</strong> (faster than AnchorMap), and <strong>10M points in 138-155 s</strong> inside a flat <strong>9.5 GB VRAM</strong> budget.</p>
+<p class="admonition-title">Parameter-Free C1 Repulsion Homotopy, Fused Triton GPU Kernels &amp; 200k-Subsample Mode (v1.2)</p>
+<p>Early exaggeration anneals smoothly along a zero-knob <span class="arithmatex">\(C^1\)</span> raised-cosine schedule (<span class="arithmatex">\(\rho_t: 4 \to 1\)</span>), eliminating the transition velocity spike of discontinuous step exaggeration, while all hot paths (Parseval FFT CIC deposit/gather, coalesced <code>(K, N)</code> regular-pair moments and gradients, zero-atomic CSR sparse attraction, delta-bar-delta + Jacobi preconditioning, plus <code>entropic_rows</code> and conditional MAP Newton steps) run in fused Triton CUDA kernels verified to <span class="arithmatex">\(10^{-6}\)</span>--<span class="arithmatex">\(10^{-8}\)</span> equivalence against PyTorch. Full-<span class="arithmatex">\(N\)</span> joint optimisation accelerates <strong>3.1&times; to 7.0&times;</strong> up to 3M points, and optional density-tempered 200k-subsample streaming (<code>atlas_size=200_000</code>, matching MERIDIAN 0.7's 200k-subsample regime above 250k points) embeds <strong>1M points in 19-35 s</strong>, <strong>3M points in 44.7 s</strong> (faster than AnchorMap), and <strong>10M points in 138-155 s</strong> inside a flat <strong>9.5 GB VRAM</strong> budget.</p>
 </div>
 <h2 id="install-links-citation">Install, Links &amp; Citation</h2>
 <ul>
 <li><strong>PyPI:</strong> <code>pip install limune</code> (<a href="https://pypi.org/project/limune/">https://pypi.org/project/limune/</a>)</li>
-<li><strong>GitHub &amp; Release <code>v1.1.1</code>:</strong> <a href="https://github.com/osolari/LIMUNE">https://github.com/osolari/LIMUNE</a> &middot; <a href="https://github.com/osolari/LIMUNE/releases/tag/v1.1.1">https://github.com/osolari/LIMUNE/releases/tag/v1.1.1</a></li>
+<li><strong>GitHub &amp; Releases (<code>v1.2.0</code> / <code>v1.1.1</code>):</strong> <a href="https://github.com/osolari/LIMUNE">https://github.com/osolari/LIMUNE</a> &middot; <a href="https://github.com/osolari/LIMUNE/releases">https://github.com/osolari/LIMUNE/releases</a></li>
 <li><strong>Zenodo Archive (<code>10.5281/zenodo.25701777</code>):</strong> <a href="https://doi.org/10.5281/zenodo.25701777">https://doi.org/10.5281/zenodo.25701777</a></li>
 <li><strong>arXiv Preprint:</strong> <a href="https://arxiv.org/search/?query=LIMUNE+Multi-Scale+Neighbour+Embedding&amp;searchtype=all">https://arxiv.org/search/?query=LIMUNE+Multi-Scale+Neighbour+Embedding&amp;searchtype=all</a></li>
 </ul>

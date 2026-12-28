@@ -690,14 +690,14 @@
 <p>Seed-0 embeddings (Procrustes-aligned per row) across six diverse structures: Swiss roll (15k), Mammoth (10k), hierarchical cluster tree (30k), Hydra single-cell atlas (28.0k), human immune atlas (25.4k), and MNIST (70k), paired with per-dataset 10-NN recall (solid bars), global distance correlation (hatched bars), and shift vectors across all 103 development and held-out datasets.</p>
 <div class="limune-fig-frame">
   <img src="../assets/figures/fig_gallery.png" alt="Six-benchmark qualitative gallery and shift vectors">
-  <div class="limune-fig-cap"><strong>Figure 9.</strong> Qualitative gallery comparing UMAP, t-SNE, AnchorMap, MERIDIAN 0.7 and LIMUNE (using <code>target="auto"</code> on Row 1 to match MERIDIAN's default automatic sheet unrolling: \(t\)-Spearman 1.000, DEMaP 0.984; ambient on Rows 2 to 6), plus paired shift vectors across all 71 development (filled) and 32 held-out (open) datasets.</div>
+  <div class="limune-fig-cap"><strong>Figure 11.</strong> Qualitative gallery comparing UMAP, t-SNE, AnchorMap, MERIDIAN 0.7 and LIMUNE (using <code>target="auto"</code> on Row 1 to match MERIDIAN's default automatic sheet unrolling: \(t\)-Spearman 1.000, DEMaP 0.984; ambient on Rows 2 to 6), plus paired shift vectors across all 71 development (filled) and 32 held-out (open) datasets.</div>
 </div>
 
 <h2 id="developable-unrolling-stress-cases-107-point-single-gpu-maps">Developable Unrolling Stress Cases &amp; <span class="arithmatex">\(10^7\)</span>-Point Single-GPU Maps</h2>
 <p>Top two rows: 3-D stress manifolds from the 50-case unrolling battery and their LIMUNE geodesic embeddings (tall <span class="arithmatex">\(\times 3\)</span> roll: <span class="arithmatex">\(t\)</span>-Spearman 0.999; rectangular hole: 0.999; high-noise <span class="arithmatex">\(\sigma=1\)</span> shortcut failure shared with MERIDIAN 0.7: 0.318; roll plus 4 blobs: 0.993). Bottom row: <span class="arithmatex">\(512 \times 512\)</span> log-density rasters of LIMUNE fits on a single 24 GB NVIDIA A10G GPU at <strong>10,000,000 points</strong> (branching, nested cluster tree, curved sheet) plus real Forest Covertype (581k).</p>
 <div class="limune-fig-frame">
   <img src="../assets/figures/fig_unroll_megascale.png" alt="Unrolling stress cases and 10M-point density maps">
-  <div class="limune-fig-cap"><strong>Figure 12.</strong> Geodesic unrolling stress cases (a to d) and single-A10G log-density maps up to \(10^7\) points (e to h). All four full-\(N\) \(10^7\)-point fits complete inside 15.4 to 17.7 GB peak allocated VRAM with flat global distance correlation (branching Spearman 0.914 at 10M).</div>
+  <div class="limune-fig-cap"><strong>Figure 16.</strong> Geodesic unrolling stress cases (a to d) and single-A10G log-density maps up to \(10^7\) points (e to h). All four full-\(N\) \(10^7\)-point fits complete inside 15.4 to 17.7 GB peak allocated VRAM with flat global distance correlation (branching Spearman 0.914 at 10M; 0.926 with 200k-subsample streaming inside 9.5 GB VRAM).</div>
 </div>
 
 

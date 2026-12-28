@@ -754,7 +754,7 @@
 <h2 id="1-cryptographic-freeze-baseline-preservation">1. Cryptographic Freeze &amp; Baseline Preservation</h2>
 <ul>
 <li><strong>Pre-held-out freeze manifest:</strong> <code>results/phase3_dev/gate3_freeze_manifest.json</code> records SHA-256 hashes of all ten <code>src/limune/*.py</code> files and both disjoint dataset lists (<code>71</code> dev, <code>32</code> held-out, overlap = <code>0</code>) prior to any held-out execution.</li>
-<li><strong>Baseline inventory manifest:</strong> <code>results/baseline_runs_manifest.json</code> inventories all <strong>15,125</strong> <code>.npy</code> embeddings and <strong>140</strong> cached datasets stored on the GPU cluster NFS, plus SHA-256 digests of all 10 archived result CSVs.</li>
+<li><strong>Baseline inventory manifest:</strong> <code>results/baseline_runs_manifest.json</code> inventories all <strong>15,125</strong> <code>.npy</code> baseline embeddings (<code>runs/</code>) and <strong>140</strong> cached datasets stored on the GPU cluster NFS (archived on Zenodo at <a href="https://doi.org/10.5281/zenodo.25701777"><code>10.5281/zenodo.25701777</code></a>), while <code>runs_v12/</code> stores the isolated <code>v1.2.0</code> LIMUNE embeddings without overwriting <code>runs/</code>.</li>
 <li><strong>Full provenance notes:</strong> See <code>results/PROVENANCE.md</code> in the repository.</li>
 </ul>
 <h2 id="2-syncing-large-artifacts-from-gpu-cluster-nfs">2. Syncing Large Artifacts from GPU Cluster NFS</h2>
@@ -779,20 +779,21 @@
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="c1"># Regenerate all publication PDF figures</span>
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>python<span class="w"> </span>scripts/paper_figures.py<span class="w"> </span>--results-root<span class="w"> </span>results<span class="w"> </span>--out<span class="w"> </span>docs/manuscripts/limune-paper/figures<span class="w"> </span>all
 <a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>
-<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="c1"># Compile the 46-page manuscript PDF</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="c1"># Compile the manuscript PDF and standalone-verified arXiv bundle</span>
 <a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>make<span class="w"> </span>-C<span class="w"> </span>docs/manuscripts<span class="w"> </span>paper
-<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>
-<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="c1"># Export docs assets and preview MkDocs site locally</span>
-<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>python<span class="w"> </span>scripts/build_docs_assets.py
-<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>mkdocs<span class="w"> </span>serve
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>./scripts/build_arxiv_bundle.sh
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="c1"># Export docs assets and preview MkDocs site locally</span>
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>python<span class="w"> </span>scripts/build_docs_assets.py
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>mkdocs<span class="w"> </span>serve
 </code></pre></div>
 <h2 id="citation">Citation</h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nc">@techreport</span><span class="p">{</span><span class="nl">solari2026limune</span><span class="p">,</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="na">author</span><span class="w">      </span><span class="p">=</span><span class="w"> </span><span class="s">{Omid Shams Solari}</span><span class="p">,</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span><span class="na">title</span><span class="w">       </span><span class="p">=</span><span class="w"> </span><span class="s">{Multi-Scale Neighbour Embedding with a Distance Likelihood for Local and Global Structure}</span><span class="p">,</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span><span class="na">institution</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s">{sAIm Labs}</span><span class="p">,</span>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">  </span><span class="na">year</span><span class="w">        </span><span class="p">=</span><span class="w"> </span><span class="s">{2026}</span><span class="p">,</span>
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">  </span><span class="na">url</span><span class="w">         </span><span class="p">=</span><span class="w"> </span><span class="s">{https://github.com/osolari/LIMUNE}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nc">@article</span><span class="p">{</span><span class="nl">solari2026limune</span><span class="p">,</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="na">author</span><span class="w">  </span><span class="p">=</span><span class="w"> </span><span class="s">{Solari, Omid Shams}</span><span class="p">,</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span><span class="na">title</span><span class="w">   </span><span class="p">=</span><span class="w"> </span><span class="s">{{LIMUNE}: Likelihood-Integrated Multi-Scale Neighbour Embedding for Local and Global Structure}</span><span class="p">,</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span><span class="na">year</span><span class="w">    </span><span class="p">=</span><span class="w"> </span><span class="s">{2026}</span><span class="p">,</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">  </span><span class="na">doi</span><span class="w">     </span><span class="p">=</span><span class="w"> </span><span class="s">{10.5281/zenodo.25701777}</span><span class="p">,</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">  </span><span class="na">note</span><span class="w">    </span><span class="p">=</span><span class="w"> </span><span class="s">{LIMUNE v1.2.0. Code and benchmarks: https://github.com/osolari/LIMUNE}</span>
 <a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="p">}</span>
 </code></pre></div>
 
