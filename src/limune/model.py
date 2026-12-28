@@ -78,8 +78,23 @@ class LIMUNE:
         objective on the atlas, and streams the remaining points through the exact conditional MAP
         ``transform()`` objective with bounded memory and linear wall-clock scaling. ``None``
         (default) jointly optimises all ``N`` points.
-    lam, nu and the target are the method's knobs; the rest are numerical settings.
+    lam, nu and the target are the primary hyperparameters; the rest are numerical settings.
     """
+
+    @staticmethod
+    def _early_schedule(it: int, n_early: int, rho0: float) -> tuple[float, float]:
+        """Parameter-free C^1 raised-cosine attraction-repulsion homotopy over 1..n_early.
+
+        Satisfies rho(1) = rho0, rho(n_early + 1) = 1, and zero first derivative at both endpoints
+        without introducing additional schedule parameters. Momentum transitions from 0.5 to 0.8
+        along the same progress ratio.
+        """
+        if n_early <= 0 or it > n_early or abs(rho0 - 1.0) <= 1e-12:
+            return 1.0, 0.8
+        theta = 0.5 * (1.0 + math.cos(math.pi * (it - 1) / n_early))
+        rho = 1.0 + (rho0 - 1.0) * theta
+        mom = (0.8 - 0.3 * theta) if rho0 > 1.0 else 0.8
+        return rho, mom
 
     def __init__(
         self,
@@ -418,12 +433,12 @@ class LIMUNE:
         upd = torch.zeros_like(Y)
         gains = torch.ones_like(Y)
         hist, glob_hist, capped_hist = [], [], []
+        kl_last = 0.0
         converged, it = False, 0
         t = time.perf_counter()
         for it in range(1, self.max_iter + 1):
             early = it <= self.n_early
-            rho = self.exaggeration if early else 1.0
-            mom = 0.5 if early else 0.8
+            rho, mom = self._early_schedule(it, self.n_early, self.exaggeration)
             lr = max(n / rho, 50.0) if self.learning_rate == "auto" else float(self.learning_rate)
             # Keep global-to-local balance during early exaggeration; at it > n_early rho=1 so exact stationary point of L(Y)
             lam_now = (rho * self.lam) if (early and self.global_model == "copula") else self.lam
@@ -435,7 +450,9 @@ class LIMUNE:
                 else:
                     A, k_raw, p_logw = triton_attract_2d(Y, rows, cols, P, nu, undirected_msa, compute_loss=need_loss)
                 Z, F, info = repulsion(Y, nu, self.exact_threshold)
-                kl = (plogp - p_logw + gamma * float(torch.log(Z))) if need_loss else (hist[-1] - (lam_now * glob_hist[-1] if glob_hist else 0.0))
+                if need_loss:
+                    kl_last = plogp - p_logw + gamma * float(torch.log(Z))
+                kl = kl_last
                 loss = kl
                 ggrad = gcurv = None
                 if glob is not None:

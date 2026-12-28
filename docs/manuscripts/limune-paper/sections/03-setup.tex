@@ -56,8 +56,8 @@ and all frozen numerical settings used throughout the experiments.
 
 \begin{table}[htbp]
 \centering
-\caption{Frozen defaults of LIMUNE (v1.1; algorithmic defaults identical to the pre-held-out
-freeze \texttt{gate3-freeze}, accelerated on CUDA by fused Triton kernels). The first three rows
+\caption{Frozen defaults of LIMUNE (v1.2; parameter-free $C^1$ cosine early-exaggeration homotopy
+and fused Triton CUDA kernels). The first three rows
 list the primary hyperparameters; the remaining rows are fixed numerical settings.}
 \label{tab:settings}
 \footnotesize
@@ -77,9 +77,9 @@ Measurement model & rank-copula & Affine Gaussian and log-normal optional \\
 Landmarks $L$ & 128 & Landmark-MDS initialisation and out-of-sample placement \\
 Graph $k$ & 15 & For geodesic and diffusion targets \\
 Initialisation & landmark MDS, s.d.\ 1 & Of the landmark targets \\
-Early exaggeration & $\rho=4$, 250 steps & Balanced $\lambda_t=\rho\lambda$ for $t\le250$; exact objective after \\
-Learning rate & $\max(N/\rho,50)$ & openTSNE's rule \\
-Momentum & 0.5, then 0.8 after 250 & openTSNE \\
+Early exaggeration & $\rho_0=4\to1$, 250 steps & Parameter-free $C^1$ cosine homotopy, $\lambda_t=\rho_t\lambda$; exact objective after \\
+Learning rate & $\max(N/\rho_t,50)$ & Continuous with $\rho_t$ (openTSNE scaling) \\
+Momentum & $0.5\to0.8$ over 250 steps & $0.8-0.3\theta_t$ during homotopy, $0.8$ after \\
 Gains & $+0.2$, $\times0.8$, floor 0.01 & openTSNE \\
 Step cap & $0.1\times$RMS radius, $\ge0.1$ & Per point and iteration \\
 Preconditioner & on & \cref{eq:precond} \\

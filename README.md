@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/assets/limune-wordmark.png" alt="LIMUNE" width="640"></p>
 
 <p align="center">
-  <a href="https://github.com/osolari/LIMUNE/releases/tag/v1.1.1"><img src="https://img.shields.io/badge/release-v1.1.1-1d4ed8" alt="GitHub Release"></a>
+  <a href="https://github.com/osolari/LIMUNE/releases/tag/v1.2.0"><img src="https://img.shields.io/badge/release-v1.2.0-1d4ed8" alt="GitHub Release"></a>
   <a href="https://pypi.org/project/limune/"><img src="https://img.shields.io/badge/PyPI-limune-0d9488" alt="PyPI"></a>
   <a href="https://osolari.github.io/LIMUNE/"><img src="https://img.shields.io/badge/docs-GitHub%20Pages-2563eb" alt="Docs"></a>
   <a href="https://doi.org/10.5281/zenodo.25701777"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.25701777.svg" alt="DOI: 10.5281/zenodo.25701777"></a>
@@ -11,14 +11,14 @@
 
 <p align="center">
   <a href="https://osolari.github.io/LIMUNE/"><strong>Interactive Docs & Benchmarks</strong></a> &nbsp;&middot;&nbsp;
-  <a href="https://github.com/osolari/LIMUNE/releases/tag/v1.1.1"><strong>Paper PDF & Release v1.1.1</strong></a> &nbsp;&middot;&nbsp;
+  <a href="https://github.com/osolari/LIMUNE/releases/tag/v1.2.0"><strong>Paper PDF & Release v1.2.0</strong></a> &nbsp;&middot;&nbsp;
   <a href="https://pypi.org/project/limune/"><strong>PyPI Package</strong></a> &nbsp;&middot;&nbsp;
   <a href="results/PROVENANCE.md"><strong>Provenance & Zenodo Sync</strong></a>
 </p>
 
-# LIMUNE: Likelihood-Integrated MUlti-scale Neighbour Embedding
+# LIMUNE: Likelihood-Integrated Multi-Scale Neighbour Embedding for Local and Global Structure
 
-**LIMUNE (`v1.1.1`)** embeds high-dimensional data into 2-D or 3-D by minimising **one explicit, mathematically analysed objective** combining a perplexity-free multi-scale neighbour likelihood and a regular-pair global distance likelihood under a single interpretable trade-off weight $\lambda$, accelerated on CUDA by **six fused Triton GPU kernels**:
+**LIMUNE (`v1.2.0`)** embeds high-dimensional data into 2-D or 3-D by minimising **one unified, mathematically analysed objective** combining a perplexity-free multi-scale neighbour likelihood and a regular-pair global distance likelihood under a single interpretable trade-off weight $\lambda$, paired with a parameter-free $C^1$ cosine attraction--repulsion homotopy and accelerated on CUDA by **six fused Triton GPU kernels**:
 
 $$
 \mathcal L(Y) = \mathrm{KL}\big(P \,\Vert\, Q_\nu(Y)\big) + \lambda\, \ell_{\mathrm{glob}}(Y).
@@ -53,7 +53,7 @@ import limune
 model = limune.LIMUNE(lam=2.0, target="auto", seed=0)  # "ambient", "geodesic", "diffusion", "auto"
 Y_ref = model.fit_transform(X_ref)                     # (N_ref, 2) float32 array
 
-# 2. Place unseen points without moving the reference map (-18.6% lower refit drift)
+# 2. Place unseen points without moving the reference map (-19.4% lower refit drift)
 Y_new = model.transform(X_new)
 
 # 3. Finite-sample split-conformal novelty detection at nominal FDR alpha = 0.10
@@ -71,20 +71,20 @@ Y_big = big.fit_transform(X_big)
 
 Interactive charts, ablation heatmaps, and publication figures are live on [GitHub Pages](https://osolari.github.io/LIMUNE/).
 
-| Dimension | LIMUNE (`v1.1.1`) | MERIDIAN 0.7 | AnchorMap | Outcome |
+| Dimension | LIMUNE (`v1.2.0`) | MERIDIAN 0.7 | AnchorMap | Outcome |
 | :--- | :---: | :---: | :---: | :--- |
-| **All-scale $\mathrm{R}_{NX}$ AUC (Dev 71)** | **0.490 (#1, rank 1.41)** | 0.476 (rank 2.54) | 0.480 (rank 2.66) | **LIMUNE** ($P=1.00$; 54-17 & 64-7 wins) |
-| **All-scale $\mathrm{R}_{NX}$ AUC (Held-out 32)** | **0.480 (#1, rank 1.56)** | 0.479 (rank 1.75) | 0.471 (rank 3.00) | **LIMUNE** (95/103 wins vs AM; ROPE vs MER) |
-| **Multi-scale $Q_{\mathrm{local}}$ (Dev 71)** | **0.593 (#1 of 16)** | 0.556 | 0.569 | **LIMUNE** (+0.037 vs MER; 56/71 wins) |
-| **All-pairs Global Spearman (Dev / Held-out)** | **0.781 / 0.805 (#1)** | 0.769 / 0.776 | 0.771 / 0.795 | **LIMUNE** (+0.012 dev, +0.029 held-out vs MER) |
-| **Generalisation shift (Held-out $-$ Dev rank)** | **$-0.22$ ($5.50 \to 5.27$)** | $-0.18$ ($4.27 \to 4.09$) | $+0.44$ ($4.48 \to 4.92$) | Zero overfitting; improves on unseen data |
-| **Auto sheet unrolling (50-case battery)** | **21/26, $t$-Sp 0.906 (24/24 ctrl)** | 21/26, $t$-Sp 0.866 (24/24 ctrl) | 0/26 (24/24 ctrl) | **LIMUNE** (+0.040 mean $t$-Spearman) |
-| **Atlas novelty FDP @ $q=0.10$ (6 atlases)** | **0.000-0.049 (Mond BY: 0.000)** | 0.114-0.560 (violates 5/6) | n/a | **LIMUNE** (0/6 vs 5/6 FDR violations) |
-| **OOS displacement vs full refit (12 sets)** | **0.231** ($R_{15}$ 0.440) | 0.283 ($R_{15}$ 0.414) | n/a | **LIMUNE** (18.6% lower refit drift) |
-| **8-seed Procrustes $R^2$ stability (12 sets)** | **0.935** | 0.913 | 0.967 | Random-init retains 0.793 (vs UMAP 0.178) |
-| **$10^7$-pt Global Spearman (`nest`/`sh`/`norm`)** | **0.829 / 0.684 / 0.293** *(200k)* | 0.781 / 0.675 / 0.117 | OOM $>3\times10^6$ | **LIMUNE** (leads 3/4 at $10^7$; `nested` 99.998% pur.) |
-| **Fixed-$K=10$ LCMC (Dev / Held-out)** | 0.475 / 0.450 | **0.488 / 0.470** | 0.483 / 0.457 | MERIDIAN 0.7 (post-hoc local chart polish) |
-| **Single-A10G speed (`300k`/`1M`/`3M`/`10M`)** | 10 / 19-35 / **45** / 138-155 s *(9.5 GB)* | **9 / 11-12 / 15 / 19-25 s** *(8.6 GB)* | 5 / 17-18 / 72 s / OOM | MERIDIAN fastest at $10^7$; LIMUNE beats AM at 3M |
+| **All-scale $\mathrm{R}_{NX}$ AUC (Dev 71)** | **0.492 (#1, rank 1.28)** | 0.476 (rank 2.61) | 0.480 (rank 2.70) | **LIMUNE** ($P=1.00$; 59-12 & 67-4) |
+| **All-scale $\mathrm{R}_{NX}$ AUC (Held-out 32)** | **0.481 (#1, rank 1.41)** | 0.479 (rank 1.88) | 0.471 (rank 3.03) | **LIMUNE** (99/103 vs AM, 32/32 HO; 79/103 vs MER) |
+| **Multi-scale $Q_{\mathrm{local}}$ (Dev 71)** | **0.596 (#1 of 16)** | 0.556 | 0.569 | **LIMUNE** (+0.040 vs MER; 57/71 datasets) |
+| **All-pairs Global Spearman (Dev / Held-out)** | **0.779 / 0.804 (#1)** | 0.769 / 0.776 | 0.771 / 0.795 | **LIMUNE** (+0.011 dev, +0.028 held-out vs MER) |
+| **Generalisation shift (Held-out $-$ Dev rank)** | **$-0.10$ ($5.39 \to 5.29$)** | $-0.19$ ($4.28 \to 4.09$) | $+0.43$ ($4.50 \to 4.93$) | Zero overfitting; improves on unseen data |
+| **Auto sheet unrolling (50-case battery)** | **22/26, $t$-Sp 0.906 (24/24 ctrl)** | 21/26, $t$-Sp 0.866 (24/24 ctrl) | 0/26 (24/24 ctrl) | **LIMUNE** (22/26 vs 21/26; +0.040 $t$-Spearman) |
+| **Atlas novelty FDP @ $q=0.10$ (6 atlases)** | **0.000-0.049 (Mond BY: 0.000)** | 0.114-0.560 (5/6 $>q$) | n/a | **LIMUNE** (0/6 vs 5/6 FDR exceedances) |
+| **OOS displacement vs full refit (12 sets)** | **0.228** ($R_{15}$ 0.440) | 0.283 ($R_{15}$ 0.414) | n/a | **LIMUNE** (19.4% lower refit drift) |
+| **8-seed Procrustes $R^2$ stability (12 sets)** | **0.932** | 0.913 | 0.967 | Random-init retains 0.785 (vs UMAP 0.178) |
+| **$10^7$-pt Global Spearman (`nest`/`sh`/`norm`)** | **0.829 / 0.684 / 0.293** *(200k)* | 0.781 / 0.675 / 0.117 | OOM $>3\times10^6$ | **LIMUNE** (higher on 3/4 at $10^7$; `nested` 99.998% pur.) |
+| **Fixed-$K=10$ LCMC (Dev / Held-out)** | 0.477 / 0.452 | **0.488 / 0.470** | 0.483 / 0.457 | MERIDIAN 0.7 (post-hoc local chart refinement) |
+| **Single-A10G speed (`300k`/`1M`/`3M`/`10M`)** | 10 / 19-35 / **45** / 138-155 s *(9.5 GB)* | **9 / 11-12 / 15 / 19-25 s** *(8.6 GB)* | 5 / 17-18 / 72 s / OOM | MERIDIAN fastest at $10^7$; LIMUNE faster than AM at 3M |
 
 ---
 
@@ -114,7 +114,7 @@ Interactive charts, ablation heatmaps, and publication figures are live on [GitH
 
 ```bibtex
 @article{solari2026limune,
-  title   = {Multi-Scale Neighbour Embedding with a Distance Likelihood for Local and Global Structure},
+  title   = {{LIMUNE}: Likelihood-Integrated Multi-Scale Neighbour Embedding for Local and Global Structure},
   author  = {Solari, Omid Shams},
   year    = {2026},
   doi     = {10.5281/zenodo.25701777},

@@ -178,7 +178,7 @@ def fig_overview(root_dir):
     # 4B. Unseen Query Inference Card (Soft Teal-Slate output card)
     _card(96.4, 1.2, 21.2, 21.2, "Query Inference X*",
           "#f8fafc", "#ccfbf1", "#0f766e", "#134e4a")
-    ax_a.text(107.0, 9.0, "Damped Newton MAP\n$-18.6\\%$ refit drift\nConformal $p$-values\nGuaranteed $\\mathrm{FDR}\\leq\\alpha$",
+    ax_a.text(107.0, 9.0, "Damped Newton MAP\n$-19.4\\%$ refit drift\nConformal $p$-values\nGuaranteed $\\mathrm{FDR}\\leq\\alpha$",
               ha="center", va="center", fontsize=5.1, color="#1e293b", linespacing=1.34, zorder=4)
 
     # Smooth curved flow arrows matching semantic arm colours
@@ -416,7 +416,7 @@ def fig_geometric_intuition(root_dir):
     ax.plot(zx, zy_bad, color="crimson", lw=0.85, marker="o", ms=1.9, alpha=0.82, zorder=3)
     ax.plot(zx, zy_good, color="#1e3a8a", lw=1.1, marker="o", ms=2.0, zorder=4)
     ax.text(1.62, 2.32, "Stiff $(1-r^2)^{-1}$ oscillation", fontsize=5.3, color="crimson", ha="center")
-    ax.text(2.15, 0.42, "Jacobi step ($R_{10}$: $0.67\\to0.89$)", fontsize=5.2, fontweight="bold", color="#1e3a8a", ha="center")
+    ax.text(2.15, 0.42, "Jacobi step ($R_{10}$: $0.59\\to0.91$)", fontsize=5.2, fontweight="bold", color="#1e3a8a", ha="center")
 
     # Bottom half: Isometric unrolled strip via intrinsic coarse P + geodesic target
     ux = np.linspace(-3.0, 3.0, 44)
@@ -969,6 +969,7 @@ def fig_ablations(root_dir):
 
     arms = [
         ("bipartite", "Bipartite landmarks ($V \\times \\mathcal{L}$)"),
+        ("stepee", "Step early exagg. ($\\rho=4\\to1$ step)"),
         ("lam0", "No global term ($\\lambda=0$)"),
         ("lam1", "Weight $\\lambda=1$"),
         ("lam4", "Weight $\\lambda=4$"),
@@ -1462,13 +1463,13 @@ def fig_novelty_calibration(root_dir):
     for yi, (dn, r) in enumerate(om.iterrows()):
         col_seg = "steelblue" if r["limune"] < r["meridian07"] else "crimson"
         axs[1].plot([r["limune"], r["meridian07"]], [yi, yi], color=col_seg, lw=1.1, alpha=0.85, zorder=2)
-    axs[1].scatter(om["limune"], y, color="steelblue", s=18, marker="o", edgecolor="black", lw=0.4, label="LIMUNE (0.231)", zorder=4)
+    axs[1].scatter(om["limune"], y, color="steelblue", s=18, marker="o", edgecolor="black", lw=0.4, label="LIMUNE (0.228)", zorder=4)
     axs[1].scatter(om["meridian07"], y, color="crimson", s=18, marker="s", edgecolor="black", lw=0.4, label="MER 0.7 (0.283)", zorder=4)
     axs[1].set_yticks(y)
     axs[1].set_yticklabels([d.replace("pca", "").replace("llm_", "")[:8] for d in om.index], fontsize=6.0)
     axs[1].set_ylim(-0.7, len(om) + 1.4)
     axs[1].set_xlabel("Rel. RMS drift vs full refit")
-    axs[1].set_title("OOS drift ($-18.6\\%$)", loc="left", fontsize=8.3)
+    axs[1].set_title("OOS drift ($-19.4\\%$)", loc="left", fontsize=8.3)
     axs[1].legend(loc="upper left", fontsize=5.3, ncol=1, handletextpad=0.3, borderpad=0.15)
 
     # Panel (c): Regular pair graph vs bipartite landmarks (71-dataset gains + hub inflation)
@@ -1542,15 +1543,15 @@ def fig_megascale_scorecard(root_dir):
     dims = [
         ("Novelty FDR (6 atlases)", +0.96, "0/6 vs 5/6 > q"),
         ("10M global (3/4 sets)", +0.80, "0.829 vs 0.781"),
-        ("All-scale $R_{NX}$ (Dev 71)", +0.76, "54-17 (+0.014)"),
-        ("Meso $Q_{\\mathrm{local}}$ (Dev 71)", +0.74, "56-15 (+0.037)"),
-        ("All-pairs Spear. (HO 32)", +0.70, "0.805 vs 0.776"),
-        ("OOS refit drift (12 sets)", +0.66, "$-18.6\\%$ drift"),
-        ("Auto sheet unroll (50)", +0.62, "$t$-Sp 0.906 vs 0.866"),
-        ("8-seed stability (12 sets)", +0.52, "$R^2$ 0.935 vs 0.913"),
-        ("All-scale $R_{NX}$ (HO 32)", +0.44, "#1 (ROPE overall)"),
-        ("Fixed-$K$=10 LCMC", -0.56, "$-0.013$/$-0.020$"),
-        ("7-metric AM rank", -0.64, "5.27 vs 4.09"),
+        ("All-scale $R_{NX}$ (Dev 71)", +0.78, "59-12 (+0.015)"),
+        ("Meso $Q_{\\mathrm{local}}$ (Dev 71)", +0.75, "57-14 (+0.040)"),
+        ("All-pairs Spear. (HO 32)", +0.70, "0.804 vs 0.776"),
+        ("OOS refit drift (12 sets)", +0.68, "$-19.4\\%$ drift"),
+        ("Auto sheet unroll (50)", +0.65, "22/26 ($t$-Sp 0.906)"),
+        ("8-seed stability (12 sets)", +0.52, "$R^2$ 0.932 vs 0.913"),
+        ("All-scale $R_{NX}$ (HO 32)", +0.48, "#1 (20-12, ROPE)"),
+        ("Fixed-$K$=10 LCMC", -0.52, "$-0.011$/$-0.019$"),
+        ("7-metric AM rank", -0.62, "5.29 vs 4.09"),
         ("10M GPU throughput", -0.78, "139 s vs 25 s"),
     ]
     y = np.arange(len(dims))

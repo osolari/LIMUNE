@@ -7,7 +7,7 @@ hide:
 <div class="limune-hero">
   <div class="limune-hero-grid">
     <div>
-      <div class="limune-pill"><span class="limune-pill-dot"></span> v1.1.1 &middot; PyPI &middot; Fused Triton Kernels &middot; 16 Methods &middot; 103 Datasets</div>
+      <div class="limune-pill"><span class="limune-pill-dot"></span> v1.2.0 &middot; PyPI &middot; C1 Homotopy &amp; Triton Kernels &middot; 16 Methods &middot; 103 Datasets</div>
       <h1>One Objective for Local&nbsp;&amp;&nbsp;Global Embedding</h1>
       <p class="lead">
         <strong>LIMUNE</strong> (<em>Likelihood-Integrated MUlti-scale Neighbour Embedding</em>) combines a
@@ -17,8 +17,8 @@ hide:
       </p>
       <div class="limune-cta-row">
         <a class="limune-btn limune-btn-primary" href="benchmarks/">Explore Live Benchmarks</a>
-        <a class="limune-btn limune-btn-secondary" href="assets/limune-paper.pdf" target="_blank">Read Paper PDF (v1.1.1)</a>
-        <a class="limune-btn limune-btn-secondary" href="https://github.com/osolari/LIMUNE/releases/tag/v1.1.1" target="_blank">GitHub Release &amp; Archives</a>
+        <a class="limune-btn limune-btn-secondary" href="assets/limune-paper.pdf" target="_blank">Read Paper PDF (v1.2.0)</a>
+        <a class="limune-btn limune-btn-secondary" href="https://github.com/osolari/LIMUNE/releases" target="_blank">GitHub Releases &amp; Archives</a>
         <a class="limune-btn limune-btn-secondary" href="https://doi.org/10.5281/zenodo.25701777" target="_blank">Zenodo (10.5281/zenodo.25701777)</a>
       </div>
     </div>
@@ -41,12 +41,12 @@ hide:
   <div class="limune-kpi">
     <div class="limune-kpi-val">#1 / 16</div>
     <div class="limune-kpi-title">All-Scale \(R_{NX}\) AUC</div>
-    <div class="limune-kpi-sub">First of 16 methods on both the 71-set dev suite (rank 1.41) and 32-set held-out suite (rank 1.56).</div>
+    <div class="limune-kpi-sub">First of 16 methods on both the 71-set dev suite (rank 1.28) and 32-set held-out suite (rank 1.41).</div>
   </div>
   <div class="limune-kpi">
-    <div class="limune-kpi-val amber">0.805</div>
+    <div class="limune-kpi-val amber">0.804</div>
     <div class="limune-kpi-title">Held-Out Global Spearman</div>
-    <div class="limune-kpi-sub">Leads AnchorMap (+0.010) and MERIDIAN 0.7 (+0.029); passes global non-inferiority on both suites.</div>
+    <div class="limune-kpi-sub">Leads AnchorMap (+0.009) and MERIDIAN 0.7 (+0.028); passes global non-inferiority on both suites.</div>
   </div>
   <div class="limune-kpi">
     <div class="limune-kpi-val emerald">&le; 0.049</div>
@@ -54,9 +54,9 @@ hide:
     <div class="limune-kpi-sub">Split-conformal BH holds nominal FDR on all 6 real atlases (vs MERIDIAN 0.7 up to 0.560).</div>
   </div>
   <div class="limune-kpi">
-    <div class="limune-kpi-val">-0.22</div>
+    <div class="limune-kpi-val">-0.10</div>
     <div class="limune-kpi-title">Zero Overfitting Gap</div>
-    <div class="limune-kpi-sub">Overall rank improves from dev (5.50) to unseen held-out (5.27), while AnchorMap degrades (+0.44).</div>
+    <div class="limune-kpi-sub">Overall rank improves from dev (5.39) to unseen held-out (5.29), while AnchorMap degrades (+0.43).</div>
   </div>
 </div>
 
@@ -80,15 +80,15 @@ $$
   </div>
   <div class="limune-feature">
     <h3>2. #1 All-Scale \(R_{NX}\) AUC, Zero Overfitting</h3>
-    <p>Ranks first of 16 methods on both the 71-dataset dev suite (rank 1.41) and the 32-dataset unseen held-out suite (rank 1.56), improving overall rank on unseen data (<code>5.50 &rarr; 5.27</code>) while AnchorMap degrades (<code>+0.44</code>).</p>
+    <p>Ranks first of 16 methods on both the 71-dataset dev suite (rank 1.28) and the 32-dataset unseen held-out suite (rank 1.41), improving overall rank on unseen data (<code>5.39 &rarr; 5.29</code>) while AnchorMap degrades (<code>+0.43</code>).</p>
   </div>
   <div class="limune-feature">
     <h3>3. #1 All-Pairs Global Spearman</h3>
-    <p>Replaces bipartite landmark stars (\(V \times \mathcal{L}\), which impose an \(N/L\) hub-degree drift) with a symmetric \(K_{\mathrm{glob}}\)-regular random pair graph, reaching 0.781 (dev) and 0.805 (held-out) Spearman (+0.059 over bipartite).</p>
+    <p>Replaces bipartite landmark stars (\(V \times \mathcal{L}\), which impose an \(N/L\) hub-degree drift) with a symmetric \(K_{\mathrm{glob}}\)-regular random pair graph, reaching 0.779 (dev) and 0.804 (held-out) Spearman (+0.057 over bipartite).</p>
   </div>
   <div class="limune-feature">
     <h3>4. Finite-Sample Calibrated Inference</h3>
-    <p>Inductive split-conformal novelty testing holds FDP \(\le 0.049\) at \(q=0.10\) across all 6 atlases where MERIDIAN 0.7 exceeds nominal FDR on 5/6 (up to 0.560), plus 18.6% lower out-of-sample refit drift (0.231 vs 0.283) and higher 8-seed stability (0.935 vs 0.913).</p>
+    <p>Inductive split-conformal novelty testing holds FDP \(\le 0.049\) at \(q=0.10\) across all 6 atlases where MERIDIAN 0.7 exceeds nominal FDR on 5/6 (up to 0.560), plus 19.4% lower out-of-sample refit drift (0.228 vs 0.283) and higher 8-seed stability (0.932 vs 0.913).</p>
   </div>
 </div>
 

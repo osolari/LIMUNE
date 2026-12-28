@@ -144,8 +144,7 @@ def _run_traced_limune(
 
     for it in range(1, max_iter + 1):
         early = it <= n_early
-        rho = 4.0 if early else 1.0
-        mom = 0.5 if early else 0.8
+        rho, mom = LIMUNE._early_schedule(it, n_early, 4.0)
         lr = max(n / rho, 50.0)
         lam_now = (rho * lam) if (early and global_model == "copula") else lam
 
@@ -417,7 +416,7 @@ def make_swiss_roll_gif(out_path: Path) -> None:
         ax_tel.set_xlabel("Optimisation iteration t", fontsize=8.2, color="#334155", labelpad=3)
         ax_tel.set_ylabel("Fidelity", fontsize=8.2, color="#334155")
         ax_tel.tick_params(labelsize=7.5, colors="#475569")
-        ax_tel.text(75, 0.24, "Warm-up (4x attraction + Jacobi)", fontsize=7.0, color="#2563eb", ha="center", style="italic")
+        ax_tel.text(75, 0.24, "Smooth C¹ homotopy (ρ: 4 → 1)", fontsize=7.0, color="#2563eb", ha="center", style="italic")
         ax_tel.text(225, 0.62, "Exact single objective", fontsize=7.1, color="#475569", ha="center", style="italic")
         ax_tel.legend(loc="lower right", ncol=2, fontsize=7.5, frameon=True,
                       facecolor="white", framealpha=0.95, edgecolor="#cbd5e1", columnspacing=1.1)
@@ -566,7 +565,7 @@ def make_clustering_gif(out_path: Path) -> None:
                  fontsize=8.6, color="#64748b", va="center")
 
         if it_now <= 150:
-            p_lbl, p_fc, p_ec, p_tc = f"Warm-up: 4x attraction (iter {it_now} / 300)", "#dbeafe", "#2563eb", "#1e3a8a"
+            p_lbl, p_fc, p_ec, p_tc = f"Smooth C¹ Homotopy ρ: 4 → 1 (iter {it_now} / 300)", "#dbeafe", "#2563eb", "#1e3a8a"
         elif idx < n_f - 1:
             p_lbl, p_fc, p_ec, p_tc = f"Exact Single Objective (iter {it_now} / 300)", "#e0e7ff", "#1e3a8a", "#1e1b4b"
         else:
@@ -623,7 +622,7 @@ def make_clustering_gif(out_path: Path) -> None:
         ax_tel.set_xlabel("Optimisation iteration t", fontsize=8.1, color="#334155", labelpad=3)
         ax_tel.set_ylabel("Global\nSpearman", fontsize=7.9, color="#334155")
         ax_tel.tick_params(labelsize=7.4, colors="#475569")
-        ax_tel.text(75, 0.04, "Warm-up (4x attraction)", fontsize=7.0, color="#2563eb", ha="center", style="italic")
+        ax_tel.text(75, 0.04, "Smooth C¹ homotopy (ρ: 4 → 1)", fontsize=7.0, color="#2563eb", ha="center", style="italic")
         ax_tel.text(225, 0.69, "Exact single objective", fontsize=7.0, color="#475569", ha="center", style="italic")
         ax_tel.legend(loc="lower right", ncol=3, fontsize=7.1, frameon=True,
                       facecolor="white", framealpha=0.95, edgecolor="#cbd5e1", columnspacing=1.0)

@@ -1,18 +1,30 @@
 \section{Algorithm}
 \label{sec:algorithm}
 
-\Cref{alg:limune} lists the fit. The optimiser follows openTSNE's schedule: momentum $0.5$ during
-the first $250$ early-exaggeration iterations ($\rho=4$) and $0.8$ afterwards ($\rho=1$),
-per-coordinate delta-bar-delta gains (increase by $0.2$ when the negative gradient and previous
-update share the same sign, multiply by $0.8$ when the sign flips, floor $0.01$;
-\citealp{jacobs1988increased}) and learning rate $\eta=\max(N/\rho,50)$
-\citep{belkina2019automated,policar2024opentsne}. Under the rank-copula global term we scale
-$\lambda_t=\rho\lambda$ during early exaggeration so the global-to-local balance stays constant
-while clusters separate; once $t>250$, $\rho=1$ and $\lambda_t=\lambda$, so the fit converges to an
+\Cref{alg:limune} lists the fit. Rather than dropping early exaggeration discontinuously from
+$\rho_0=4$ to $1$ at $t=T_{\mathrm{early}}=250$ (which simultaneously quadruples the learning rate
+$\eta_t=\max(N/\rho_t,50)$ and jumps momentum from $0.5$ to $0.8$, creating a transient radial
+velocity spike), LIMUNE anneals $\rho_t$ and momentum $\mu_t$ along the unique parameter-free $C^1$
+raised-cosine interpolant with zero endpoint derivatives over $1\le t\le T_{\mathrm{early}}$:
+\begin{align*}
+  \theta_t&=\begin{cases}
+    \tfrac12\bigl(1+\cos(\pi(t-1)/T_{\mathrm{early}})\bigr), & 1\le t\le T_{\mathrm{early}}\text{ and }\rho_0>1,\\
+    0, & t>T_{\mathrm{early}}\text{ or }\rho_0\le 1,
+  \end{cases}\\
+  \rho_t&=1+(\rho_0-1)\theta_t,\qquad \mu_t=0.8-0.3\theta_t.
+\end{align*}
+Under the rank-copula global term we set $\lambda_t=\rho_t\lambda$ for $t\le T_{\mathrm{early}}$,
+so $\rho_t$ cancels identically inside the Jacobi preconditioner \cref{eq:precond} and inside
+$\eta_t\rho_t=N$, acting purely as a smooth homotopy on the effective repulsive weight
+$\rho_t^{-1}\in[\rho_0^{-1},1]$ along the attraction--repulsion spectrum \citep{bohm2022attraction}
+without introducing any additional schedule hyperparameter. For all $t>T_{\mathrm{early}}$,
+$\theta_t=0$, $\rho_t=1$, $\mu_t=0.8$ and $\lambda_t=\lambda$, so per-coordinate delta-bar-delta
+gains (increase by $0.2$ on consistent sign, multiply by $0.8$ on sign flip, floor $0.01$;
+\citealp{jacobs1988increased,belkina2019automated,policar2024opentsne}) converge directly to an
 exact stationary point of \cref{eq:objective} with no post-hoc chart-refinement stage. Both the
 distance gradient \cref{eq:globgrad} and its curvature \cref{eq:curv} are evaluated analytically in
 a single pass. The fit stops when the objective changes by less than a relative $10^{-4}$ over 50
-iterations, after at least 250 iterations, or at 750 iterations.
+iterations, after at least 300 iterations, or at 750 iterations.
 
 \begin{algorithm}[t]
 \caption{LIMUNE fit}
@@ -26,7 +38,8 @@ iterations, after at least 250 iterations, or at 750 iterations.
 \State $Y\gets$ landmark MDS of the landmark targets, centred, first coordinate scaled to unit s.d.
 \State $U\gets0$, gains $\gets1$
 \For{$t=1,\dots,T$}
-  \State $\rho_t\gets 4$ if $t\le250$ else $1$; \quad $\lambda_t\gets\rho_t\lambda$ (copula) else $\lambda$; \quad $\eta_t\gets\max(N/\rho_t,50)$
+  \State $\theta_t\gets\tfrac12(1+\cos(\pi(t-1)/250))$ if $t\le250$ and $\rho_0>1$ else $0$
+  \State $\rho_t\gets 1+(\rho_0-1)\theta_t$; \quad $\mu_t\gets 0.8-0.3\theta_t$; \quad $\lambda_t\gets\rho_t\lambda$ (copula) else $\lambda$; \quad $\eta_t\gets\max(N/\rho_t,50)$
   \State $A_i\gets\sum_j p_{ij}u_{ij}(\yv_i-\yv_j)$, \quad $k_i\gets c_\nu\rho_t\sum_jp_{ij}u_{ij}$ \Comment{sparse}
   \State $(Z,F)\gets$ exact sums below device threshold, else Parseval particle mesh \Comment{\cref{prop:self}}
   \State Evaluate $\lglob(Y)$, $\nabla\lglob(Y)$ and $h_i$ analytically over $\Pair_{\mathrm{reg}}$ \Comment{\cref{eq:globgrad,eq:curv}}

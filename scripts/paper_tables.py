@@ -34,7 +34,8 @@ DISPLAY = {
 }
 
 ARM_LABELS = {
-    "default": "Default ($\\lambda=2$, copula, regular pairs, adaptive)",
+    "default": "Default ($\\lambda=2$, copula, regular pairs, $C^1$ homotopy)",
+    "stepee": "Discontinuous step exaggeration ($\\rho=4\\to1$ step)",
     "bipartite": "Bipartite landmarks ($V \\times \\mathcal{L}$, hub degree $N$)",
     "lam0": "No global term ($\\lambda=0$)",
     "lam0.5": "Global weight $\\lambda=0.5$",

@@ -478,5 +478,41 @@ def test_streaming_atlas_and_batched_transform():
     assert float(pv_in.mean()) > 0.25 and float(pv_out.max()) <= 0.06
 
 
+def test_c1_early_exaggeration_homotopy():
+    """Verify parameter-free C^1 raised-cosine rho_t schedule boundary smoothness and stability."""
+    # Exact endpoints and C^1 tangential landing at t = 1 and t = n_early + 1
+    assert LIMUNE._early_schedule(1, 250, 4.0) == (4.0, 0.5)
+    assert LIMUNE._early_schedule(251, 250, 4.0) == (1.0, 0.8)
+    assert LIMUNE._early_schedule(400, 250, 4.0) == (1.0, 0.8)
+    rho_2, _ = LIMUNE._early_schedule(2, 250, 4.0)
+    rho_250, mom_250 = LIMUNE._early_schedule(250, 250, 4.0)
+    assert 4.0 - rho_2 < 2e-4
+    assert rho_250 - 1.0 < 2e-4 and abs(mom_250 - 0.8) < 2e-5
+
+    # Strictly decreasing rho and strictly increasing momentum across 1..251
+    rhos = [LIMUNE._early_schedule(t, 250, 4.0)[0] for t in range(1, 252)]
+    moms = [LIMUNE._early_schedule(t, 250, 4.0)[1] for t in range(1, 252)]
+    assert all(rhos[i] > rhos[i + 1] for i in range(250))
+    assert all(moms[i] < moms[i + 1] for i in range(250))
+
+    # Identity when exaggeration == 1.0 or n_early == 0
+    for t in (1, 10, 250, 251):
+        assert LIMUNE._early_schedule(t, 250, 1.0) == (1.0, 0.8)
+        assert LIMUNE._early_schedule(t, 0, 4.0) == (1.0, 0.8)
+
+    # End-to-end fit converges smoothly without transition capping spikes after n_early
+    rng = np.random.default_rng(3)
+    X = np.vstack([
+        rng.normal(loc=[0.0, 0.0, 0.0], scale=0.4, size=(120, 3)),
+        rng.normal(loc=[6.0, 0.0, 0.0], scale=0.4, size=(120, 3)),
+        rng.normal(loc=[3.0, 5.5, 0.0], scale=0.4, size=(120, 3)),
+    ]).astype(np.float32)
+    m = LIMUNE(n_early=80, max_iter=220, min_iter=140, seed=0, device="cpu", novelty=False).fit(X)
+    assert np.isfinite(m.embedding_.cpu().numpy()).all()
+    # Zero step-cap triggers around the t = n_early transition (t = 75..95)
+    assert int(m.capped_history_[74:95].sum()) == 0
+
+
+
 
 

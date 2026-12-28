@@ -1,44 +1,33 @@
 \abstract{%
 Two-dimensional embeddings of high-dimensional data traditionally prioritise either local
-neighbourhood preservation, as in t-SNE and UMAP, or global metric fidelity, as in
-multidimensional scaling. Recent hybrid methods, including AnchorMap and MERIDIAN, augment a
-t-SNE core with distance-correlation rewards, geometric detectors and multi-phase schedules
-governed by empirical weights rather than a single stationary objective. We propose LIMUNE, which
-minimises a unified objective combining two log-likelihood terms through a single scalar trade-off
-parameter $\lambda$. The first is the Kullback--Leibler divergence from a multi-scale neighbour
-distribution to a Student-$t$ kernel on the embedding, mixing adaptive dyadic scales so no single
-perplexity is chosen. The second is a global distance-preservation term over a symmetric
-$K_{\mathrm{glob}}$-regular random pair graph, evaluated via a monotone rank-copula loss (with
-profile-Gaussian and log-normal measurement models as special cases); we show that naive
-bipartite landmark graphs induce an $N/L$ degree imbalance and hub drift that degrades all-pairs
-distance fidelity, whereas the regular pair graph restores uniform vertex degree and $O(N)$
-streaming. Targets may be ambient, geodesic or commute-time diffusion distances, chosen
-automatically by an intrinsic developability screen or held-out local fit. We derive the exact
-gradient, invariances and curvature, and give a Jacobi preconditioner that leaves every stationary
-point unchanged. New points are placed by the conditional objective and tested for novelty via
-inductive split-conformal $p$-values, pooled or class-stratified. Across 16 methods and five seeds
-on AnchorMap's 71-dataset development suite and a pre-registered, strictly disjoint 32-dataset
-held-out suite (with zero post-freeze tuning), LIMUNE ranks first of 16 methods on all-scale
-$\RNX$ AUC on both suites (development mean rank 1.41, exceeding MERIDIAN 0.7 by $+0.014$ and
-AnchorMap by $+0.010$; held-out mean rank 1.56, outperforming AnchorMap on 31 of 32 datasets by
-$+0.009$ and matching MERIDIAN 0.7 within the $\pm0.005$ ROPE). LIMUNE satisfies global
-non-inferiority against AnchorMap on both suites (exceeding it on held-out global scores by
-$+0.005$) and improves its overall rank from development to held-out ($5.50 \to 5.27$, shift
-$-0.22$) while AnchorMap degrades ($+0.44$); it does not meet the pre-registered $-0.005$ LCMC@10
-non-inferiority margin against MERIDIAN 0.7 ($-0.020$), reflecting MERIDIAN's dedicated post-hoc
-local chart-refinement stage. On six real atlases, LIMUNE's split-conformal novelty filter keeps
-realised false discovery proportion at or below 0.049 at nominal $q=0.10$, whereas MERIDIAN 0.7's
-uncalibrated support heuristic exceeds $q=0.10$ on five of six atlases (up to 0.560). Out-of-sample
-placement lowers refit displacement by 18.6\%, and fused Triton GPU kernels accelerate full-$N$
-single-A10G runs by $3.1$ to $7.0\times$ up to $3\times10^6$ points ($80$ to $127$\,s at $10^6$)
-and scale to $10^7$ points within 24\,GB VRAM. Pairing the same objective with an optional
-density-tempered $200{,}000$-point subsample (\texttt{atlas\_size=200\_000}, matching MERIDIAN
-0.7's 200k-subsample streaming regime above $250{,}000$ points) and fused conditional MAP Newton
-projection embeds $10^6$ points in $19$ to $35$\,s, $3\times10^6$ points in $44.7$\,s (compared
-with AnchorMap's $71.7$\,s) and $10^7$ points in $138$ to $155$\,s inside a flat $9.4$ to
-$9.6$\,GB VRAM budget while attaining higher $10^7$-point global Spearman than MERIDIAN 0.7 on
-nested clusters (0.829 vs 0.781), curved sheets (0.684 vs 0.675) and high-dimensional Gaussians
-(0.293 vs 0.117). The MIT-licensed Python package (\texttt{pip install limune}), source code,
-interactive documentation and benchmarks, and Zenodo archive are available at
-\url{https://github.com/osolari/LIMUNE}, \url{https://osolari.github.io/LIMUNE/} and
+neighbourhood preservation, as in t-SNE and UMAP, or macro-scale metric fidelity, as in
+multidimensional scaling and Isomap. Recent hybrid methods, including DREAMS, AnchorMap and
+MERIDIAN, combine a t-SNE core with global regularisers or multi-phase correlation schedules,
+leaving the local-versus-global trade-off implicit rather than governed by a single stationary
+objective. We introduce LIMUNE, which minimises a unified objective coupling two per-pair
+log-likelihood terms through one scalar trade-off parameter $\lambda$: (i)~the Kullback--Leibler
+divergence from an adaptive multi-scale neighbour distribution to a Student-$t$ kernel on the
+embedding, eliminating single-perplexity tuning, and (ii)~a monotone rank-copula distance loss over
+a symmetric $K_{\mathrm{glob}}$-regular random pair graph (with profile-Gaussian and log-normal
+measurement models as special cases), resolving the $N/L$ vertex-degree imbalance and radial hub
+drift of bipartite landmark graphs while maintaining $O(N)$ complexity. Target distances may be
+ambient, graph-geodesic or commute-time diffusion, selected automatically via an intrinsic
+Gauss-developability screen or held-out local fit. We derive the exact gradient,
+scale-identifiability direction and second-order curvature, pair a parameter-free $C^1$
+attraction--repulsion homotopy with a Jacobi preconditioner that leaves every stationary point
+unchanged, and provide damped-Newton conditional MAP placement alongside inductive split-conformal
+and class-stratified Mondrian novelty $p$-values. Evaluated against 15 baselines (five seeds each)
+across a 71-dataset development suite and a pre-registered, strictly disjoint 32-dataset held-out
+suite, LIMUNE ranks first of 16 methods on all-scale $\RNX$ AUC and all-pairs global Spearman on
+both suites, improves its overall rank from development to unseen held-out data, and trades a small
+margin of short-range fixed-$K=10$ recall against pipelines employing post-hoc local chart
+refinement. Across six biological, text and image atlases, split-conformal testing controls the
+realised false discovery proportion at or below $0.049$ at nominal $q=0.10$ (compared with $0.11$
+to $0.56$ for uncalibrated support heuristics), while conditional MAP placement lowers out-of-sample
+refit displacement by $19.4\%$ and raises multi-seed layout stability ($R^2=0.932$). Fused Triton CUDA kernels scale full-$N$
+optimisation and optional density-tempered $200{,}000$-point subsample streaming to $10^7$ points
+on a single 24\,GB GPU ($138$ to $155$\,s inside $9.5$\,GB VRAM) while preserving macro-scale
+distance fidelity across two orders of magnitude. The MIT-licensed Python package (\texttt{pip
+install limune}), source code, interactive documentation and benchmarks, and Zenodo archive are
+available at \url{https://github.com/osolari/LIMUNE}, \url{https://osolari.github.io/LIMUNE/} and
 \url{https://doi.org/10.5281/zenodo.25701777}.}

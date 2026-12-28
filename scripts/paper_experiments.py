@@ -113,8 +113,9 @@ def exp_roll(out):
     }
     rows = [dict(arm="true sheet", r=np.nan, t_spearman=1.0, sheet_r2=1.0, recall10=_recall(X, S))]
     maps = {"X": X, "t": t, "h": h}
+    base_kw = dict(lam=1.0, global_model="gauss", pair_graph="bipartite", max_scale="n/4", k_dense=32, max_iter=700, seed=0)
     for name, kw in arms.items():
-        m = LIMUNE(max_iter=700, seed=0, **kw).fit(X)
+        m = LIMUNE(**base_kw, **kw).fit(X)
         Y = m.embedding_.numpy()
         maps[name] = Y
         rows.append(dict(arm=name, r=m.global_params_["r"], t_spearman=t_spearman(Y, t), sheet_r2=sheet_r2(Y, t, h),
@@ -126,7 +127,7 @@ def exp_roll(out):
     from sklearn.neighbors import NearestNeighbors
     hrows = []
     for target in ("ambient", "geodesic", "diffusion"):
-        m = LIMUNE(target=target, max_iter=700, seed=0).fit(X[tr])
+        m = LIMUNE(**base_kw, target=target).fit(X[tr])
         Yte = m.transform(X[te])
         maps[f"heldout {target}"] = Yte
         maps[f"fit {target}"] = m.embedding_.numpy()
@@ -159,17 +160,18 @@ def exp_digits(out):
                          spearman=_spearman_all_pairs(X, Y), trust10=float(trustworthiness(X, Y, n_neighbors=10)),
                          **(extra or {})))
 
+    ctrl_kw = dict(global_model="gauss", pair_graph="bipartite", max_scale="n/4", k_dense=32, max_iter=800, seed=0)
     for lam in (0.0, 0.1, 0.3, 1.0, 3.0, 10.0):
-        m = LIMUNE(lam=lam, max_iter=800, seed=0).fit(X)
+        m = LIMUNE(lam=lam, **ctrl_kw).fit(X)
         Y = m.embedding_.numpy()
         maps[f"lam{lam}"] = Y
         score(f"LIMUNE lambda={lam:g}", Y, "LIMUNE gauss", lam, dict(n_iter=m.n_iter_, converged=m.converged_))
-    m = LIMUNE(lam=1.0, affinity="sea", max_iter=800, seed=0).fit(X)
+    m = LIMUNE(lam=1.0, affinity="sea", **ctrl_kw).fit(X)
     score("LIMUNE SEA lambda=1", m.embedding_.numpy(), "LIMUNE sea", 1.0, dict(n_iter=m.n_iter_, converged=m.converged_))
-    m = LIMUNE(lam=1.0, global_model="lognormal", max_iter=800, seed=0).fit(X)
+    m = LIMUNE(lam=1.0, global_model="lognormal", pair_graph="bipartite", max_scale="n/4", k_dense=32, max_iter=800, seed=0).fit(X)
     score("LIMUNE log-normal lambda=1", m.embedding_.numpy(), "LIMUNE lognormal", 1.0,
           dict(n_iter=m.n_iter_, converged=m.converged_))
-    m = LIMUNE(lam=0.0, max_scale=[30], max_iter=800, seed=0).fit(X)
+    m = LIMUNE(lam=0.0, max_scale=[30], k_dense=32, max_iter=800, seed=0).fit(X)
     score("single scale (perplexity 30), lambda=0", m.embedding_.numpy(), "single scale", 0.0,
           dict(n_iter=m.n_iter_, converged=m.converged_))
     score("PCA", PCA(2, random_state=0).fit_transform(X), "PCA")
@@ -241,7 +243,8 @@ def exp_select(out):
     }
     rows = []
     for name, D in sets.items():
-        res = select_target(LIMUNE(max_iter=500, seed=0), D, n_sub=3000)
+        probe = LIMUNE(lam=1.0, global_model="gauss", pair_graph="bipartite", max_scale="n/4", k_dense=32, max_iter=500, seed=0)
+        res = select_target(probe, D, n_sub=3000, k_local=32, method="holdout")
         row = dict(data=name, n=min(len(D), 3000), choice=res["choice"],
                    **{f"auc_{k}": v for k, v in res["scores"].items()})
         for k, (d, se) in res["margins"].items():

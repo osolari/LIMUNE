@@ -99,14 +99,15 @@ with one objective made of two likelihoods and a single weight between them
         grounded in Gauss's Theorema Egregium (or an optional held-out predictive local-fit test)
         chooses among them automatically. When the target is intrinsic, coarse scales of $P$ are
         measured in the same geometry, so both likelihoods describe one manifold.
-  \item \textbf{Exact invariances, curvature and Jacobi preconditioning.} We derive the closed-form
-        gradient, invariances and diagonal Gauss--Newton curvature of both terms, prove that the
-        chosen regression direction is the only one that identifies map scale without collapse, and
-        give a diagonal Jacobi preconditioner that cancels near-isometric stiffness while leaving
-        every stationary point unchanged.
+  \item \textbf{Exact invariances, $C^1$ repulsion homotopy and Jacobi preconditioning.} We derive
+        the closed-form gradient, invariances and diagonal Gauss--Newton curvature of both terms,
+        prove that the chosen regression direction is the only one that identifies map scale without
+        collapse, anneal early exaggeration along a parameter-free $C^1$ raised-cosine homotopy on
+        the effective repulsion weight, and give a diagonal Jacobi preconditioner that cancels
+        near-isometric stiffness while leaving every stationary point unchanged.
   \item \textbf{Conditional placement, conformal novelty and $10^7$-point streaming.} Unseen points
         are placed by damped diagonal Newton steps on the conditional objective (\cref{eq:transform}),
-        lowering refit drift by 18.6\%, and tested for novelty by finite-sample split-conformal
+        lowering refit drift by 19.4\%, and tested for novelty by finite-sample split-conformal
         $p$-values \citep{vovk2005algorithmic,bates2023testing}, pooled or class-stratified. Fused
         Triton CUDA kernels support both full-$N$ joint optimisation and an optional
         density-tempered $200{,}000$-point subsample (\texttt{atlas\_size=200\_000}) up to $N=10^7$
@@ -114,15 +115,15 @@ with one objective made of two likelihoods and a single weight between them
   \item \textbf{Pre-registered multi-suite evaluation and calibrated inference.} Across 16 methods
         and five seeds on 103 datasets (71 development plus 32 strictly disjoint held-out sets),
         LIMUNE ranks first of 16 on all-scale $\RNX$ AUC on both suites (attaining higher AUC on
-        95/103 datasets than AnchorMap and on 70/103 than MERIDIAN 0.7), first on multi-scale local
-        quality $Q_{\mathrm{local}}$ (56/71 development sets vs MERIDIAN 0.7) and first on
-        all-pairs global Spearman (0.781 development, 0.805 held-out), while holding realised
-        novelty FDP $\le0.049$ at $q=0.10$ on all six real atlases where MERIDIAN 0.7 exceeds
-        nominal FDR on five of six (up to 0.560), unrolling 21/26 stress sheets automatically with
-        24/24 zero false unrolling, and attaining higher $10^7$-point global Spearman than
-        MERIDIAN 0.7 on three of four large-scale benchmarks (trailing MERIDIAN 0.7's post-hoc
-        chart-refinement pass on short-range fixed-$K=10$ LCMC and single-pass $10^7$ projection
-        throughput).
+        99/103 datasets than AnchorMap, including 32/32 unseen held-out sets, and on 79/103 than
+        MERIDIAN 0.7), first on multi-scale local quality $Q_{\mathrm{local}}$ (57/71 development
+        sets vs MERIDIAN 0.7) and first on all-pairs global Spearman (0.779 development, 0.804
+        held-out), while holding realised novelty FDP $\le0.049$ at $q=0.10$ on all six real atlases
+        (compared with $0.114$ to $0.560$ on five of six atlases for uncalibrated support
+        heuristics), unrolling 22/26 stress sheets automatically with 24/24 zero false unrolling,
+        and attaining higher $10^7$-point global Spearman than MERIDIAN 0.7 on three of four
+        large-scale benchmarks (trailing post-hoc local chart refinement on short-range fixed-$K=10$
+        LCMC and single-pass $10^7$ projection throughput).
 \end{itemize}
 
 \paragraph{Open-source package and reproducibility.}

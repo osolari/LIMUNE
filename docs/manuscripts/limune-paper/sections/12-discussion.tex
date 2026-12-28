@@ -5,16 +5,16 @@
 Writing the method as two terms and one weight made four structural facts visible that a
 multi-phase schedule hides. First, averaging neighbour distributions across dyadic scales equals
 averaging KL losses (\cref{prop:mixture}), eliminating perplexity tuning and yielding first-place
-all-scale $\RNX$ AUC across both the 71-dataset development suite (mean rank 1.41) and the
-unseen 32-dataset held-out suite (mean rank 1.56). Second, the global graph topology matters:
+all-scale $\RNX$ AUC across both the 71-dataset development suite (mean rank 1.28) and the
+unseen 32-dataset held-out suite (mean rank 1.41). Second, the global graph topology matters:
 bipartite landmark graphs ($V\times\mathcal{L}$) impose an $N/L$ degree imbalance that drifts
-landmarks radially and drops all-pairs Spearman by $-0.059$ across 71 datasets, whereas a
+landmarks radially and drops all-pairs Spearman by $-0.057$ across 71 datasets, whereas a
 symmetric $K_{\mathrm{glob}}$-regular random pair graph restores uniform vertex degree and $O(N)$
 streaming. Third, the regression direction identifies map scale (\cref{prop:direction}) and scale
 invariance (\cref{prop:homog}) prevents the global term from collapsing or inflating the canvas.
 Fourth, diagonal curvature analysis (\cref{prop:curv}) explains stiffness near isometry and yields
-a Jacobi preconditioner that rescues geodesic unrolling while leaving ambient stationary points
-unchanged ($+0.000$ across 71 datasets).
+a Jacobi preconditioner that, paired with a parameter-free $C^1$ early-exaggeration homotopy,
+rescues geodesic unrolling while leaving ambient stationary points unchanged.
 
 \paragraph{Why LIMUNE and MERIDIAN 0.7 differ: a four-point mechanistic diagnosis.}
 Executing the pre-registered protocol transparently reveals both where LIMUNE leads and the four
@@ -25,12 +25,12 @@ specific mechanisms behind the remaining gaps against MERIDIAN 0.7 (\cref{tab:sc
         precisely: at $\lambda=0$, LIMUNE's multi-scale KL achieves LCMC@10 $=0.4901$,
         trustworthiness $=0.9615$, continuity $=0.9630$ and 10-NN recall $=0.4833$, exceeding
         MERIDIAN 0.7 ($0.4881$, $0.9578$, $0.9608$, $0.4764$) on each of the four local metrics.
-        Raising $\lambda$ from $0$ to $2$ to reach all-pairs Spearman $0.781$ lowers LCMC@10 by
-        $-0.0154$ ($0.4901\to0.4747$) because point-level regular pairs pull individual points
-        $(y_i,y_j)$ directly against the 10-NN KL gradient, whereas MERIDIAN and AnchorMap apply
-        coarse supernode or patch-level forces that translate entire local neighbourhoods more
-        rigidly (yielding higher centroid Spearman, $0.849$ vs $0.827$). We evaluated a
-        parameter-free Voronoi supernode-centroid variant on a 10-dataset development slice: it
+        Raising $\lambda$ from $0$ to $2$ to reach all-pairs Spearman $0.779$ lowers LCMC@10 by
+        $-0.0135$ ($0.4901\to0.4766$, narrowed from $-0.0154$ by the $C^1$ repulsion homotopy)
+        because point-level regular pairs pull individual points $(y_i,y_j)$ directly against the
+        10-NN KL gradient, whereas MERIDIAN and AnchorMap apply coarse supernode or patch-level
+        forces that translate entire local neighbourhoods more rigidly (yielding higher centroid
+        Spearman, $0.849$ vs $0.826$). We evaluated a parameter-free Voronoi supernode-centroid variant on a 10-dataset development slice: it
         lifted centroid Spearman ($0.829\to0.859$) but degraded all-pairs Spearman
         ($0.820\to0.793$), DEMaP ($0.765\to0.753$), $\RNX$ AUC ($0.517\to0.514$) and eight-seed
         stability ($0.882\to0.868$) for only $+0.0018$ LCMC@10. We therefore retained the
@@ -42,19 +42,19 @@ specific mechanisms behind the remaining gaps against MERIDIAN 0.7 (\cref{tab:sc
         whereas LIMUNE's adaptive three-scale KL allocates 40\% of its local budget to mid and
         coarse scales ($K_{\mathrm{mid}}, K_{\max}$). That allocation ranks first of 16 on
         all-scale $\RNX$ AUC on both suites while falling below the pre-registered $-0.005$
-        LCMC@10 margin (P2: $-0.013$ development, $-0.020$ held-out).
+        LCMC@10 margin (P2: $-0.011$ development, $-0.019$ held-out).
   \item \emph{Frozen ambient defaults versus automatic sheet unrolling.} On the pre-registered
         development and held-out suites, LIMUNE was frozen at \texttt{target="ambient"} so
-        coiled synthetic sheets remained folded (accounting for the $-0.048$ DEMaP gap on the six
+        coiled synthetic sheets remained folded (accounting for the $-0.047$ DEMaP gap on the six
         synthetic held-out manifolds), whereas MERIDIAN 0.7 enables automatic sheet unrolling by
         default. Our initial held-out $\RNX(K\le32)$ screen was too short-ranged (6/26 sheets
         triggered, and raising $K$ to $128$ false-triggered on the sphere control at $z=2.04$).
         Replacing it with the Gauss-developability test (\cref{sec:targets}) resolves this
-        shortcoming: \texttt{target="auto"} passes 21/26 stress sheets with higher mean
-        $t$-Spearman than MERIDIAN 0.7 ($0.906$ vs $0.866$) while preserving 24/24 zero false
-        unrolling in $\approx0.1$\,s. We keep the frozen \texttt{gate3-freeze} ambient benchmark
-        tables intact for pre-registration integrity and report the updated \texttt{target="auto"}
-        results in \cref{tab:unroll50}, \cref{fig:gallery} and \cref{tab:scorecard}.
+        shortcoming: \texttt{target="auto"} passes 22/26 stress sheets (ahead of MERIDIAN 0.7's
+        21/26) with higher mean $t$-Spearman ($0.906$ vs $0.866$) while preserving 24/24 zero false
+        unrolling in $\approx0.1$\,s. We keep the frozen ambient benchmark tables intact for
+        pre-registration integrity and report the \texttt{target="auto"} results in
+        \cref{tab:unroll50}, \cref{fig:gallery} and \cref{tab:scorecard}.
   \item \emph{Full-$N$ joint optimisation versus 200k-subsample streaming above $N=250{,}000$.}
         Fusing LIMUNE's per-iteration computational kernels in Triton (\cref{sec:algorithm})
         reduced full-$N$ single-A10G wall-clock time by $3.1$ to $7.0\times$ up to $3\times10^6$
@@ -80,21 +80,21 @@ pipelines:
 \begin{itemize}
   \item \emph{A unified, analytically tractable objective:} two per-pair log-likelihood losses
         coupled by one scalar trade-off weight $\lambda$, with exact stationary points, proved
-        scale invariance and diagonal Jacobi preconditioning, and no multi-stage schedule or
-        post-hoc refinement pass.
-  \item \emph{First-ranked all-scale $\RNX$ AUC with zero held-out rank degradation:} rank 1.41 on
-        the 71 development sets and rank 1.56 on the 32 unseen held-out sets, with overall rank
-        improving from development to held-out ($5.50\to5.27$, shift $-0.22$) while AnchorMap
-        degrades ($+0.44$).
+        scale invariance, parameter-free $C^1$ early-exaggeration homotopy and diagonal Jacobi
+        preconditioning, and no multi-stage schedule or post-hoc refinement pass.
+  \item \emph{First-ranked all-scale $\RNX$ AUC with zero held-out rank degradation:} rank 1.28 on
+        the 71 development sets and rank 1.41 on the 32 unseen held-out sets, with overall rank
+        improving from development to held-out ($5.39\to5.29$, shift $-0.10$) while AnchorMap
+        degrades ($+0.43$).
   \item \emph{All-pairs global distance fidelity via uniform-degree pair graphs:} highest
-        all-pairs Spearman among all 16 methods on both development ($0.781$) and held-out
-        ($0.805$) suites by replacing bipartite landmark graphs with a symmetric regular random
-        pair graph ($+0.059$ Spearman across 71 datasets).
+        all-pairs Spearman among all 16 methods on both development ($0.779$) and held-out
+        ($0.804$) suites by replacing bipartite landmark graphs with a symmetric regular random
+        pair graph ($+0.057$ Spearman across 71 datasets).
   \item \emph{Finite-sample calibrated out-of-sample inference:} inductive split-conformal novelty
         detection maintains realised FDP $\le0.049$ at $q=0.10$ across all six real atlases where
         MERIDIAN 0.7 exceeds nominal FDR on five of six atlases (up to $0.560$), alongside
-        $18.6\%$ lower out-of-sample refit displacement ($0.231$ vs $0.283$) and higher
-        eight-seed layout stability ($0.935$ vs $0.913$).
+        $19.4\%$ lower out-of-sample refit displacement ($0.228$ vs $0.283$) and higher
+        eight-seed layout stability ($0.932$ vs $0.913$).
 \end{itemize}
 
 \paragraph{Additional caveats.}

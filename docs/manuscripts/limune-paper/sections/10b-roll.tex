@@ -12,8 +12,9 @@ sheet itself scores 0.952, the ceiling for a perfectly unrolled map. All fits us
 
 \begin{table}[t]
 \centering
-\caption{Swiss roll, 3{,}000 points, one seed. $r$: final correlation of the distance likelihood.
-Held-out: 300 points placed by \cref{eq:transform} into a map fitted on the other 2{,}700.}
+\caption{Swiss roll, 3{,}000 points, one seed (profile-Gaussian bipartite model, $\lambda=1$). $r$:
+final correlation of the distance likelihood. Held-out: 300 points placed by \cref{eq:transform}
+into a map fitted on the other 2{,}700.}
 \label{tab:roll}
 \small
 \begin{tabular}{@{}lccccc@{}}
@@ -21,10 +22,10 @@ Held-out: 300 points placed by \cref{eq:transform} into a map fitted on the othe
 \SAIMTableHead{Target} & \SAIMTableHead{$r$} & \SAIMTableHead{Sheet $R^2$} & \SAIMTableHead{Angle Spearman} & \SAIMTableHead{10-NN recall} & \SAIMTableHead{Held-out recall} \\
 \midrule
 True sheet & -- & 1 & 1 & 0.952 & -- \\
-Ambient & 0.873 & 0.205 & 0.230 & 0.800 & 0.766 \\
-Diffusion & 0.974 & 0.833 & 0.9966 & 0.802 & 0.751 \\
-Geodesic, no preconditioner & 0.9962 & 0.9987 & 0.9997 & 0.667 & -- \\
-Geodesic & \SAIMBest{0.9999} & \SAIMBest{0.9999} & \SAIMBest{0.9999} & \SAIMBest{0.891} & \SAIMBest{0.903} \\
+Ambient & 0.870 & 0.133 & 0.300 & 0.807 & 0.773 \\
+Diffusion & 0.973 & 0.859 & 0.9966 & 0.813 & 0.758 \\
+Geodesic, no preconditioner & 0.9977 & 0.9989 & 0.9995 & 0.594 & -- \\
+Geodesic & \SAIMBest{0.9999} & \SAIMBest{0.9999} & \SAIMBest{0.9999} & \SAIMBest{0.908} & \SAIMBest{0.921} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -42,25 +43,25 @@ Geodesic & \SAIMBest{0.9999} & \SAIMBest{0.9999} & \SAIMBest{0.9999} & \SAIMBest
 \begin{resultbox}[What the Swiss roll shows]
 \begin{itemize}
   \item \emph{The target decides the global layout.} With ambient targets the map folds the sheet
-        (sheet $R^2$ 0.205), as any method that matches ambient distances must. With geodesic
+        (sheet $R^2$ 0.133), as any method that matches ambient distances must. With geodesic
         targets it unrolls it almost isometrically (sheet $R^2$ 0.9999, $r=0.9999$, fit time
-        11.6\,s).
+        18.2\,s).
   \item \emph{The preconditioner preserves local structure near isometry.} With $r$ approaching 1,
-        the unpreconditioned fit unrolled the sheet globally (sheet $R^2$ 0.9987) yet distorted
-        local neighbourhoods (recall 0.667, below the folded ambient map's 0.800). The Jacobi
-        preconditioner raised recall by $+0.224$ to 0.891, consistent with \cref{prop:curv}:
+        the unpreconditioned fit unrolled the sheet globally (sheet $R^2$ 0.9989) yet distorted
+        local neighbourhoods (recall 0.594, below the folded ambient map's 0.807). The Jacobi
+        preconditioner raised recall by $+0.314$ to 0.908, consistent with \cref{prop:curv}:
         unpreconditioned gradient steps overshoot along stiff near-isometric directions (and, on
         bipartite graphs, along $N/L$-amplified landmark blocks).
   \item \emph{Out-of-sample placement preserves intrinsic coordinates.} Placed by \cref{eq:transform}
         into a geodesic map of the remaining 2{,}700 points using exact Landmark-MDS coarse
-        triangulation, held-out queries retained 90.3\% of their 10 nearest neighbours and
-        recovered the roll angle (Spearman 0.99996); in the ambient map they retained 76.6\%.
+        triangulation, held-out queries retained 92.1\% of their 10 nearest neighbours and
+        recovered the roll angle (Spearman 0.99996); in the ambient map they retained 77.3\%.
   \item \emph{Commute-time diffusion preserves sheet width and places new points coherently.}
         Weighting diffusion eigenvectors by $\sqrt{\lambda_l/(1-\lambda_l)}$ rather than
         $\lambda_l/(1-\lambda_l)$ keeps both axes of the sheet at $[\text{length}]^1$ scale (10-NN
-        recall 0.802, angle Spearman 0.9966, gently curved with sheet $R^2$ 0.833), and the
+        recall 0.813, angle Spearman 0.9966, gently curved with sheet $R^2$ 0.859), and the
         Coifman--Lafon Nystr\"om extension places held-out queries onto the unrolled arc (held-out
-        recall 0.751, angle Spearman 0.9948).
+        recall 0.758, angle Spearman 0.9972).
 \end{itemize}
 \end{resultbox}
 Note that the true sheet's recall of 0.952 shows that even an exact unrolling does not keep every

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build and standalone-verify a clean arXiv submission tarball:
-#   release_artifacts/limune-arxiv-v1.1.1.tar.gz
+#   release_artifacts/limune-arxiv-v1.2.0.tar.gz
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -27,11 +27,17 @@ fi
 echo "[arxiv] 2/4 Staging minimal self-contained LaTeX tree..."
 cp "$PAPER_DIR/saim-paper.cls" "$PAPER_DIR/project.tex" "$PAPER_DIR/people.tex" "$STAGE/"
 cp "$BUILD_DIR/main.bbl" "$STAGE/main.bbl"
-mkdir -p "$STAGE/sections" "$STAGE/tables" "$STAGE/figures" "$STAGE/shared"
+mkdir -p "$STAGE/sections" "$STAGE/tables" "$STAGE/figures" \
+         "$STAGE/shared/brand/logos" "$STAGE/shared/components" "$STAGE/shared/figures"
 cp "$PAPER_DIR"/sections/*.tex "$STAGE/sections/"
 cp "$PAPER_DIR"/tables/*.tex "$STAGE/tables/"
 cp "$PAPER_DIR/shared/metadata.tex" "$STAGE/shared/"
-cp -R "$PAPER_DIR/shared/brand" "$PAPER_DIR/shared/components" "$PAPER_DIR/shared/figures" "$STAGE/shared/"
+cp "$PAPER_DIR/shared/brand/colors.tex" "$PAPER_DIR/shared/brand/typography.tex" "$STAGE/shared/brand/"
+cp "$PAPER_DIR/shared/brand/logos/saim-logo-color.png" "$STAGE/shared/brand/logos/"
+for comp in boxes.tex evidence.tex frontmatter.tex math.tex table-columns.tex; do
+  cp "$PAPER_DIR/shared/components/$comp" "$STAGE/shared/components/"
+done
+cp "$PAPER_DIR/shared/figures/limune-diagrams.tex" "$STAGE/shared/figures/"
 
 # Copy only referenced figure PDFs
 grep -rhoE 'includegraphics(\[[^]]*\])?\{[^}]+\}' "$PAPER_DIR/sections/" \
@@ -53,7 +59,19 @@ src = re.sub(
     src,
 )
 with open(sys.argv[2], "w") as fh:
-    fh.write("\\ifx\\XeTeXversion\\undefined\\pdfoutput=1\\fi\n" + src)
+    # Hint arXiv v1.5 static file scanner about class-included shared files so none are marked 'Not used'
+    scanner_hint = (
+        "\\ifx\\XeTeXversion\\undefined\\pdfoutput=1\\fi\n"
+        "\\iffalse\n"
+        "\\input{shared/brand/typography.tex}\n"
+        "\\input{shared/brand/colors.tex}\n"
+        "\\input{shared/components/frontmatter.tex}\n"
+        "\\input{shared/components/boxes.tex}\n"
+        "\\input{shared/components/evidence.tex}\n"
+        "\\includegraphics{shared/brand/logos/saim-logo-color.png}\n"
+        "\\fi\n"
+    )
+    fh.write(scanner_hint + src)
 PY
 
 cat > "$STAGE/00README.json" <<'JSON'
@@ -78,7 +96,7 @@ echo "[arxiv] 3/4 Verifying standalone compilation inside isolated staging direc
   rm -rf _verify
 )
 
-TAR_OUT="$OUT_DIR/limune-arxiv-v1.1.1.tar.gz"
+TAR_OUT="$OUT_DIR/limune-arxiv-v1.2.0.tar.gz"
 echo "[arxiv] 4/4 Packaging $TAR_OUT..."
 COPYFILE_DISABLE=1 tar -C "$STAGE" -czf "$TAR_OUT" .
 ls -lh "$TAR_OUT"

@@ -150,14 +150,19 @@ def run_novelty_audit(out_dir: str, n_pairs: int = 7) -> None:
     pd.DataFrame(fdr_rows).to_csv(os.path.join(out_dir, "atlas_fdr_curve.csv"), index=False)
 
 
-def run_oos_audit(out_dir: str, n_seeds: int = 5) -> None:
+def run_oos_audit(out_dir: str, n_seeds: int = 5, limune_only: bool = False, cached_csv: str | None = None) -> None:
     dev = "cuda" if torch.cuda.is_available() else "cpu"
-    try:
-        from meridian import MERIDIAN
-    except ImportError:
-        MERIDIAN = None
+    MERIDIAN = None
+    if not limune_only:
+        try:
+            from meridian import MERIDIAN
+        except ImportError:
+            MERIDIAN = None
 
     rows = []
+    if limune_only and cached_csv and os.path.exists(cached_csv):
+        prev = pd.read_csv(cached_csv)
+        rows.extend(prev[prev["method"] != "limune"].to_dict("records"))
     for dname in OOS_DATASETS:
         try:
             X, _ = load(dname)
@@ -226,12 +231,14 @@ def main() -> None:
     ap.add_argument("--out", default=os.path.join(ROOT, "results", "phase4_secondary"))
     ap.add_argument("--skip-novelty", action="store_true")
     ap.add_argument("--skip-oos", action="store_true")
+    ap.add_argument("--limune-only", action="store_true", help="run only LIMUNE and reuse cached comparator rows")
+    ap.add_argument("--cached-oos", default=os.path.join(ROOT, "results", "phase4_secondary", "oos_displacement.csv"))
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     if not a.skip_novelty:
         run_novelty_audit(a.out)
     if not a.skip_oos:
-        run_oos_audit(a.out)
+        run_oos_audit(a.out, limune_only=a.limune_only, cached_csv=a.cached_oos)
 
 
 if __name__ == "__main__":

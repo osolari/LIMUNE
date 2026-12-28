@@ -19,26 +19,26 @@ held-out points, the paired difference from ambient with its standard error, and
 \cmidrule(lr){2-4}\cmidrule(lr){5-6}
 \SAIMTableHead{Data} & \SAIMTableHead{Ambient} & \SAIMTableHead{Geodesic} & \SAIMTableHead{Diffusion} & \SAIMTableHead{Geodesic} & \SAIMTableHead{Diffusion} & \SAIMTableHead{Choice} \\
 \midrule
-Swiss roll & 0.773 & \SAIMBest{0.879} & 0.762 & $+0.106\pm0.011$ & $-0.012\pm0.009$ & geodesic \\
-Swiss roll with hole & 0.772 & \SAIMBest{0.788} & 0.775 & $+0.016\pm0.009$ & $+0.003\pm0.008$ & ambient \\
-S-curve & 0.696 & \SAIMBest{0.725} & 0.708 & $+0.029\pm0.012$ & $+0.012\pm0.007$ & geodesic \\
-Roll + 4 clusters & 0.710 & \SAIMBest{0.751} & 0.693 & $+0.041\pm0.008$ & $-0.017\pm0.009$ & geodesic \\
-Sphere & \SAIMBest{0.751} & 0.749 & 0.751 & $-0.002\pm0.009$ & $-0.000\pm0.010$ & ambient \\
-Torus & 0.704 & 0.719 & \SAIMBest{0.733} & $+0.015\pm0.008$ & $+0.029\pm0.010$ & diffusion \\
-Gaussian clusters, 20-D & \SAIMBest{0.020} & 0.016 & 0.008 & $-0.003\pm0.003$ & $-0.012\pm0.002$ & ambient \\
-Digits & \SAIMBest{0.589} & 0.541 & 0.566 & $-0.048\pm0.016$ & $-0.023\pm0.011$ & ambient \\
+Swiss roll & 0.793 & \SAIMBest{0.870} & 0.773 & $+0.077\pm0.010$ & $-0.020\pm0.007$ & geodesic \\
+Swiss roll with hole & 0.780 & \SAIMBest{0.796} & 0.772 & $+0.015\pm0.009$ & $-0.009\pm0.008$ & ambient \\
+S-curve & 0.711 & \SAIMBest{0.741} & 0.719 & $+0.030\pm0.011$ & $+0.009\pm0.007$ & geodesic \\
+Roll + 4 clusters & 0.708 & \SAIMBest{0.744} & 0.677 & $+0.036\pm0.008$ & $-0.031\pm0.009$ & geodesic \\
+Sphere & \SAIMBest{0.768} & 0.764 & 0.756 & $-0.004\pm0.005$ & $-0.012\pm0.007$ & ambient \\
+Torus & 0.712 & 0.730 & \SAIMBest{0.748} & $+0.017\pm0.008$ & $+0.036\pm0.009$ & diffusion \\
+Gaussian clusters, 20-D & \SAIMBest{0.021} & 0.016 & 0.007 & $-0.005\pm0.003$ & $-0.014\pm0.003$ & ambient \\
+Digits & \SAIMBest{0.590} & 0.567 & 0.581 & $-0.023\pm0.012$ & $-0.009\pm0.012$ & ambient \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The rule selected the geodesic target on the Swiss roll ($+9.6$ standard errors), the S-curve
-($+2.5$ standard errors) and the multi-component roll-plus-clusters mixture ($+5.4$ standard
+The rule selected the geodesic target on the Swiss roll ($+7.8$ standard errors), the S-curve
+($+2.8$ standard errors) and the multi-component roll-plus-clusters mixture ($+4.4$ standard
 errors, where all-pairs component bridges keep inter-cluster paths from detouring through the
-sheet). On the holed Swiss roll at $N=3{,}000$, geodesic targets still scored highest ($+0.016$),
-but shortest-path detours around the non-convex hole kept the margin at $1.86$ standard errors, just
+sheet). On the holed Swiss roll at $N=3{,}000$, geodesic targets still scored highest ($+0.015$),
+but shortest-path detours around the non-convex hole kept the margin at $1.64$ standard errors,
 below the conservative $2$-SE threshold. Among non-sheet manifolds, the rule kept ambient on the
 sphere, the 20-dimensional clusters and the digits, while selecting commute-time diffusion on the
-torus ($+2.8$ standard errors), where spectral random-walk coordinates separate opposite walls of
+torus ($+4.1$ standard errors), where spectral random-walk coordinates separate opposite walls of
 the inner ring without cutting the closed loop along a geodesic antipode. Eight cases illustrate both the generality (including diffusion selection on closed loops) and the
 short-horizon boundary conditions of predictive selection; the default Gauss-developability screen
 (\texttt{method="developability"}), which tests global 2-D geodesic flatness directly in

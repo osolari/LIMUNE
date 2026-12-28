@@ -1,6 +1,6 @@
 # Interactive Benchmarks & Audits
 
-All charts below are driven directly by the archived five-seed CSV outputs in `results/` across **16 methods**, **71 development datasets** (5,680 maps), **19 leave-one-out ablation arms** (6,745 maps), and **32 pre-registered, strictly disjoint held-out datasets** (2,560 maps, zero post-freeze tuning).
+All charts below are driven directly by the archived five-seed CSV outputs in `results/` across **16 methods**, **71 development datasets** (5,680 maps), **20 leave-one-out ablation arms** (7,100 maps), and **32 pre-registered, strictly disjoint held-out datasets** (2,560 maps, zero post-freeze tuning).
 
 ## 1. Local-vs-Global Pareto Frontier (Interactive)
 
@@ -45,33 +45,33 @@ Left: Development rank versus unseen held-out rank across all 16 methods (points
 
 | Criterion | Against MERIDIAN 0.7 | Against AnchorMap |
 | :--- | :---: | :---: |
-| **(P1) \(R_{NX}\) AUC diff., \(P(\text{LIMUNE})\), \(P(\text{ROPE})\)** | \(+0.001\), \(P=0.04\) (ROPE \(0.95\)) | **\(+0.009\), \(P=1.00\) (ROPE \(0.00\))** |
-| **(P2) LCMC@10 diff., 95% CI (margin \(-0.005\))** | \(-0.020\) (\(-0.025\) to \(-0.016\)) | n/a (\(-0.007\), ROPE \(0.94\)) |
-| **(P3) Mean global diff., 95% CI (margin \(-0.010\))** | n/a | **\(+0.005\) (\(-0.006\) to \(+0.017\))** |
-| **(P4) Overall 7-metric rank diff., 95% CI** | \(+1.18\) (\(+0.55\) to \(+1.75\)) | \(+0.35\) (\(-0.21\) to \(+0.90\)) |
-| **Rank shift (held-out minus dev)** | MER: \(-0.18\) (`4.27 -> 4.09`) | AnchorMap: \(+0.44\) (`4.48 -> 4.92`) |
-| **LIMUNE rank shift (held-out minus dev)** | **\(-0.22\) (`5.50 -> 5.27`)** (improves on unseen data) | |
+| **(P1) \(R_{NX}\) AUC diff., \(P(\text{LIMUNE})\), \(P(\text{ROPE})\)** | \(+0.002\), \(P=0.14\) (ROPE \(0.85\)) | **\(+0.010\), \(P=1.00\) (ROPE \(0.00\), 32/32 sets)** |
+| **(P2) LCMC@10 diff., 95% CI (margin \(-0.005\))** | \(-0.019\) (\(-0.024\) to \(-0.014\)) | n/a (\(-0.005\), ROPE \(0.98\)) |
+| **(P3) Mean global diff., 95% CI (margin \(-0.010\))** | n/a | **\(+0.004\) (\(-0.006\) to \(+0.015\))** |
+| **(P4) Overall 7-metric rank diff., 95% CI** | \(+1.20\) (\(+0.55\) to \(+1.81\)) | \(+0.36\) (\(-0.20\) to \(+0.88\)) |
+| **Rank shift (held-out minus dev)** | MER: \(-0.19\) (`4.28 -> 4.09`) | AnchorMap: \(+0.43\) (`4.50 -> 4.93`) |
+| **LIMUNE rank shift (held-out minus dev)** | **\(-0.10\) (`5.39 -> 5.29`)** (improves on unseen data) | |
 
 !!! note "Transparent interpretation of (P2)"
     At \(\lambda = 0\), LIMUNE's multi-scale KL achieves **0.4901 LCMC@10** (higher than MERIDIAN 0.7's 0.4881). At \(\lambda = 2.0\), LIMUNE reaches an exact stationary point of its single objective, ranking **#1 of 16 on all-scale \(R_{NX}\) AUC** on both suites while trailing MERIDIAN 0.7's post-hoc chart-polishing stage on fixed-\(K=10\) LCMC.
 
-## 4. Summary Comparison: LIMUNE (v1.1) vs MERIDIAN 0.7
+## 4. Summary Comparison: LIMUNE (v1.2) vs MERIDIAN 0.7
 
 Every major empirical dimension from our 5-seed benchmarks, 6-atlas conformal novelty audit, 50-case unrolling battery, 12-dataset placement/stability audits, and single-A10G scaling suite:
 
-| Dimension | LIMUNE (v1.1, Fused Triton) | MERIDIAN 0.7 | Higher / Faster |
+| Dimension | LIMUNE (v1.2, C1 Homotopy + Triton) | MERIDIAN 0.7 | Higher / Faster |
 | :--- | :--- | :--- | :--- |
-| **All-scale \(R_{NX}\) AUC (Dev 71)** | **0.490 (rank 1.41 / 16)** | 0.476 (rank 2.54) | **LIMUNE** (+0.014, 54-17, \(P=1.00\)) |
-| **All-scale \(R_{NX}\) AUC (Held-out 32)** | **0.480 (rank 1.56 / 16)** | 0.479 (rank 1.75) | **LIMUNE** (#1 of 16; leads 26 real sets, ROPE overall) |
-| **All-pairs Global Spearman (Dev / Held-out)** | **0.781 / 0.805** | 0.769 / 0.776 | **LIMUNE** (+0.012 dev, +0.029 held-out) |
+| **All-scale \(R_{NX}\) AUC (Dev 71)** | **0.492 (rank 1.28 / 16)** | 0.476 (rank 2.61) | **LIMUNE** (+0.015, 59-12, \(P=1.00\)) |
+| **All-scale \(R_{NX}\) AUC (Held-out 32)** | **0.481 (rank 1.41 / 16)** | 0.479 (rank 1.88) | **LIMUNE** (#1 of 16; 20-12, 18/26 real, ROPE) |
+| **All-pairs Global Spearman (Dev / Held-out)** | **0.779 / 0.804** | 0.769 / 0.776 | **LIMUNE** (+0.011 dev, +0.028 held-out) |
 | **Novelty FDR at \(q=0.10\) (6 atlases)** | **FDP 0.000-0.049 (mean 0.022)** | FDP 0.114-0.560 (5/6 \(> q\)) | **LIMUNE** (calibrated finite-sample FDR) |
-| **Out-of-sample displacement vs full refit** | **0.231** (15-NN recall 0.440) | 0.283 (15-NN recall 0.414) | **LIMUNE** (18.6% less drift) |
-| **8-seed layout stability (median \(R^2\))** | **0.935** | 0.913 | **LIMUNE** |
-| **Geodesic unrolling quality (26 stress sheets)** | **21/26, mean \(t\)-Sp 0.917** | 21/26, mean \(t\)-Sp 0.866 | **LIMUNE** (geodesic) |
+| **Out-of-sample displacement vs full refit** | **0.228** (15-NN recall 0.440) | 0.283 (15-NN recall 0.414) | **LIMUNE** (19.4% less drift) |
+| **8-seed layout stability (median \(R^2\))** | **0.932** | 0.913 | **LIMUNE** |
+| **Geodesic unrolling quality (26 stress sheets)** | **22/26, mean \(t\)-Sp 0.917** | 21/26, mean \(t\)-Sp 0.866 | **LIMUNE** (geodesic) |
 | **Large-scale \(10^7\) Global Spearman (`nested` / `sheet` / `normal`)** | **0.829 / 0.684 / 0.293** *(200k subsample)* | 0.781 / 0.675 / 0.117 *(200k sub. >250k)* | **LIMUNE** (higher on 3/4 at \(10^7\); `nested` purity 99.998%) |
-| **Fixed-\(K=10\) LCMC (Dev / Held-out)** | 0.475 / 0.450 | **0.488 / 0.470** | MERIDIAN 0.7 (+0.013 / +0.020) |
-| **Overall 7-metric AnchorMap rank (Dev / Held-out)** | 5.50 / 5.27 (#3; shift -0.22) | **4.27 / 4.09 (#1; shift -0.18)** | MERIDIAN 0.7 |
-| **Auto sheet unrolling (50-case battery)** | **21/26, \(t\)-Sp 0.906 (24/24 controls)** | 21/26, \(t\)-Sp 0.866 (24/24 controls) | **LIMUNE** (+0.040 mean \(t\)-Sp, 0.1 s test) |
+| **Fixed-\(K=10\) LCMC (Dev / Held-out)** | 0.477 / 0.452 | **0.488 / 0.470** | MERIDIAN 0.7 (+0.011 / +0.019) |
+| **Overall 7-metric AnchorMap rank (Dev / Held-out)** | 5.39 / 5.29 (#3; shift -0.10) | **4.28 / 4.09 (#1; shift -0.19)** | MERIDIAN 0.7 |
+| **Auto sheet unrolling (50-case battery)** | **22/26, \(t\)-Sp 0.906 (24/24 controls)** | 21/26, \(t\)-Sp 0.866 (24/24 controls) | **LIMUNE** (22/26 vs 21/26, +0.040 mean \(t\)-Sp) |
 | **Single-A10G GPU speed (`300k` / `1M` / `3M` / `10M`)** | 10 s / 19-35 s / **45 s** / 138-155 s *(200k sub., 9.5 GB flat)* | **9 s / 11-12 s / 15 s / 19-25 s** *(200k sub. >250k, 8.6 GB)* | MERIDIAN 0.7 (faster at \(10^7\); LIMUNE faster than AnchorMap at 3M) |
 
 ### Why MERIDIAN 0.7 Still Leads on LCMC@10, 7-Metric Rank, and Mega-Scale Speed

@@ -69,6 +69,11 @@ reusing cached competitor rows:
   spectra (`rnx_curves.csv`, 12 real datasets from cached runs) and landmark hub-inflation
   measurements (`bipartite_hub_drift.csv`).
 
+- `results/archive_v1.1.1/`: permanent snapshot of all v1.1.1 CSVs and JSON manifests prior to
+  introducing the v1.2.0 parameter-free $C^1$ raised-cosine early-exaggeration homotopy.
+- `runs_v12/` (on GPU NFS): isolated v1.2.0 LIMUNE-only 5-seed embeddings across all 71 dev and
+  32 held-out datasets (`runs/` remains untouched with all 15,125 v1.0/v1.1 baseline embeddings).
+
 ## 5. Compute Hardware Record
 
 - **Primary benchmark & ablation runs:** NVIDIA A10G (24 GB, `a10x8-1` and `a10x4`) and NVIDIA L4 (24 GB, `l4x4`).

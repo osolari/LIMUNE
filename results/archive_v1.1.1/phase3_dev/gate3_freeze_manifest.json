@@ -1,0 +1,22 @@
+{
+  "frozen_utc": "2026-12-21T23:28:37Z",
+  "n_dev": 71,
+  "n_heldout": 32,
+  "overlap": [],
+  "sha256": {
+    "src/limune/__init__.py": "c7456b042d504ff9e29a4e1cdf748e6d780ffe89ae6cf05407d465b763ee7e68",
+    "src/limune/_utils.py": "d079e0cfdd61bebf79628303b523d236092e1889340c0d781ef295bfd468a295",
+    "src/limune/affinities.py": "ce5387a1021db6da297623bef849ad6d7c3c91ac04981f599c98fd8d5be5b507",
+    "src/limune/anndata.py": "d82cb9d1093e5a5606f857aeb0387f5134470b7e9b9ae30b4c31b22cc75b2409",
+    "src/limune/globalterm.py": "1ffc543e05211aefc612b7752836017d84022087144965f524c4536e3ffb5af1",
+    "src/limune/knn.py": "f438ef396756633a9942e696bf5b6366c293545fb48b3f13989d9ab94fadd21c",
+    "src/limune/model.py": "1b8cc66e1993749b8f0ef6ece5214b6daf8b767640ae3c48a46f1ff7b19178e9",
+    "src/limune/novelty.py": "d5b79da0644c7efa28944f8af4869b05d6226fdc8258f4350297c5fd5caf124f",
+    "src/limune/repulsion.py": "fd4e038dcc2852205d2d6a0fc5ad5c4943f0616c7dd9d3e7b1962a166eded250",
+    "src/limune/targets.py": "854923bb7d9b09034b687d11d76ad77d304c66cdfece2f679703357146aba7d5",
+    "bench/datasets_heldout.txt": "16534a0c64f70456eac168801f2bc2b2b8bb570b8f770c1e8155bcc76e99b4c7",
+    "bench/anchormap/datasets71.txt": "43c1590255e4c639a752ee46d71ca272202377d0c3905745795cfe1e03ca1b74"
+  },
+  "heldout_list_updated_utc": "2026-12-22T02:23:34Z",
+  "heldout_note": "Pre-E5 substitution of 3 OpenML-outage tabular sets (phoneme/sylva/gina -> pol/jannis/eyemovements) before any held-out run."
+}
