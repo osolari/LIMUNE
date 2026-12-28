@@ -57,10 +57,10 @@ def main() -> None:
 
     rel = ROOT / "release_artifacts"
     files = [
-        rel / "limune-paper-v1.1.0.pdf",
-        rel / "results_csv_v1.1.0.tar.gz",
+        rel / "limune-paper-v1.1.1.pdf",
+        rel / "results_csv_v1.1.1.tar.gz",
         rel / "figure_npz_v1.1.tar.gz",
-        rel / "limune-arxiv-v1.1.0.tar.gz",
+        rel / "limune-arxiv-v1.1.1.tar.gz",
         rel / "SHA256SUMS.txt",
     ]
     if args.include_runs:

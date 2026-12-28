@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "limune"
-version = "1.1.0"
+version = "1.1.1"
 description = "LIMUNE: Likelihood-Integrated MUlti-scale Neighbour Embedding"
 readme = "README.md"
 license = "MIT"

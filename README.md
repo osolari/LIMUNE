@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/assets/limune-wordmark.png" alt="LIMUNE" width="640"></p>
 
 <p align="center">
-  <a href="https://github.com/osolari/LIMUNE/releases/tag/v1.1.0"><img src="https://img.shields.io/badge/release-v1.1.0-1d4ed8" alt="GitHub Release"></a>
+  <a href="https://github.com/osolari/LIMUNE/releases/tag/v1.1.1"><img src="https://img.shields.io/badge/release-v1.1.1-1d4ed8" alt="GitHub Release"></a>
   <a href="https://pypi.org/project/limune/"><img src="https://img.shields.io/badge/PyPI-limune-0d9488" alt="PyPI"></a>
   <a href="https://osolari.github.io/LIMUNE/"><img src="https://img.shields.io/badge/docs-GitHub%20Pages-2563eb" alt="Docs"></a>
   <a href="https://zenodo.org/search?q=LIMUNE"><img src="https://img.shields.io/badge/Zenodo-archive-0284c7" alt="Zenodo"></a>
@@ -11,14 +11,14 @@
 
 <p align="center">
   <a href="https://osolari.github.io/LIMUNE/"><strong>Interactive Docs & Benchmarks</strong></a> &nbsp;&middot;&nbsp;
-  <a href="https://github.com/osolari/LIMUNE/releases/tag/v1.1.0"><strong>Paper PDF & Release v1.1.0</strong></a> &nbsp;&middot;&nbsp;
+  <a href="https://github.com/osolari/LIMUNE/releases/tag/v1.1.1"><strong>Paper PDF & Release v1.1.1</strong></a> &nbsp;&middot;&nbsp;
   <a href="https://pypi.org/project/limune/"><strong>PyPI Package</strong></a> &nbsp;&middot;&nbsp;
   <a href="results/PROVENANCE.md"><strong>Provenance & Zenodo Sync</strong></a>
 </p>
 
 # LIMUNE: Likelihood-Integrated MUlti-scale Neighbour Embedding
 
-**LIMUNE (`v1.1.0`)** embeds high-dimensional data into 2-D or 3-D by minimising **one explicit, mathematically analysed objective** combining a perplexity-free multi-scale neighbour likelihood and a regular-pair global distance likelihood under a single interpretable trade-off weight $\lambda$, accelerated on CUDA by **six fused Triton GPU kernels**:
+**LIMUNE (`v1.1.1`)** embeds high-dimensional data into 2-D or 3-D by minimising **one explicit, mathematically analysed objective** combining a perplexity-free multi-scale neighbour likelihood and a regular-pair global distance likelihood under a single interpretable trade-off weight $\lambda$, accelerated on CUDA by **six fused Triton GPU kernels**:
 
 $$
 \mathcal L(Y) = \mathrm{KL}\big(P \,\Vert\, Q_\nu(Y)\big) + \lambda\, \ell_{\mathrm{glob}}(Y).
@@ -67,7 +67,7 @@ Y_big = big.fit_transform(X_big)
 
 Interactive charts, ablation heatmaps, and publication figures are live on [GitHub Pages](https://osolari.github.io/LIMUNE/).
 
-| Dimension | LIMUNE (`v1.1.0`) | MERIDIAN 0.7 | AnchorMap | Outcome |
+| Dimension | LIMUNE (`v1.1.1`) | MERIDIAN 0.7 | AnchorMap | Outcome |
 | :--- | :---: | :---: | :---: | :--- |
 | **All-scale $\mathrm{R}_{NX}$ AUC (Dev 71)** | **0.490 (#1, rank 1.41)** | 0.476 (rank 2.54) | 0.480 (rank 2.66) | **LIMUNE** ($P=1.00$; 54-17 & 64-7 wins) |
 | **All-scale $\mathrm{R}_{NX}$ AUC (Held-out 32)** | **0.480 (#1, rank 1.56)** | 0.479 (rank 1.75) | 0.471 (rank 3.00) | **LIMUNE** (95/103 wins vs AM; ROPE vs MER) |
@@ -86,11 +86,11 @@ Interactive charts, ablation heatmaps, and publication figures are live on [GitH
 
 ## Releases, Zenodo Archive, PyPI & arXiv
 
-- **GitHub Repository & Release `v1.1.0`:** <https://github.com/osolari/LIMUNE/releases/tag/v1.1.0>
+- **GitHub Repository & Release `v1.1.1`:** <https://github.com/osolari/LIMUNE/releases/tag/v1.1.1>
 - **Interactive Documentation (`gh-pages`):** <https://osolari.github.io/LIMUNE/>
 - **PyPI Package (`limune`):** <https://pypi.org/project/limune/> (automated OIDC Trusted Publishing via `.github/workflows/publish-pypi.yml`, or `uv build && uv publish`)
 - **Zenodo Benchmark & Embedding Archive:** metadata in [`.zenodo.json`](.zenodo.json) and [`CITATION.cff`](CITATION.cff); upload/sync via `python scripts/publish_zenodo.py` and `./scripts/sync_artifacts.sh pull-zenodo <RECORD_ID>` (see [`results/PROVENANCE.md`](results/PROVENANCE.md))
-- **arXiv Submission Bundle:** build and standalone-verify with `./scripts/build_arxiv_bundle.sh` (outputs `release_artifacts/limune-arxiv-v1.1.0.tar.gz` with inlined `main.bbl` and `00README.json`)
+- **arXiv Submission Bundle:** build and standalone-verify with `./scripts/build_arxiv_bundle.sh` (outputs `release_artifacts/limune-arxiv-v1.1.1.tar.gz` with inlined `main.bbl` and `00README.json`)
 
 ---
 
@@ -103,7 +103,7 @@ Interactive charts, ablation heatmaps, and publication figures are live on [GitH
 | `bench/` | Vendored AnchorMap 71-dataset & MERIDIAN harnesses, 32-dataset held-out loaders (`heldout_data.py`), and `stats.py` |
 | `scripts/` | Multi-GPU runners, `sync_artifacts.sh`, `rerun_limune_only.sh`, `build_arxiv_bundle.sh`, `publish_zenodo.py`, table & figure generators |
 | `results/` | Archived CSVs, SHA-256 pre-freeze manifest (`gate3_freeze_manifest.json`), baseline inventory (`baseline_runs_manifest.json`), `PROVENANCE.md` |
-| `docs/manuscripts/limune-paper/` | Complete `v1.1.0` LaTeX manuscript, generated tables, and vector figures (`make -C docs/manuscripts paper`) |
+| `docs/manuscripts/limune-paper/` | Complete `v1.1.1` LaTeX manuscript, generated tables, and vector figures (`make -C docs/manuscripts paper`) |
 | `docs/site/` & `mkdocs.yml` | Interactive MkDocs Material documentation & benchmark explorer (`gh-pages`) |
 
 ## Citation
@@ -113,7 +113,7 @@ Interactive charts, ablation heatmaps, and publication figures are live on [GitH
   title   = {Multi-Scale Neighbour Embedding with a Distance Likelihood for Local and Global Structure},
   author  = {Solari, Omid Shams},
   year    = {2026},
-  note    = {LIMUNE v1.1.0. Code and benchmarks: https://github.com/osolari/LIMUNE}
+  note    = {LIMUNE v1.1.1. Code and benchmarks: https://github.com/osolari/LIMUNE}
 }
 ```
 

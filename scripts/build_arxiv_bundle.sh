@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build and standalone-verify a clean arXiv submission tarball:
-#   release_artifacts/limune-arxiv-v1.1.0.tar.gz
+#   release_artifacts/limune-arxiv-v1.1.1.tar.gz
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -78,7 +78,7 @@ echo "[arxiv] 3/4 Verifying standalone compilation inside isolated staging direc
   rm -rf _verify
 )
 
-TAR_OUT="$OUT_DIR/limune-arxiv-v1.1.0.tar.gz"
+TAR_OUT="$OUT_DIR/limune-arxiv-v1.1.1.tar.gz"
 echo "[arxiv] 4/4 Packaging $TAR_OUT..."
 COPYFILE_DISABLE=1 tar -C "$STAGE" -czf "$TAR_OUT" .
 ls -lh "$TAR_OUT"

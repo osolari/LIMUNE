@@ -1,7 +1,7 @@
 {
-  "title": "LIMUNE v1.1.0: Multi-Scale Neighbour Embedding with a Distance Likelihood for Local and Global Structure (Code, Benchmarks & Five-Seed Embedding Archive)",
+  "title": "LIMUNE v1.1.1: Multi-Scale Neighbour Embedding with a Distance Likelihood for Local and Global Structure (Code, Benchmarks & Five-Seed Embedding Archive)",
   "upload_type": "software",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "publication_date": "2026-12-27",
   "license": "MIT",
   "access_right": "open",

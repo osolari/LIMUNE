@@ -7,7 +7,7 @@ hide:
 <div class="limune-hero">
   <div class="limune-hero-grid">
     <div>
-      <div class="limune-pill"><span class="limune-pill-dot"></span> v1.1.0 &middot; PyPI &middot; Fused Triton Kernels &middot; 16 Methods &middot; 103 Datasets</div>
+      <div class="limune-pill"><span class="limune-pill-dot"></span> v1.1.1 &middot; PyPI &middot; Fused Triton Kernels &middot; 16 Methods &middot; 103 Datasets</div>
       <h1>One Objective for Local&nbsp;&amp;&nbsp;Global Embedding</h1>
       <p class="lead">
         <strong>LIMUNE</strong> (<em>Likelihood-Integrated MUlti-scale Neighbour Embedding</em>) combines a
@@ -17,8 +17,8 @@ hide:
       </p>
       <div class="limune-cta-row">
         <a class="limune-btn limune-btn-primary" href="benchmarks/">Explore Live Benchmarks</a>
-        <a class="limune-btn limune-btn-secondary" href="assets/limune-paper.pdf" target="_blank">Read Paper PDF (v1.1.0)</a>
-        <a class="limune-btn limune-btn-secondary" href="https://github.com/osolari/LIMUNE/releases/tag/v1.1.0" target="_blank">GitHub Release &amp; Archives</a>
+        <a class="limune-btn limune-btn-secondary" href="assets/limune-paper.pdf" target="_blank">Read Paper PDF (v1.1.1)</a>
+        <a class="limune-btn limune-btn-secondary" href="https://github.com/osolari/LIMUNE/releases/tag/v1.1.1" target="_blank">GitHub Release &amp; Archives</a>
         <a class="limune-btn limune-btn-secondary" href="quickstart/">Quickstart &amp; PyPI</a>
       </div>
     </div>
@@ -98,7 +98,7 @@ $$
 ## Install, Links & Citation
 
 - **PyPI:** `pip install limune` (<https://pypi.org/project/limune/>)
-- **GitHub & Release `v1.1.0`:** <https://github.com/osolari/LIMUNE> &middot; <https://github.com/osolari/LIMUNE/releases/tag/v1.1.0>
+- **GitHub & Release `v1.1.1`:** <https://github.com/osolari/LIMUNE> &middot; <https://github.com/osolari/LIMUNE/releases/tag/v1.1.1>
 - **Zenodo Benchmark Archive & arXiv Preprint:** metadata in `.zenodo.json` & `CITATION.cff` (<https://zenodo.org/search?q=LIMUNE> &middot; <https://arxiv.org/search/?query=LIMUNE+Multi-Scale+Neighbour+Embedding&searchtype=all>)
 
 ```python
