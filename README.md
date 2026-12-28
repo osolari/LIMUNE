@@ -29,6 +29,10 @@ $$
 - **$\ell_{\mathrm{glob}}$ (monotone rank-copula distance loss on a regular pair graph):** evaluated over a symmetric $K_{\mathrm{glob}}$-regular random pair graph (`pair_graph="regular"`, $K_{\mathrm{glob}} = 64$, uniform expected degree $128$), eliminating the $N/L$ radial hub-inflation pathology ($1.41\times \to 1.08\times$ on MNIST; $+0.059$ Spearman across 71 datasets) of bipartite landmark stars while streaming in $O(N)$ memory.
 - **Gauss-developability target selection, conditional MAP placement & conformal novelty:** ambient, graph-geodesic, or commute-time diffusion targets (`target="auto"` runs a $\approx 0.1\text{ s}$ intrinsic developability screen grounded in Gauss's *Theorema Egregium*); damped diagonal Newton out-of-sample `transform()`; finite-sample calibrated split-conformal `novelty_pvalues()` (pooled BH or class-stratified Mondrian BY); and optional density-tempered 200k-subsample streaming mode (`atlas_size=200_000`, matching MERIDIAN 0.7's 200k-subsample regime above $250{,}000$ points) scaling to $10^7$ points inside flat $9.5\text{ GB}$ VRAM.
 
+<p align="center">
+  <img src="docs/assets/limune_swiss_roll_unroll.gif" alt="LIMUNE unrolling a 3-D Swiss roll live" width="840">
+</p>
+
 ---
 
 ## Install & Quickstart

@@ -13,6 +13,18 @@ where \(\lambda \ge 0\) is a single generalised-Bayes learning rate weighing the
   <div class="limune-fig-cap"><strong>Figure 2 (Geometric Intuition).</strong> (a) Fine-scale (\(K=15\)) attraction and mesoscale (\(K_{\max}\)) bridges balanced against the Student-\(t\) Parseval FFT repulsive potential \(-\nabla\log Z\). (b) Bipartite landmark stars (\(V\times\mathcal{L}\)) detach hub landmarks radially under \(N/L\) degree asymmetry, whereas LIMUNE's uniform-degree \(K_{\mathrm{glob}}\)-regular pair graph \(\mathcal{M}_{\mathrm{reg}}\) positions clusters without radial drift (+0.059 Spearman). (c) Shared intrinsic coarse geometry eliminates ambient fold shortcuts while Jacobi curvature preconditioning \(k_i/(k_i+\lambda h_i)\) damps near-isometric stiffness. (d) Damped diagonal Newton conditional MAP placement and split-conformal \(k\)-NN novelty contours.</div>
 </div>
 
+### Live Optimisation Animations
+
+<div class="limune-fig-frame" style="margin: 1.0rem 0 1.25rem 0;">
+  <img src="../assets/limune_swiss_roll_unroll.gif" alt="LIMUNE live 3-D Swiss roll unrolling animation">
+  <div class="limune-fig-cap"><strong>Live Swiss-Roll Unrolling.</strong> Real LIMUNE optimisation trace from a coiled 2-D spiral view: the 0.1 s Gauss <em>Theorema Egregium</em> screen detects a folded developable sheet (<code>r_flat = 1.000</code>, <code>stretch90 = 5.22x</code>), switches to shared intrinsic geodesic geometry, and uncoils the roll smoothly via regular pairs and Jacobi preconditioning (<code>t-Spearman 0.242 -&gt; 0.985</code>, <code>10-NN recall 0.38 -&gt; 0.84</code>).</div>
+</div>
+
+<div class="limune-fig-frame" style="margin: 1.0rem 0 1.5rem 0;">
+  <img src="../assets/limune_clustering_comparison.gif" alt="Live clustering comparison: Local KL vs Bipartite Landmarks vs LIMUNE Regular Pairs">
+  <div class="limune-fig-cap"><strong>Live Clustering &amp; Global Layout (From Random Init).</strong> Synchronised real traces on 3 macro-groups &times; 2 sister clusters in 16-D: local KL alone (<code>lam = 0</code>) scatters sister groups (Spearman 0.452), bipartite landmarks detach hub stars radially under \(N/L\) degree imbalance, and LIMUNE's symmetric regular pair graph recovers both tight clusters and exact macro-geometry (Spearman 0.960).</div>
+</div>
+
 ## 1. Multi-Scale Neighbour Likelihood
 
 Rather than committing to a single perplexity, LIMUNE forms a uniform mixture of entropic neighbour distributions across an adaptive 3-scale dyadic ladder:
