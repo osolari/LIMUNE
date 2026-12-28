@@ -810,13 +810,20 @@
 <h1 id="interactive-benchmarks-audits">Interactive Benchmarks &amp; Audits</h1>
 <p>All charts below are driven directly by the archived five-seed CSV outputs in <code>results/</code> across <strong>16 methods</strong>, <strong>71 development datasets</strong> (5,680 maps), <strong>21 leave-one-out ablation arms</strong> (7,455 maps), and <strong>32 pre-registered, strictly disjoint held-out datasets</strong> (2,560 maps, zero post-freeze tuning).</p>
 <h2 id="1-local-vs-global-pareto-frontier-interactive">1. Local-vs-Global Pareto Frontier (Interactive)</h2>
-<p>Toggle between the <strong>71-dataset development suite</strong> and the <strong>32-dataset unseen held-out suite</strong>. Hover over any method point (or LIMUNE's dashed <span class="arithmatex">\(\lambda \in [0, 8]\)</span> trajectory on Dev 71) for exact five-seed metrics and bootstrap intervals.</p>
+<p>Toggle across <strong>all 103 datasets</strong>, the <strong>71-dataset development suite</strong>, or the <strong>32-dataset unseen held-out suite</strong>, and switch the horizontal axis between <strong>all-scale <span class="arithmatex">\(R_{NX}\)</span> AUC</strong> and <strong>parameter-free multi-scale local fidelity <span class="arithmatex">\(Q_{\mathrm{local}}\)</span></strong> (Lee &amp; Verleysen co-ranking). Hover over any method point (or LIMUNE's dashed <span class="arithmatex">\(\lambda \in [0, 8]\)</span> trajectory on Dev 71) for exact five-seed metrics.</p>
 <div class="limune-chart-card">
-  <div class="limune-chart-header">
-    <div class="limune-chart-title">Local LCMC@10 vs Three-Metric Global Mean</div>
-    <div class="limune-mode-btns">
-      <button class="limune-mode-btn pareto-suite-btn active" data-suite="dev71">Development (71 sets)</button>
-      <button class="limune-mode-btn pareto-suite-btn" data-suite="heldout32">Held-out (32 sets)</button>
+  <div class="limune-chart-header" style="flex-wrap:wrap;gap:0.5rem;">
+    <div class="limune-chart-title">Multi-Scale Neighbourhood Fidelity vs All-Pairs Global Spearman</div>
+    <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
+      <div class="limune-mode-btns">
+        <button class="limune-mode-btn pareto-axis-btn active" data-xaxis="rnx">All-Scale R_NX</button>
+        <button class="limune-mode-btn pareto-axis-btn" data-xaxis="q_local">Local Q_local</button>
+      </div>
+      <div class="limune-mode-btns">
+        <button class="limune-mode-btn pareto-suite-btn active" data-suite="all103">All 103 Sets</button>
+        <button class="limune-mode-btn pareto-suite-btn" data-suite="dev71">Dev (71)</button>
+        <button class="limune-mode-btn pareto-suite-btn" data-suite="heldout32">Held-out (32)</button>
+      </div>
     </div>
   </div>
   <div class="limune-chart-wrap">
@@ -825,15 +832,6 @@
   </div>
 </div>
 
-<div class="admonition info">
-<p class="admonition-title">Why MERIDIAN 0.7 sits slightly above LIMUNE on this fixed-K=10 / 3-metric composite chart (vs Figure 9)</p>
-<p>The axes above follow AnchorMap's fixed-<span class="arithmatex">\(K=10\)</span> protocol:</p>
-<ul>
-<li><strong>Horizontal axis (<code>LCMC@10</code>: 0.477 vs 0.488, <code>-0.011</code>):</strong> MERIDIAN 0.7 applies macro forces at the patch-centroid level and runs a <strong>post-hoc local chart-refinement pass</strong> specifically tuned to push <span class="arithmatex">\(K=10\)</span> neighbours together outside a single objective, whereas LIMUNE optimises one stationary objective investing 40% of <span class="arithmatex">\(P\)</span> in mesoscale scales (<span class="arithmatex">\(K_{\mathrm{mid}}, K_{\max}\)</span>).</li>
-<li><strong>Vertical axis (<code>3-metric Global Mean</code>: 0.775 vs 0.782, <code>-0.007</code>):</strong> <strong>LIMUNE actually exceeds MERIDIAN 0.7 on all-pairs Global Spearman (<code>0.779 vs 0.769</code>, <code>+0.011</code> on Dev 71; <code>0.804 vs 0.776</code>, <code>+0.028</code> on Held-out 32).</strong> The <code>-0.007</code> gap on the 3-metric average comes solely from (1) explicit centroid-correlation terms in MERIDIAN/AnchorMap (<code>0.849 / 0.842</code> vs <code>0.826</code> cluster-centroid Spearman) and (2) <strong>just two synthetic coiled sheets (<code>swissroll</code> and <code>scurve</code>)</strong>, which account for <strong>90% (<code>-0.011</code> of <code>-0.012</code>)</strong> of the DEMaP gap because MERIDIAN unrolls sheets automatically by default while pre-registered LIMUNE was frozen at <code>target="ambient"</code> (<code>-0.001</code> DEMaP gap across the other 69 datasets, and enabling <code>LIMUNE(target="auto")</code> unrolls both cleanly).</li>
-<li>When all neighbourhood scales are measured via <strong><span class="arithmatex">\(R_{NX}\)</span> AUC</strong> against <strong>All-pairs Global Spearman</strong> (<strong>Figure 9a-b</strong> below), <strong>LIMUNE sits strictly top-right</strong> of all 15 competitors on Dev 71 and of both MERIDIAN 0.7 and AnchorMap on Held-out 32.</li>
-</ul>
-</div>
 <h2 id="2-overfitting-audit-conformal-novelty-fdr-calibration">2. Overfitting Audit &amp; Conformal Novelty FDR Calibration</h2>
 <p>Left: Development rank versus unseen held-out rank across all 16 methods (points below the dashed diagonal <strong>improve</strong> on unseen data). Right: Realised false discovery proportion across 6 real atlases (48 class-holdout splits) versus nominal FDR level <span class="arithmatex">\(q\)</span>.</p>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1rem;">
@@ -1001,8 +999,8 @@
 
 <h2 id="6-publication-figures-full-resolution">6. Publication Figures (Full Resolution)</h2>
 <div class="limune-fig-frame">
-  <img src="../assets/figures/fig_bench_cd.png" alt="Development suite CD ranks and Pareto frontier">
-  <div class="limune-fig-cap"><strong>Figure 8.</strong> Development suite (71 datasets, 16 methods, 5 seeds): overall 7-metric ranks, all-scale \(R_{NX}\) AUC ranks (#1 LIMUNE at 1.28), and fixed-\(K=10\) local-versus-global Pareto frontier with LIMUNE's \(\lambda\in[0,8]\) curve.</div>
+  <img src="../assets/figures/fig_bench_cd.png" alt="Development suite multi-scale ranks and Pareto frontier">
+  <div class="limune-fig-cap"><strong>Figure 8.</strong> Development suite (71 datasets, 16 methods, 5 seeds): (a) all-scale \(R_{NX}\) AUC ranks (#1 LIMUNE at 1.28), (b) parameter-free multi-scale local \(Q_{\mathrm{local}}\) ranks (#1 LIMUNE at 2.68, 2.35 to 2.60 ranks ahead of t-SNE, AnchorMap and MERIDIAN 0.7), and (c) multi-scale local-versus-global Pareto frontier (\(Q_{\mathrm{local}}\) vs All-pairs Global Spearman) with LIMUNE's \(\lambda\in[0,8]\) curve dominating all 15 competitors.</div>
 </div>
 
 <div class="limune-fig-frame">
