@@ -540,15 +540,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-summary-comparison-limune-v11-vs-meridian-07" class="md-nav__link">
+  <a href="#4-summary-comparison-limune-v12-vs-meridian-07" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Summary Comparison: LIMUNE (v1.1) vs MERIDIAN 0.7
+        4. Summary Comparison: LIMUNE (v1.2) vs MERIDIAN 0.7
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="4. Summary Comparison: LIMUNE (v1.1) vs MERIDIAN 0.7">
+    <nav class="md-nav" aria-label="4. Summary Comparison: LIMUNE (v1.2) vs MERIDIAN 0.7">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -738,15 +738,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-summary-comparison-limune-v11-vs-meridian-07" class="md-nav__link">
+  <a href="#4-summary-comparison-limune-v12-vs-meridian-07" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Summary Comparison: LIMUNE (v1.1) vs MERIDIAN 0.7
+        4. Summary Comparison: LIMUNE (v1.2) vs MERIDIAN 0.7
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="4. Summary Comparison: LIMUNE (v1.1) vs MERIDIAN 0.7">
+    <nav class="md-nav" aria-label="4. Summary Comparison: LIMUNE (v1.2) vs MERIDIAN 0.7">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -808,7 +808,7 @@
 
 
 <h1 id="interactive-benchmarks-audits">Interactive Benchmarks &amp; Audits</h1>
-<p>All charts below are driven directly by the archived five-seed CSV outputs in <code>results/</code> across <strong>16 methods</strong>, <strong>71 development datasets</strong> (5,680 maps), <strong>19 leave-one-out ablation arms</strong> (6,745 maps), and <strong>32 pre-registered, strictly disjoint held-out datasets</strong> (2,560 maps, zero post-freeze tuning).</p>
+<p>All charts below are driven directly by the archived five-seed CSV outputs in <code>results/</code> across <strong>16 methods</strong>, <strong>71 development datasets</strong> (5,680 maps), <strong>20 leave-one-out ablation arms</strong> (7,100 maps), and <strong>32 pre-registered, strictly disjoint held-out datasets</strong> (2,560 maps, zero post-freeze tuning).</p>
 <h2 id="1-local-vs-global-pareto-frontier-interactive">1. Local-vs-Global Pareto Frontier (Interactive)</h2>
 <p>Toggle between the <strong>71-dataset development suite</strong> and the <strong>32-dataset unseen held-out suite</strong>. Hover over any method point (or LIMUNE's dashed <span class="arithmatex">\(\lambda \in [0, 8]\)</span> trajectory on Dev 71) for exact five-seed metrics and bootstrap intervals.</p>
 <div class="limune-chart-card">
@@ -856,32 +856,32 @@
 <tbody>
 <tr>
 <td style="text-align: left;"><strong>(P1) <span class="arithmatex">\(R_{NX}\)</span> AUC diff., <span class="arithmatex">\(P(\text{LIMUNE})\)</span>, <span class="arithmatex">\(P(\text{ROPE})\)</span></strong></td>
-<td style="text-align: center;"><span class="arithmatex">\(+0.001\)</span>, <span class="arithmatex">\(P=0.04\)</span> (ROPE <span class="arithmatex">\(0.95\)</span>)</td>
-<td style="text-align: center;"><strong><span class="arithmatex">\(+0.009\)</span>, <span class="arithmatex">\(P=1.00\)</span> (ROPE <span class="arithmatex">\(0.00\)</span>)</strong></td>
+<td style="text-align: center;"><span class="arithmatex">\(+0.002\)</span>, <span class="arithmatex">\(P=0.14\)</span> (ROPE <span class="arithmatex">\(0.85\)</span>)</td>
+<td style="text-align: center;"><strong><span class="arithmatex">\(+0.010\)</span>, <span class="arithmatex">\(P=1.00\)</span> (ROPE <span class="arithmatex">\(0.00\)</span>, 32/32 sets)</strong></td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>(P2) LCMC@10 diff., 95% CI (margin <span class="arithmatex">\(-0.005\)</span>)</strong></td>
-<td style="text-align: center;"><span class="arithmatex">\(-0.020\)</span> (<span class="arithmatex">\(-0.025\)</span> to <span class="arithmatex">\(-0.016\)</span>)</td>
-<td style="text-align: center;">n/a (<span class="arithmatex">\(-0.007\)</span>, ROPE <span class="arithmatex">\(0.94\)</span>)</td>
+<td style="text-align: center;"><span class="arithmatex">\(-0.019\)</span> (<span class="arithmatex">\(-0.024\)</span> to <span class="arithmatex">\(-0.014\)</span>)</td>
+<td style="text-align: center;">n/a (<span class="arithmatex">\(-0.005\)</span>, ROPE <span class="arithmatex">\(0.98\)</span>)</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>(P3) Mean global diff., 95% CI (margin <span class="arithmatex">\(-0.010\)</span>)</strong></td>
 <td style="text-align: center;">n/a</td>
-<td style="text-align: center;"><strong><span class="arithmatex">\(+0.005\)</span> (<span class="arithmatex">\(-0.006\)</span> to <span class="arithmatex">\(+0.017\)</span>)</strong></td>
+<td style="text-align: center;"><strong><span class="arithmatex">\(+0.004\)</span> (<span class="arithmatex">\(-0.006\)</span> to <span class="arithmatex">\(+0.015\)</span>)</strong></td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>(P4) Overall 7-metric rank diff., 95% CI</strong></td>
-<td style="text-align: center;"><span class="arithmatex">\(+1.18\)</span> (<span class="arithmatex">\(+0.55\)</span> to <span class="arithmatex">\(+1.75\)</span>)</td>
-<td style="text-align: center;"><span class="arithmatex">\(+0.35\)</span> (<span class="arithmatex">\(-0.21\)</span> to <span class="arithmatex">\(+0.90\)</span>)</td>
+<td style="text-align: center;"><span class="arithmatex">\(+1.20\)</span> (<span class="arithmatex">\(+0.55\)</span> to <span class="arithmatex">\(+1.81\)</span>)</td>
+<td style="text-align: center;"><span class="arithmatex">\(+0.36\)</span> (<span class="arithmatex">\(-0.20\)</span> to <span class="arithmatex">\(+0.88\)</span>)</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Rank shift (held-out minus dev)</strong></td>
-<td style="text-align: center;">MER: <span class="arithmatex">\(-0.18\)</span> (<code>4.27 -&gt; 4.09</code>)</td>
-<td style="text-align: center;">AnchorMap: <span class="arithmatex">\(+0.44\)</span> (<code>4.48 -&gt; 4.92</code>)</td>
+<td style="text-align: center;">MER: <span class="arithmatex">\(-0.19\)</span> (<code>4.28 -&gt; 4.09</code>)</td>
+<td style="text-align: center;">AnchorMap: <span class="arithmatex">\(+0.43\)</span> (<code>4.50 -&gt; 4.93</code>)</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>LIMUNE rank shift (held-out minus dev)</strong></td>
-<td style="text-align: center;"><strong><span class="arithmatex">\(-0.22\)</span> (<code>5.50 -&gt; 5.27</code>)</strong> (improves on unseen data)</td>
+<td style="text-align: center;"><strong><span class="arithmatex">\(-0.10\)</span> (<code>5.39 -&gt; 5.29</code>)</strong> (improves on unseen data)</td>
 <td style="text-align: center;"></td>
 </tr>
 </tbody>
@@ -890,13 +890,13 @@
 <p class="admonition-title">Transparent interpretation of (P2)</p>
 <p>At <span class="arithmatex">\(\lambda = 0\)</span>, LIMUNE's multi-scale KL achieves <strong>0.4901 LCMC@10</strong> (higher than MERIDIAN 0.7's 0.4881). At <span class="arithmatex">\(\lambda = 2.0\)</span>, LIMUNE reaches an exact stationary point of its single objective, ranking <strong>#1 of 16 on all-scale <span class="arithmatex">\(R_{NX}\)</span> AUC</strong> on both suites while trailing MERIDIAN 0.7's post-hoc chart-polishing stage on fixed-<span class="arithmatex">\(K=10\)</span> LCMC.</p>
 </div>
-<h2 id="4-summary-comparison-limune-v11-vs-meridian-07">4. Summary Comparison: LIMUNE (v1.1) vs MERIDIAN 0.7</h2>
+<h2 id="4-summary-comparison-limune-v12-vs-meridian-07">4. Summary Comparison: LIMUNE (v1.2) vs MERIDIAN 0.7</h2>
 <p>Every major empirical dimension from our 5-seed benchmarks, 6-atlas conformal novelty audit, 50-case unrolling battery, 12-dataset placement/stability audits, and single-A10G scaling suite:</p>
 <table>
 <thead>
 <tr>
 <th style="text-align: left;">Dimension</th>
-<th style="text-align: left;">LIMUNE (v1.1, Fused Triton)</th>
+<th style="text-align: left;">LIMUNE (v1.2, C1 Homotopy + Triton)</th>
 <th style="text-align: left;">MERIDIAN 0.7</th>
 <th style="text-align: left;">Higher / Faster</th>
 </tr>
@@ -904,21 +904,21 @@
 <tbody>
 <tr>
 <td style="text-align: left;"><strong>All-scale <span class="arithmatex">\(R_{NX}\)</span> AUC (Dev 71)</strong></td>
-<td style="text-align: left;"><strong>0.490 (rank 1.41 / 16)</strong></td>
-<td style="text-align: left;">0.476 (rank 2.54)</td>
-<td style="text-align: left;"><strong>LIMUNE</strong> (+0.014, 54-17, <span class="arithmatex">\(P=1.00\)</span>)</td>
+<td style="text-align: left;"><strong>0.492 (rank 1.28 / 16)</strong></td>
+<td style="text-align: left;">0.476 (rank 2.61)</td>
+<td style="text-align: left;"><strong>LIMUNE</strong> (+0.015, 59-12, <span class="arithmatex">\(P=1.00\)</span>)</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>All-scale <span class="arithmatex">\(R_{NX}\)</span> AUC (Held-out 32)</strong></td>
-<td style="text-align: left;"><strong>0.480 (rank 1.56 / 16)</strong></td>
-<td style="text-align: left;">0.479 (rank 1.75)</td>
-<td style="text-align: left;"><strong>LIMUNE</strong> (#1 of 16; leads 26 real sets, ROPE overall)</td>
+<td style="text-align: left;"><strong>0.481 (rank 1.41 / 16)</strong></td>
+<td style="text-align: left;">0.479 (rank 1.88)</td>
+<td style="text-align: left;"><strong>LIMUNE</strong> (#1 of 16; 20-12, 18/26 real, ROPE)</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>All-pairs Global Spearman (Dev / Held-out)</strong></td>
-<td style="text-align: left;"><strong>0.781 / 0.805</strong></td>
+<td style="text-align: left;"><strong>0.779 / 0.804</strong></td>
 <td style="text-align: left;">0.769 / 0.776</td>
-<td style="text-align: left;"><strong>LIMUNE</strong> (+0.012 dev, +0.029 held-out)</td>
+<td style="text-align: left;"><strong>LIMUNE</strong> (+0.011 dev, +0.028 held-out)</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Novelty FDR at <span class="arithmatex">\(q=0.10\)</span> (6 atlases)</strong></td>
@@ -928,19 +928,19 @@
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Out-of-sample displacement vs full refit</strong></td>
-<td style="text-align: left;"><strong>0.231</strong> (15-NN recall 0.440)</td>
+<td style="text-align: left;"><strong>0.228</strong> (15-NN recall 0.440)</td>
 <td style="text-align: left;">0.283 (15-NN recall 0.414)</td>
-<td style="text-align: left;"><strong>LIMUNE</strong> (18.6% less drift)</td>
+<td style="text-align: left;"><strong>LIMUNE</strong> (19.4% less drift)</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>8-seed layout stability (median <span class="arithmatex">\(R^2\)</span>)</strong></td>
-<td style="text-align: left;"><strong>0.935</strong></td>
+<td style="text-align: left;"><strong>0.932</strong></td>
 <td style="text-align: left;">0.913</td>
 <td style="text-align: left;"><strong>LIMUNE</strong></td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Geodesic unrolling quality (26 stress sheets)</strong></td>
-<td style="text-align: left;"><strong>21/26, mean <span class="arithmatex">\(t\)</span>-Sp 0.917</strong></td>
+<td style="text-align: left;"><strong>22/26, mean <span class="arithmatex">\(t\)</span>-Sp 0.917</strong></td>
 <td style="text-align: left;">21/26, mean <span class="arithmatex">\(t\)</span>-Sp 0.866</td>
 <td style="text-align: left;"><strong>LIMUNE</strong> (geodesic)</td>
 </tr>
@@ -952,21 +952,21 @@
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Fixed-<span class="arithmatex">\(K=10\)</span> LCMC (Dev / Held-out)</strong></td>
-<td style="text-align: left;">0.475 / 0.450</td>
+<td style="text-align: left;">0.477 / 0.452</td>
 <td style="text-align: left;"><strong>0.488 / 0.470</strong></td>
-<td style="text-align: left;">MERIDIAN 0.7 (+0.013 / +0.020)</td>
+<td style="text-align: left;">MERIDIAN 0.7 (+0.011 / +0.019)</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Overall 7-metric AnchorMap rank (Dev / Held-out)</strong></td>
-<td style="text-align: left;">5.50 / 5.27 (#3; shift -0.22)</td>
-<td style="text-align: left;"><strong>4.27 / 4.09 (#1; shift -0.18)</strong></td>
+<td style="text-align: left;">5.39 / 5.29 (#3; shift -0.10)</td>
+<td style="text-align: left;"><strong>4.28 / 4.09 (#1; shift -0.19)</strong></td>
 <td style="text-align: left;">MERIDIAN 0.7</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Auto sheet unrolling (50-case battery)</strong></td>
-<td style="text-align: left;"><strong>21/26, <span class="arithmatex">\(t\)</span>-Sp 0.906 (24/24 controls)</strong></td>
+<td style="text-align: left;"><strong>22/26, <span class="arithmatex">\(t\)</span>-Sp 0.906 (24/24 controls)</strong></td>
 <td style="text-align: left;">21/26, <span class="arithmatex">\(t\)</span>-Sp 0.866 (24/24 controls)</td>
-<td style="text-align: left;"><strong>LIMUNE</strong> (+0.040 mean <span class="arithmatex">\(t\)</span>-Sp, 0.1 s test)</td>
+<td style="text-align: left;"><strong>LIMUNE</strong> (22/26 vs 21/26, +0.040 mean <span class="arithmatex">\(t\)</span>-Sp)</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Single-A10G GPU speed (<code>300k</code> / <code>1M</code> / <code>3M</code> / <code>10M</code>)</strong></td>
