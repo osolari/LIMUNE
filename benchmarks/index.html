@@ -540,15 +540,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-honest-head-to-head-scorecard-limune-v11-vs-meridian-07" class="md-nav__link">
+  <a href="#4-summary-comparison-limune-v11-vs-meridian-07" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Honest Head-to-Head Scorecard: LIMUNE (v1.1) vs MERIDIAN 0.7
+        4. Summary Comparison: LIMUNE (v1.1) vs MERIDIAN 0.7
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="4. Honest Head-to-Head Scorecard: LIMUNE (v1.1) vs MERIDIAN 0.7">
+    <nav class="md-nav" aria-label="4. Summary Comparison: LIMUNE (v1.1) vs MERIDIAN 0.7">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -738,15 +738,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-honest-head-to-head-scorecard-limune-v11-vs-meridian-07" class="md-nav__link">
+  <a href="#4-summary-comparison-limune-v11-vs-meridian-07" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Honest Head-to-Head Scorecard: LIMUNE (v1.1) vs MERIDIAN 0.7
+        4. Summary Comparison: LIMUNE (v1.1) vs MERIDIAN 0.7
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="4. Honest Head-to-Head Scorecard: LIMUNE (v1.1) vs MERIDIAN 0.7">
+    <nav class="md-nav" aria-label="4. Summary Comparison: LIMUNE (v1.1) vs MERIDIAN 0.7">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -890,7 +890,7 @@
 <p class="admonition-title">Transparent interpretation of (P2)</p>
 <p>At <span class="arithmatex">\(\lambda = 0\)</span>, LIMUNE's multi-scale KL achieves <strong>0.4901 LCMC@10</strong> (higher than MERIDIAN 0.7's 0.4881). At <span class="arithmatex">\(\lambda = 2.0\)</span>, LIMUNE reaches an exact stationary point of its single objective, ranking <strong>#1 of 16 on all-scale <span class="arithmatex">\(R_{NX}\)</span> AUC</strong> on both suites while trailing MERIDIAN 0.7's post-hoc chart-polishing stage on fixed-<span class="arithmatex">\(K=10\)</span> LCMC.</p>
 </div>
-<h2 id="4-honest-head-to-head-scorecard-limune-v11-vs-meridian-07">4. Honest Head-to-Head Scorecard: LIMUNE (v1.1) vs MERIDIAN 0.7</h2>
+<h2 id="4-summary-comparison-limune-v11-vs-meridian-07">4. Summary Comparison: LIMUNE (v1.1) vs MERIDIAN 0.7</h2>
 <p>Every major empirical dimension from our 5-seed benchmarks, 6-atlas conformal novelty audit, 50-case unrolling battery, 12-dataset placement/stability audits, and single-A10G scaling suite:</p>
 <table>
 <thead>
@@ -898,7 +898,7 @@
 <th style="text-align: left;">Dimension</th>
 <th style="text-align: left;">LIMUNE (v1.1, Fused Triton)</th>
 <th style="text-align: left;">MERIDIAN 0.7</th>
-<th style="text-align: left;">Leader</th>
+<th style="text-align: left;">Higher / Faster</th>
 </tr>
 </thead>
 <tbody>
@@ -906,7 +906,7 @@
 <td style="text-align: left;"><strong>All-scale <span class="arithmatex">\(R_{NX}\)</span> AUC (Dev 71)</strong></td>
 <td style="text-align: left;"><strong>0.490 (rank 1.41 / 16)</strong></td>
 <td style="text-align: left;">0.476 (rank 2.54)</td>
-<td style="text-align: left;"><strong>LIMUNE</strong> (+0.014, 54-17 wins, <span class="arithmatex">\(P=1.00\)</span>)</td>
+<td style="text-align: left;"><strong>LIMUNE</strong> (+0.014, 54-17, <span class="arithmatex">\(P=1.00\)</span>)</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>All-scale <span class="arithmatex">\(R_{NX}\)</span> AUC (Held-out 32)</strong></td>
@@ -923,7 +923,7 @@
 <tr>
 <td style="text-align: left;"><strong>Novelty FDR at <span class="arithmatex">\(q=0.10\)</span> (6 atlases)</strong></td>
 <td style="text-align: left;"><strong>FDP 0.000-0.049 (mean 0.022)</strong></td>
-<td style="text-align: left;">FDP 0.114-0.560 (violates 5/6)</td>
+<td style="text-align: left;">FDP 0.114-0.560 (5/6 <span class="arithmatex">\(&gt; q\)</span>)</td>
 <td style="text-align: left;"><strong>LIMUNE</strong> (calibrated finite-sample FDR)</td>
 </tr>
 <tr>
@@ -945,10 +945,10 @@
 <td style="text-align: left;"><strong>LIMUNE</strong> (geodesic)</td>
 </tr>
 <tr>
-<td style="text-align: left;"><strong>Mega-scale <span class="arithmatex">\(10^7\)</span> Global Spearman (<code>nested</code> / <code>sheet</code> / <code>normal</code>)</strong></td>
+<td style="text-align: left;"><strong>Large-scale <span class="arithmatex">\(10^7\)</span> Global Spearman (<code>nested</code> / <code>sheet</code> / <code>normal</code>)</strong></td>
 <td style="text-align: left;"><strong>0.829 / 0.684 / 0.293</strong> <em>(200k subsample)</em></td>
 <td style="text-align: left;">0.781 / 0.675 / 0.117 <em>(200k sub. &gt;250k)</em></td>
-<td style="text-align: left;"><strong>LIMUNE</strong> (leads 3/4 at <span class="arithmatex">\(10^7\)</span>; <code>nested</code> purity 99.998%)</td>
+<td style="text-align: left;"><strong>LIMUNE</strong> (higher on 3/4 at <span class="arithmatex">\(10^7\)</span>; <code>nested</code> purity 99.998%)</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Fixed-<span class="arithmatex">\(K=10\)</span> LCMC (Dev / Held-out)</strong></td>
@@ -972,7 +972,7 @@
 <td style="text-align: left;"><strong>Single-A10G GPU speed (<code>300k</code> / <code>1M</code> / <code>3M</code> / <code>10M</code>)</strong></td>
 <td style="text-align: left;">10 s / 19-35 s / <strong>45 s</strong> / 138-155 s <em>(200k sub., 9.5 GB flat)</em></td>
 <td style="text-align: left;"><strong>9 s / 11-12 s / 15 s / 19-25 s</strong> <em>(200k sub. &gt;250k, 8.6 GB)</em></td>
-<td style="text-align: left;">MERIDIAN 0.7 (faster at <span class="arithmatex">\(10^7\)</span>; LIMUNE beats AnchorMap at 3M)</td>
+<td style="text-align: left;">MERIDIAN 0.7 (faster at <span class="arithmatex">\(10^7\)</span>; LIMUNE faster than AnchorMap at 3M)</td>
 </tr>
 </tbody>
 </table>
