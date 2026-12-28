@@ -418,8 +418,8 @@ def make_swiss_roll_gif(out_path: Path) -> None:
         ax_tel.set_xlabel("Optimisation iteration t", fontsize=8.2, color="#334155", labelpad=3)
         ax_tel.set_ylabel("Fidelity", fontsize=8.2, color="#334155")
         ax_tel.tick_params(labelsize=7.5, colors="#475569")
-        ax_tel.text(100, 0.24, "Exaggeration + Jacobi", fontsize=7.3, color="#2563eb", ha="center", style="italic")
-        ax_tel.text(295, 0.24, "Exact single objective (rho = 1)", fontsize=7.3, color="#475569", ha="center", style="italic")
+        ax_tel.text(100, 0.24, "Warm-up (4x attraction + Jacobi)", fontsize=7.1, color="#2563eb", ha="center", style="italic")
+        ax_tel.text(295, 0.24, "Exact single objective", fontsize=7.1, color="#475569", ha="center", style="italic")
         ax_tel.legend(loc="lower right", ncol=2, fontsize=7.5, frameon=True,
                       facecolor="white", framealpha=0.95, edgecolor="#cbd5e1", columnspacing=1.1)
         ax_tel.spines["top"].set_visible(False)
@@ -537,55 +537,104 @@ def make_clustering_gif(out_path: Path) -> None:
     sp_reg = [_allpairs_spearman(D_hi, f[1], sub_idx) for f in f_reg]
     print(f"[gif 2] Final All-pairs Spearman: Local={sp_loc[-1]:.3f}, Bipartite={sp_bip[-1]:.3f}, LIMUNE Regular={sp_reg[-1]:.3f}")
 
-    # 6 distinct paired colours (3 sister-cluster pairs: blues, teals, indigos/violets)
+    # 6 harmonious paired colours (3 sister-cluster pairs: blues, teals, indigos)
     pal6 = ["#1d4ed8", "#60a5fa", "#0f766e", "#2dd4bf", "#4338ca", "#a5b4fc"]
     pt_cols = [pal6[c] for c in y_cls]
+
+    iters_c = np.array([f[0] for f in f_reg], dtype=int)
+    sp_loc_a = np.array(sp_loc, dtype=float)
+    sp_bip_a = np.array(sp_bip, dtype=float)
+    sp_reg_a = np.array(sp_reg, dtype=float)
+
+    plt.rcParams.update({
+        "font.family": "sans-serif",
+        "font.sans-serif": ["DejaVu Sans"],
+    })
 
     pil_frames: list[Image.Image] = []
     durations: list[int] = []
     n_f = len(f_reg)
 
     for idx in range(n_f):
-        it_now = f_reg[idx][0]
-        fig, axs = plt.subplots(1, 3, figsize=(10.2, 3.85), facecolor="white")
-        fig.subplots_adjust(left=0.02, right=0.98, top=0.77, bottom=0.10, wspace=0.08)
+        it_now = int(iters_c[idx])
+        fig = plt.figure(figsize=(10.0, 5.45), facecolor="white")
 
-        fig.text(0.02, 0.93, "How LIMUNE Forms Clusters & Preserves Global Geometry (From Random Init)",
-                 fontsize=12.4, fontweight="bold", color="#0f172a", va="center")
-        fig.text(0.02, 0.855,
-                 "3 macro-groups x 2 sister clusters in 16-D  |  Same random start, same multi-scale KL, different global graph",
-                 fontsize=8.3, color="#475569", va="center")
-        fig.text(0.98, 0.92, f"Iteration {it_now} / 450", fontsize=8.4, fontweight="bold", color="#1e3a8a",
+        # Minimalist header matching limune_swiss_roll_unroll.gif
+        fig.text(0.03, 0.946, "LIMUNE: Clustering & Global Geometry from Random Start",
+                 fontsize=13.5, fontweight="bold", color="#0f172a", va="center")
+        fig.text(0.03, 0.892,
+                 "3 macro-groups x 2 sister clusters in 16-D  |  Same multi-scale KL, different global graph",
+                 fontsize=8.6, color="#64748b", va="center")
+
+        if it_now <= 180:
+            p_lbl, p_fc, p_ec, p_tc = f"Warm-up: 4x attraction (iter {it_now} / 450)", "#dbeafe", "#2563eb", "#1e3a8a"
+        elif idx < n_f - 1:
+            p_lbl, p_fc, p_ec, p_tc = f"Exact Single Objective (iter {it_now} / 450)", "#e0e7ff", "#1e3a8a", "#1e1b4b"
+        else:
+            p_lbl, p_fc, p_ec, p_tc = "Converged Stationary Point (iter 450)", "#dcfce7", "#15803d", "#14532d"
+
+        fig.text(0.97, 0.946, p_lbl, fontsize=8.4, fontweight="bold", color=p_tc,
                  ha="right", va="center",
-                 bbox=dict(boxstyle="round,pad=0.30", fc="#eff6ff", ec="#2563eb", lw=0.9))
+                 bbox=dict(boxstyle="round,pad=0.36", fc=p_fc, ec=p_ec, lw=1.0))
 
+        # 3 unified neutral panels (same crisp #f8fafc background & #e2e8f0 border)
+        w_p = 0.296
+        gap_p = 0.026
+        x0s = [0.03, 0.03 + w_p + gap_p, 0.03 + 2 * (w_p + gap_p)]
         panels = [
-            (axs[0], f_loc[idx][1], sp_loc[idx], "1. Local KL only (lam = 0)", "#475569", "#f8fafc", False, "Clusters sharp, global layout arbitrary"),
-            (axs[1], f_bip[idx][1], sp_bip[idx], "2. Bipartite landmarks (V x L)", "#dc2626", "#fff5f5", True, "Hub stars detach radially (N/L drift)"),
-            (axs[2], f_reg[idx][1], sp_reg[idx], "3. LIMUNE Regular pairs (lam = 2)", "#1e3a8a", "#f5f7ff", False, "Sharp clusters + true global geometry"),
+            (x0s[0], f_loc[idx][1], sp_loc_a[idx], "1. Local KL only (lam = 0)", "#334155", False, "Clusters sharp, global layout arbitrary"),
+            (x0s[1], f_bip[idx][1], sp_bip_a[idx], "2. Bipartite landmarks (V x L)", "#334155", True, "Hub landmarks drift to cluster rims"),
+            (x0s[2], f_reg[idx][1], sp_reg_a[idx], "3. LIMUNE regular pairs (lam = 2)", "#1e3a8a", False, "Sharp clusters + true global geometry"),
         ]
-        for ax, Yp, sp_v, title, tcol, bgc, show_lm, foot in panels:
-            ax.set_facecolor(bgc)
-            ax.scatter(Yp[:, 0], Yp[:, 1], c=pt_cols, s=10.5, alpha=0.82, edgecolors="none", zorder=3)
+        for xp, Yp, sp_v, title, tcol, show_lm, foot in panels:
+            ax = fig.add_axes([xp, 0.305, w_p, 0.505])
+            ax.set_facecolor("#f8fafc")
+            ax.scatter(Yp[:, 0], Yp[:, 1], c=pt_cols, s=11.5, alpha=0.84, edgecolors="none", zorder=3)
             if show_lm:
-                ax.scatter(Yp[lm_idx, 0], Yp[lm_idx, 1], marker="*", s=34, color="#dc2626",
-                           edgecolors="black", linewidths=0.35, alpha=0.9, zorder=5)
-            lim = max(np.percentile(np.abs(Yp), 99.2), 1.0) * 1.22
+                ax.scatter(Yp[lm_idx, 0], Yp[lm_idx, 1], marker="D", s=24, color="#d97706",
+                           edgecolors="#0f172a", linewidths=0.55, alpha=0.95, zorder=5)
+            lim = max(np.percentile(np.abs(Yp), 99.2), 1.0) * 1.24
             ax.set_xlim(-lim, lim)
             ax.set_ylim(-lim, lim)
             ax.set_xticks([])
             ax.set_yticks([])
             for spine in ax.spines.values():
-                spine.set_edgecolor(tcol)
-                spine.set_linewidth(1.15 if tcol == "#1e3a8a" else 0.85)
+                spine.set_edgecolor("#cbd5e1" if tcol == "#334155" else "#93c5fd")
+                spine.set_linewidth(1.05 if tcol == "#334155" else 1.25)
             ax.set_title(title, fontsize=9.3, fontweight="bold", color=tcol, pad=6)
             ax.text(0.96, 0.94, f"Spearman: {sp_v:.3f}", transform=ax.transAxes, ha="right", va="top",
-                    fontsize=8.0, fontweight="bold", color=tcol,
-                    bbox=dict(boxstyle="round,pad=0.22", fc="white", ec=tcol, lw=0.7, alpha=0.92))
-            ax.set_xlabel(foot, fontsize=7.5, color="#334155", labelpad=5)
+                    fontsize=7.9, fontweight="bold", color=tcol,
+                    bbox=dict(boxstyle="round,pad=0.24", fc="white", ec="#cbd5e1", lw=0.75, alpha=0.94))
+            ax.set_xlabel(foot, fontsize=7.5, color="#475569", labelpad=5)
+
+        # Clean full-width live Global Spearman training curve underneath
+        ax_tel = fig.add_axes([0.085, 0.082, 0.885, 0.145])
+        ax_tel.set_facecolor("#ffffff")
+        ax_tel.axvspan(0, 180, color="#eff6ff", alpha=0.72, zorder=0)
+        ax_tel.axvline(180, color="#94a3b8", lw=0.9, ls="--", zorder=1)
+        ax_tel.plot(iters_c[: idx + 1], sp_reg_a[: idx + 1], color="#1d4ed8", lw=2.1, label="LIMUNE regular pairs", zorder=4)
+        ax_tel.plot(iters_c[: idx + 1], sp_bip_a[: idx + 1], color="#d97706", lw=1.6, ls="--", label="Bipartite landmarks", zorder=3)
+        ax_tel.plot(iters_c[: idx + 1], sp_loc_a[: idx + 1], color="#64748b", lw=1.6, ls=":", label="Local KL only", zorder=2)
+        ax_tel.scatter([it_now], [sp_reg_a[idx]], s=26, color="#1d4ed8", zorder=5)
+        ax_tel.scatter([it_now], [sp_bip_a[idx]], s=22, color="#d97706", zorder=4)
+        ax_tel.scatter([it_now], [sp_loc_a[idx]], s=22, color="#64748b", zorder=3)
+        ax_tel.set_xlim(0, int(iters_c[-1]))
+        ax_tel.set_ylim(-0.08, 1.08)
+        ax_tel.set_yticks([0.0, 0.5, 1.0])
+        ax_tel.set_xlabel("Optimisation iteration t", fontsize=8.1, color="#334155", labelpad=3)
+        ax_tel.set_ylabel("Global\nSpearman", fontsize=7.9, color="#334155")
+        ax_tel.tick_params(labelsize=7.4, colors="#475569")
+        ax_tel.text(90, 0.04, "Warm-up (4x attraction)", fontsize=7.0, color="#2563eb", ha="center", style="italic")
+        ax_tel.text(315, 0.69, "Exact single objective", fontsize=7.0, color="#475569", ha="center", style="italic")
+        ax_tel.legend(loc="lower right", ncol=3, fontsize=7.1, frameon=True,
+                      facecolor="white", framealpha=0.95, edgecolor="#cbd5e1", columnspacing=1.0)
+        ax_tel.spines["top"].set_visible(False)
+        ax_tel.spines["right"].set_visible(False)
+        ax_tel.spines["left"].set_color("#cbd5e1")
+        ax_tel.spines["bottom"].set_color("#cbd5e1")
 
         pil_frames.append(_fig_to_pil(fig, dpi=120))
-        durations.append(55 if idx < 30 else (65 if idx < n_f - 1 else 2500))
+        durations.append(55 if idx < 30 else (65 if idx < n_f - 1 else 2600))
         plt.close(fig)
 
     pal_frames = [im.convert("P", palette=Image.Palette.ADAPTIVE, colors=224) for im in pil_frames]
