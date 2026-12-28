@@ -40,7 +40,7 @@ Documentation = "https://osolari.github.io/LIMUNE/"
 Repository = "https://github.com/osolari/LIMUNE"
 Releases = "https://github.com/osolari/LIMUNE/releases"
 Issues = "https://github.com/osolari/LIMUNE/issues"
-Zenodo = "https://doi.org/10.5281/zenodo.25701777"
+Zenodo = "https://doi.org/10.5281/zenodo.25730245"
 arXiv = "https://arxiv.org/search/?query=LIMUNE+Multi-Scale+Neighbour+Embedding&searchtype=all"
 
 [project.optional-dependencies]

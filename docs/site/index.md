@@ -19,7 +19,7 @@ hide:
         <a class="limune-btn limune-btn-primary" href="benchmarks/">Explore Live Benchmarks</a>
         <a class="limune-btn limune-btn-secondary" href="assets/limune-paper.pdf" target="_blank">Read Paper PDF (v1.2.0)</a>
         <a class="limune-btn limune-btn-secondary" href="https://github.com/osolari/LIMUNE/releases" target="_blank">GitHub Releases &amp; Archives</a>
-        <a class="limune-btn limune-btn-secondary" href="https://doi.org/10.5281/zenodo.25701777" target="_blank">Zenodo (10.5281/zenodo.25701777)</a>
+        <a class="limune-btn limune-btn-secondary" href="https://doi.org/10.5281/zenodo.25730245" target="_blank">Zenodo (10.5281/zenodo.25730245)</a>
       </div>
     </div>
     <div class="limune-sim-box">
@@ -99,7 +99,7 @@ $$
 
 - **PyPI:** `pip install limune` (<https://pypi.org/project/limune/>)
 - **GitHub & Releases (`v1.2.0` / `v1.1.1`):** <https://github.com/osolari/LIMUNE> &middot; <https://github.com/osolari/LIMUNE/releases>
-- **Zenodo Archive (`10.5281/zenodo.25701777`):** <https://doi.org/10.5281/zenodo.25701777>
+- **Zenodo Archive (`10.5281/zenodo.25730245`):** <https://doi.org/10.5281/zenodo.25730245>
 - **arXiv Preprint:** <https://arxiv.org/search/?query=LIMUNE+Multi-Scale+Neighbour+Embedding&searchtype=all>
 
 ```python

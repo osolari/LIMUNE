@@ -4,7 +4,7 @@
   <a href="https://github.com/osolari/LIMUNE/releases/tag/v1.2.0"><img src="https://img.shields.io/badge/release-v1.2.0-1d4ed8" alt="GitHub Release"></a>
   <a href="https://pypi.org/project/limune/"><img src="https://img.shields.io/badge/PyPI-limune-0d9488" alt="PyPI"></a>
   <a href="https://osolari.github.io/LIMUNE/"><img src="https://img.shields.io/badge/docs-GitHub%20Pages-2563eb" alt="Docs"></a>
-  <a href="https://doi.org/10.5281/zenodo.25701777"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.25701777.svg" alt="DOI: 10.5281/zenodo.25701777"></a>
+  <a href="https://doi.org/10.5281/zenodo.25730245"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.25730245.svg" alt="DOI: 10.5281/zenodo.25730245"></a>
   <a href="https://arxiv.org/search/?query=LIMUNE+Multi-Scale+Neighbour+Embedding&searchtype=all"><img src="https://img.shields.io/badge/arXiv-preprint-b91c1c" alt="arXiv"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-15803d" alt="MIT License"></a>
 </p>
@@ -93,7 +93,7 @@ Interactive charts, ablation heatmaps, and publication figures are live on [GitH
 - **GitHub Repository & Releases (`v1.2.0` / `v1.1.1`):** <https://github.com/osolari/LIMUNE/releases>
 - **Interactive Documentation (`gh-pages`):** <https://osolari.github.io/LIMUNE/>
 - **PyPI Package (`limune`):** <https://pypi.org/project/limune/> (automated OIDC Trusted Publishing via `.github/workflows/publish-pypi.yml`, or `uv build && uv publish`)
-- **Zenodo Archive (`10.5281/zenodo.25701777`):** <https://doi.org/10.5281/zenodo.25701777> (metadata in [`.zenodo.json`](.zenodo.json) and [`CITATION.cff`](CITATION.cff); pull archives via `./scripts/sync_artifacts.sh pull-zenodo 25701777`, see [`results/PROVENANCE.md`](results/PROVENANCE.md))
+- **Zenodo Archive (`10.5281/zenodo.25730245`):** <https://doi.org/10.5281/zenodo.25730245> (metadata in [`.zenodo.json`](.zenodo.json) and [`CITATION.cff`](CITATION.cff); baseline `.npy` runs archive in `10.5281/zenodo.25701777` via `./scripts/sync_artifacts.sh pull-zenodo`, see [`results/PROVENANCE.md`](results/PROVENANCE.md))
 - **arXiv Submission Bundle:** build and standalone-verify with `./scripts/build_arxiv_bundle.sh` (outputs `release_artifacts/limune-arxiv-v1.2.0.tar.gz` with inlined `main.bbl` and `00README.json`)
 
 ---
@@ -117,7 +117,7 @@ Interactive charts, ablation heatmaps, and publication figures are live on [GitH
   title   = {{LIMUNE}: Likelihood-Integrated Multi-Scale Neighbour Embedding for Local and Global Structure},
   author  = {Solari, Omid Shams},
   year    = {2026},
-  doi     = {10.5281/zenodo.25701777},
+  doi     = {10.5281/zenodo.25730245},
   note    = {LIMUNE v1.2.0. Code and benchmarks: https://github.com/osolari/LIMUNE}
 }
 ```

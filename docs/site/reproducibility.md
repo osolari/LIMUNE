@@ -5,7 +5,7 @@ Every number, table, and figure in the LIMUNE manuscript is generated programmat
 ## 1. Cryptographic Freeze & Baseline Preservation
 
 - **Pre-held-out freeze manifest:** `results/phase3_dev/gate3_freeze_manifest.json` records SHA-256 hashes of all ten `src/limune/*.py` files and both disjoint dataset lists (`71` dev, `32` held-out, overlap = `0`) prior to any held-out execution.
-- **Baseline inventory manifest:** `results/baseline_runs_manifest.json` inventories all **15,125** `.npy` baseline embeddings (`runs/`) and **140** cached datasets stored on the GPU cluster NFS (archived on Zenodo at [`10.5281/zenodo.25701777`](https://doi.org/10.5281/zenodo.25701777)), while `runs_v12/` stores the isolated `v1.2.0` LIMUNE embeddings without overwriting `runs/`.
+- **Baseline inventory manifest:** `results/baseline_runs_manifest.json` inventories all **15,125** `.npy` baseline embeddings (`runs/`) and **140** cached datasets stored on the GPU cluster NFS (archived on Zenodo at [`10.5281/zenodo.25730245`](https://doi.org/10.5281/zenodo.25730245) and [`10.5281/zenodo.25701777`](https://doi.org/10.5281/zenodo.25701777)), while `runs_v12/` stores the isolated `v1.2.0` LIMUNE embeddings without overwriting `runs/`.
 - **Full provenance notes:** See `results/PROVENANCE.md` in the repository.
 
 ## 2. Syncing Large Artifacts from GPU Cluster NFS
@@ -56,7 +56,7 @@ mkdocs serve
   author  = {Solari, Omid Shams},
   title   = {{LIMUNE}: Likelihood-Integrated Multi-Scale Neighbour Embedding for Local and Global Structure},
   year    = {2026},
-  doi     = {10.5281/zenodo.25701777},
+  doi     = {10.5281/zenodo.25730245},
   note    = {LIMUNE v1.2.0. Code and benchmarks: https://github.com/osolari/LIMUNE}
 }
 ```
