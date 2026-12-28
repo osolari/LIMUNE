@@ -17,7 +17,7 @@ where \(\lambda \ge 0\) is a single generalised-Bayes learning rate weighing the
 
 <div class="limune-fig-frame" style="margin: 1.0rem 0 1.25rem 0;">
   <img src="../assets/limune_swiss_roll_unroll.gif" alt="LIMUNE live 3-D Swiss roll unrolling animation">
-  <div class="limune-fig-cap"><strong>Live Swiss-Roll Unrolling.</strong> Real LIMUNE optimisation trace from a coiled 2-D spiral view: the 0.1 s Gauss <em>Theorema Egregium</em> screen detects a folded developable sheet (<code>r_flat = 1.000</code>, <code>stretch90 = 5.22x</code>), switches to shared intrinsic geodesic geometry, and uncoils the roll smoothly via regular pairs and Jacobi preconditioning (<code>t-Spearman 0.242 -&gt; 0.985</code>, <code>10-NN recall 0.38 -&gt; 0.84</code>).</div>
+  <div class="limune-fig-cap"><strong>Live Swiss-Roll Unrolling.</strong> Minimalist real LIMUNE optimisation trace: a 3-D Swiss roll smoothly rotates into the plane, triggers the 0.1 s Gauss <em>Theorema Egregium</em> screen (<code>r_flat = 1.000</code>, <code>stretch90 = 5.1x</code>), and uncoils live via regular-pair geodesic distances and Jacobi curvature preconditioning into a flat sheet (<code>t-Spearman 0.25 -&gt; 1.000</code>, <code>10-NN recall 0.48 -&gt; 0.87</code>).</div>
 </div>
 
 <div class="limune-fig-frame" style="margin: 1.0rem 0 1.5rem 0;">
