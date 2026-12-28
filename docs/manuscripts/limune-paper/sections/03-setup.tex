@@ -47,8 +47,12 @@ so that $\RNX=0$ for a random map and $1$ for a perfect one. The summary
   \AUClog=\frac{\sum_K\RNX(K)/K}{\sum_K1/K}
   \label{eq:auc}
 \end{equation}
-weights each octave of $K$ equally \citep{lee2015multiscale}. We also use the seven scores of
-AnchorMap's benchmark (\cref{sec:protocol}).
+weights each octave of $K$ equally \citep{lee2015multiscale}, while splitting the co-ranking curve
+at its intrinsic local-to-global transition scale
+$K_{\max}^*=\arg\max_K\paren{\QNX(K)-K/(N-1)}$ defines parameter-free multi-scale local fidelity
+$Q_{\mathrm{local}}=\frac{1}{K_{\max}^*}\sum_{K=1}^{K_{\max}^*}\QNX(K)$
+\citep{lee2009quality}. We also evaluate the seven scores of AnchorMap's benchmark
+(\cref{sec:protocol}).
 
 \paragraph{Default settings.}
 \Cref{tab:settings} collects the three primary hyperparameters ($\lambda$, $\nu$, target geometry)

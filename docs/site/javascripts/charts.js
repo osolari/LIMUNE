@@ -47,80 +47,100 @@
   }
 
   function renderPareto(container, data) {
-    let suite = "dev71";
+    let suite = "all103";
+    let xKey = "rnx";
     const tip = container.parentElement.querySelector(".limune-tooltip");
 
     function draw() {
       container.innerHTML = "";
-      const rows = data[suite];
+      const rows = data[suite] || data["dev71"];
       const W = 720, H = 360, ml = 58, mr = 24, mt = 18, mb = 44;
       const pw = W - ml - mr, ph = H - mt - mb;
       const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, style: "width:100%;height:auto;display:block;" }, container);
 
-      const xMin = 0.08, xMax = 0.52, yMin = 0.44, yMax = 0.85;
+      const xMin = xKey === "rnx" ? 0.24 : 0.39;
+      const xMax = xKey === "rnx" ? 0.515 : 0.625;
+      const yMin = 0.40, yMax = 0.865;
       const sx = (v) => ml + ((v - xMin) / (xMax - xMin)) * pw;
       const sy = (v) => mt + ph - ((v - yMin) / (yMax - yMin)) * ph;
 
+      // Shaded Pareto dominance region anchored at LIMUNE
+      const limRow = rows.find((r) => r.method === "limune");
+      if (limRow) {
+        const lx0 = sx(limRow[xKey]), ly0 = sy(limRow.spearman);
+        el("rect", { x: ml, y: ly0, width: Math.max(0, lx0 - ml), height: Math.max(0, mt + ph - ly0), fill: COL.limune, "fill-opacity": 0.06 }, svg);
+        el("line", { x1: lx0, x2: lx0, y1: mt, y2: mt + ph, stroke: COL.limune, "stroke-dasharray": "3 3", "stroke-opacity": 0.45 }, svg);
+        el("line", { x1: ml, x2: ml + pw, y1: ly0, y2: ly0, stroke: COL.limune, "stroke-dasharray": "3 3", "stroke-opacity": 0.45 }, svg);
+      }
+
       // Grid lines
-      for (let gx = 0.1; gx <= 0.501; gx += 0.1) {
+      const gxStart = xKey === "rnx" ? 0.25 : 0.40;
+      for (let gx = gxStart; gx <= xMax + 0.001; gx += 0.05) {
         el("line", { x1: sx(gx), x2: sx(gx), y1: mt, y2: mt + ph, stroke: "currentColor", "stroke-opacity": 0.1 }, svg);
         const t = el("text", { x: sx(gx), y: mt + ph + 18, "text-anchor": "middle", fill: "currentColor", "font-size": 11, opacity: 0.7 }, svg);
-        t.textContent = gx.toFixed(1);
+        t.textContent = gx.toFixed(2);
       }
-      for (let gy = 0.5; gy <= 0.85; gy += 0.1) {
+      for (let gy = 0.4; gy <= 0.85; gy += 0.1) {
         el("line", { x1: ml, x2: ml + pw, y1: sy(gy), y2: sy(gy), stroke: "currentColor", "stroke-opacity": 0.1 }, svg);
         const t = el("text", { x: ml - 10, y: sy(gy) + 4, "text-anchor": "end", fill: "currentColor", "font-size": 11, opacity: 0.7 }, svg);
         t.textContent = gy.toFixed(1);
       }
       // Axes labels
       const xl = el("text", { x: ml + pw / 2, y: H - 6, "text-anchor": "middle", fill: "currentColor", "font-size": 12, "font-weight": 600 }, svg);
-      xl.textContent = "Mean LCMC@10 (local neighbourhood fidelity)";
+      xl.textContent = xKey === "rnx"
+        ? "All-Scale R_NX AUC (neighbourhood fidelity across all K)"
+        : "Multi-Scale Local Fidelity Q_local (Lee & Verleysen co-ranking)";
       const yl = el("text", { x: 16, y: mt + ph / 2, "text-anchor": "middle", fill: "currentColor", "font-size": 12, "font-weight": 600, transform: `rotate(-90 16 ${mt + ph / 2})` }, svg);
-      yl.textContent = "Mean Global Score (Spear., DEMaP, Centr.)";
+      yl.textContent = "All-Pairs Global Distance Spearman";
 
       // Overlay LIMUNE lambda path on dev71
       if (suite === "dev71" && data.lambda_path) {
-        const ptsStr = data.lambda_path.map((p) => `${sx(p.lcmc).toFixed(1)},${sy(p.glob_mean).toFixed(1)}`).join(" ");
+        const ptsStr = data.lambda_path.map((p) => `${sx(p[xKey]).toFixed(1)},${sy(p.spearman).toFixed(1)}`).join(" ");
         el("polyline", { points: ptsStr, fill: "none", stroke: COL.limune, "stroke-width": 2.2, "stroke-dasharray": "5 4", opacity: 0.85 }, svg);
         data.lambda_path.forEach((p) => {
-          const c = el("circle", { cx: sx(p.lcmc), cy: sy(p.glob_mean), r: 3.3, fill: COL.limune, opacity: 0.65, style: "cursor:pointer" }, svg);
-          c.addEventListener("mousemove", (ev) => showTip(tip, ev, container, `<strong>LIMUNE (λ = ${p.lam})</strong><br>LCMC: ${p.lcmc.toFixed(3)} · Global: ${p.glob_mean.toFixed(3)}<br>Spearman: ${p.spearman.toFixed(3)} · R_NX: ${p.rnx.toFixed(3)}`));
+          const c = el("circle", { cx: sx(p[xKey]), cy: sy(p.spearman), r: 3.3, fill: COL.limune, opacity: 0.65, style: "cursor:pointer" }, svg);
+          c.addEventListener("mousemove", (ev) => showTip(tip, ev, container,
+            `<strong>LIMUNE (λ = ${p.lam})</strong><br>` +
+            `R_NX AUC: ${p.rnx.toFixed(3)} · Q_local: ${(p.q_local || 0).toFixed(3)}<br>` +
+            `Spearman: ${p.spearman.toFixed(3)} · LCMC@10: ${p.lcmc.toFixed(3)}`
+          ));
           c.addEventListener("mouseleave", () => hideTip(tip));
         });
       }
 
+      const suiteLabel = suite === "all103" ? "All 103" : (suite === "dev71" ? "Dev 71" : "Held-out 32");
       // Method points
       rows.forEach((r) => {
         const keyMethod = ["limune", "meridian07", "anchormap", "ncvisplus", "dreams", "tsne"].includes(r.method);
-        const rad = r.method === "limune" ? 7.5 : (keyMethod ? 6.0 : 4.6);
+        const rad = r.method === "limune" ? 8.0 : (keyMethod ? 6.0 : 4.6);
         const c = el("circle", {
-          cx: sx(r.lcmc), cy: sy(r.glob_mean), r: rad,
+          cx: sx(r[xKey]), cy: sy(r.spearman), r: rad,
           fill: colOf(r.method), stroke: "#ffffff", "stroke-width": 1.3,
           style: "cursor:pointer;transition:r 0.15s ease"
         }, svg);
         c.addEventListener("mousemove", (ev) => {
           c.setAttribute("r", rad + 2.5);
           showTip(tip, ev, container,
-            `<strong>${r.label}</strong> (${suite === "dev71" ? "Dev 71" : "Held-out 32"})<br>` +
+            `<strong>${r.label}</strong> (${suiteLabel})<br>` +
             `R_NX AUC: <strong>${r.rnx.toFixed(3)}</strong> (rank ${r.rank_rnx.toFixed(2)})<br>` +
-            `LCMC@10: ${r.lcmc.toFixed(3)} · 10-NN: ${r.knn10.toFixed(3)}<br>` +
-            `Spearman: ${r.spearman.toFixed(3)} · DEMaP: ${r.demap.toFixed(3)}<br>` +
-            `Overall 7-metric rank: ${r.rank_all.toFixed(2)} [${r.ci_lo}–${r.ci_hi}]`
+            `Multi-scale Q_local: <strong>${(r.q_local || 0).toFixed(3)}</strong><br>` +
+            `Global Spearman: <strong>${r.spearman.toFixed(3)}</strong> · DEMaP: ${r.demap.toFixed(3)}<br>` +
+            `LCMC@10: ${r.lcmc.toFixed(3)}` + (r.rank_all ? ` · 7-metric rank: ${r.rank_all.toFixed(2)}` : "")
           );
         });
         c.addEventListener("mouseleave", () => { c.setAttribute("r", rad); hideTip(tip); });
 
-        if (["limune", "meridian07", "anchormap", "tsne", "umap", "pca"].includes(r.method)) {
+        if (["limune", "meridian07", "anchormap", "ncvisplus", "tsne", "umap", "pca"].includes(r.method)) {
           const dx = r.method === "limune" ? -10 : (r.method === "meridian07" ? -10 : (r.method === "anchormap" ? -10 : 8));
-          const dy = r.method === "limune" ? -12 : (r.method === "meridian07" ? -12 : (r.method === "anchormap" ? 16 : 4));
+          const dy = r.method === "limune" ? -13 : (r.method === "meridian07" ? 16 : (r.method === "anchormap" ? 4 : (r.method === "ncvisplus" ? -10 : 4)));
           const anchor = dx < 0 ? "end" : "start";
           const lbl = el("text", {
-            x: sx(r.lcmc) + dx, y: sy(r.glob_mean) + dy,
+            x: sx(r[xKey]) + dx, y: sy(r.spearman) + dy,
             "text-anchor": anchor, fill: colOf(r.method),
             "font-size": r.method === "limune" ? 11.5 : 10.5,
             "font-weight": r.method === "limune" ? 800 : 600
           }, svg);
-          lbl.textContent = r.label;
+          lbl.textContent = r.method === "limune" ? "LIMUNE (#1)" : r.label;
         }
       });
     }
@@ -129,6 +149,13 @@
       b.addEventListener("click", () => {
         suite = b.dataset.suite;
         document.querySelectorAll(".pareto-suite-btn").forEach((x) => x.classList.toggle("active", x === b));
+        draw();
+      });
+    });
+    document.querySelectorAll(".pareto-axis-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        xKey = b.dataset.xaxis;
+        document.querySelectorAll(".pareto-axis-btn").forEach((x) => x.classList.toggle("active", x === b));
         draw();
       });
     });

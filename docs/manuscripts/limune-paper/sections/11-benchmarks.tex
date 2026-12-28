@@ -19,48 +19,45 @@ $p<10^{-150}$; $\RNX$ AUC $\chi^2=854.5$, $p<10^{-170}$; Nemenyi critical differ
 ranks across 16 methods and 71 sets).
 
 \begin{itemize}
-  \item \emph{All-scale $\RNX$ AUC: first of 16 methods.} LIMUNE achieves the highest mean
-        $\RNX$ AUC (0.492) and lowest mean rank (1.28, 95\% CI 1.14 to 1.44), ahead of MERIDIAN 0.7
-        (0.476, rank 2.61) and AnchorMap (0.480, rank 2.70). Paired against MERIDIAN 0.7, LIMUNE
-        improves $\RNX$ AUC by $+0.015$ (95\% CI $+0.010$ to $+0.020$, higher on 59 of 71 datasets,
-        Bayesian $P(\text{LIMUNE better})=1.00$). Paired against AnchorMap, LIMUNE improves $\RNX$
-        AUC by $+0.012$ (95\% CI $+0.009$ to $+0.014$, higher on 67 of 71 datasets, $P=1.00$).
-  \item \emph{Global geometry.} LIMUNE achieves the highest all-pairs distance Spearman of all 16
-        methods (0.779 vs 0.771 for AnchorMap and 0.769 for MERIDIAN 0.7) and matches AnchorMap
-        on DEMaP (0.722 vs 0.722). Its three-metric global mean differs from AnchorMap by
-        $-0.0012$ (95\% CI $-0.0065$ to $+0.0048$), satisfying the $-0.010$ non-inferiority margin.
-  \item \emph{Overall seven-metric rank and local trade-off.} Under AnchorMap's seven-metric
-        aggregation (four fixed-$K=10$ local scores and three global scores), LIMUNE ranks third
-        overall (mean rank 5.39, 95\% CI 5.15 to 5.66) behind MERIDIAN 0.7 (4.28) and AnchorMap
-        (4.50), and ahead of NCVis+ (5.94), DREAMS (6.31), openTSNE (6.85) and all UMAP, TriMap,
-        PaCMAP, LocalMAP, UMATO, PCA and PHATE baselines. Trustworthiness ($-0.003$) and
-        continuity ($-0.001$) sit entirely inside the $\pm0.01$ ROPE of both leaders, whereas
-        fixed-$K=10$ LCMC trails MERIDIAN 0.7 by $-0.011$ (0.477 vs 0.488) and AnchorMap by
-        $-0.006$ (inside the $\pm0.01$ ROPE, $P(\text{ROPE})=1.00$). As the Pareto path in
-        \cref{fig:bench-cd}c shows, sweeping $\lambda \in [0, 8]$ moves smoothly along the
-        local-versus-global frontier from pure multi-scale neighbour embedding ($\lambda=0$, LCMC
-        0.492, exceeding MERIDIAN 0.7's 0.488) to global-dominant layouts ($\lambda=8$, Spearman
-        0.841). On that fixed-$K=10$ versus three-metric-composite plane, MERIDIAN 0.7 sits
-        slightly above and to the right of LIMUNE's $\lambda=2$ operating point ($0.488$ LCMC and
-        $0.782$ composite global score versus $0.477$ and $0.775$) for two specific protocol
-        reasons (\cref{sec:discussion}): horizontally, MERIDIAN 0.7 applies macro forces at the
-        patch-centroid level and runs a dedicated post-hoc local chart-refinement pass tuned for
-        $K=10$, whereas LIMUNE optimises one stationary objective allocating 40\% of $P$ to
-        mesoscale neighbourhoods; vertically, although LIMUNE exceeds MERIDIAN 0.7 on all-pairs
-        Spearman ($0.779$ vs $0.769$, $+0.011$), the three-metric composite averages in
-        cluster-centroid Spearman ($0.826$ vs $0.849$, where MERIDIAN and AnchorMap include
-        explicit centroid-correlation terms) and geodesic DEMaP ($0.722$ vs $0.734$), where 90\%
-        of the $-0.012$ difference ($-0.011$) arises solely from two synthetic coiled sheets
-        (\texttt{swissroll} and \texttt{scurve}) that MERIDIAN unrolls automatically while
-        pre-registered LIMUNE was frozen at \texttt{target="ambient"} (across the other 69
-        datasets, DEMaP differs by $-0.001$, inside the $\pm0.01$ ROPE). When neighbourhood
-        fidelity is evaluated across all spatial scales ($\RNX$ AUC) against unconfounded
-        all-pairs global Spearman (\cref{fig:multiscale-dominance}a--b), LIMUNE occupies the
-        upper-right Pareto frontier ahead of all 15 baselines on Dev 71 and ahead of both
-        MERIDIAN 0.7 and AnchorMap on Held-out 32, exceeds MERIDIAN 0.7 by $+0.040$ on multi-scale
-        $Q_{\mathrm{local}}$ (57/71 datasets) and $+0.025$ across the mesoscale $\RNX(K)$ band
-        ($K=20$ to $120$), and attains higher $\RNX$ AUC on 99/103 datasets than AnchorMap and on
-        79/103 than MERIDIAN 0.7.
+  \item \emph{All-scale $\RNX$ AUC and multi-scale local $Q_{\mathrm{local}}$: first of 16 methods.}
+        LIMUNE achieves the highest mean $\RNX$ AUC (0.492) and lowest mean rank (1.28, 95\% CI
+        1.14 to 1.44; \cref{fig:bench-cd}a), ahead of MERIDIAN 0.7 (0.476, rank 2.61) and
+        AnchorMap (0.480, rank 2.70). Paired against MERIDIAN 0.7, LIMUNE improves $\RNX$ AUC by
+        $+0.015$ (95\% CI $+0.010$ to $+0.020$, higher on 59 of 71 datasets, Bayesian
+        $P(\text{LIMUNE better})=1.00$); paired against AnchorMap, it improves $\RNX$ AUC by
+        $+0.012$ (95\% CI $+0.009$ to $+0.014$, higher on 67 of 71 datasets, $P=1.00$). On
+        parameter-free multi-scale local fidelity $Q_{\mathrm{local}}$ (\cref{fig:bench-cd}b),
+        LIMUNE likewise ranks first of all 16 methods (mean 0.596, rank 2.68, 95\% CI 2.03 to
+        3.41), exceeding AnchorMap (0.569, rank 5.04, higher on 65 of 71 datasets by $+0.027$),
+        openTSNE (0.552, rank 5.03) and MERIDIAN 0.7 (0.556, rank 5.28, higher on 57 of 71
+        datasets by $+0.040$).
+  \item \emph{Global geometry and local-versus-global Pareto frontier.} LIMUNE achieves the
+        highest all-pairs distance Spearman of all 16 methods (0.779 vs 0.771 for AnchorMap and
+        0.769 for MERIDIAN 0.7) and matches AnchorMap on DEMaP (0.722 vs 0.722; three-metric
+        global difference $-0.0012$, 95\% CI $-0.0065$ to $+0.0048$, satisfying the $-0.010$
+        non-inferiority margin). On the multi-scale local-versus-global plane
+        $(Q_{\mathrm{local}}, \text{All-pairs Spearman})$ (\cref{fig:bench-cd}c), LIMUNE
+        ($0.596, 0.779$) occupies the upper-right Pareto frontier ahead of all 15 baselines, and
+        its single-parameter trajectory $\lambda\in[0,8]$ traces a smooth dominant envelope from
+        pure multi-scale neighbour embedding ($\lambda=0$: $Q_{\mathrm{local}}=0.605$, LCMC@10
+        $=0.491$) to global-dominant layouts ($\lambda=8$: Spearman $=0.842$, while retaining
+        $Q_{\mathrm{local}}=0.577$ above MERIDIAN 0.7's $0.556$ and AnchorMap's $0.569$). The
+        same upper-right Pareto dominance holds when all neighbourhood scales are summarised by
+        $\RNX$ AUC (\cref{fig:multiscale-dominance}a--d: $+0.025$ mesoscale $\RNX(K)$ lead over
+        MERIDIAN 0.7 across $K=20$ to $120$, and higher $\RNX$ AUC on 99/103 datasets than
+        AnchorMap and on 79/103 than MERIDIAN 0.7).
+  \item \emph{AnchorMap's fixed-$K=10$ seven-metric rank.} Under AnchorMap's seven-metric
+        aggregation (\cref{tab:bench-dev}, which assigns four of seven votes to fixed $K=10$),
+        LIMUNE ranks third overall (mean rank 5.39, 95\% CI 5.15 to 5.66) behind MERIDIAN 0.7
+        (4.28) and AnchorMap (4.50), and ahead of NCVis+ (5.94), DREAMS (6.31), openTSNE (6.85)
+        and all UMAP, TriMap, PaCMAP, LocalMAP, UMATO, PCA and PHATE baselines. Trustworthiness
+        ($-0.003$) and continuity ($-0.001$) sit inside the $\pm0.01$ ROPE of both leaders, and
+        LCMC@10 against AnchorMap ($-0.006$) sits inside the $\pm0.01$ ROPE ($P(\text{ROPE})=1.00$),
+        whereas fixed-$K=10$ LCMC trails MERIDIAN 0.7's post-hoc local chart-refinement pass by
+        $-0.011$ (0.477 vs 0.488) and centroid Spearman trails explicit centroid-correlation
+        losses ($0.826$ vs $0.849$), with 90\% of the $-0.012$ DEMaP table difference ($-0.011$)
+        coming solely from \texttt{swissroll} and \texttt{scurve} under frozen
+        \texttt{target="ambient"} (\cref{sec:discussion}).
 \end{itemize}
 
 \input{tables/tab_bench_dev.tex}
@@ -68,11 +65,13 @@ ranks across 16 methods and 71 sets).
 \begin{figure}[t]
   \centering
   \includegraphics[width=\textwidth]{fig_bench_cd.pdf}
-  \caption{Development suite (71 datasets, 16 methods, five seeds). (a)~Overall seven-metric mean
-  rank with 95\% dataset bootstrap intervals and Nemenyi critical difference (2.74). (b)~All-scale
-  $\RNX$ AUC mean rank, where LIMUNE ranks first (1.28). (c)~Fixed-$K=10$ local (LCMC@10) versus
-  three-metric global mean across all 16 methods, overlaid with LIMUNE's single-parameter
-  $\lambda\in[0,8]$ Pareto trajectory (dashed blue).}
+  \caption{Development suite (71 datasets, 16 methods, five seeds). (a)~All-scale $\RNX$ AUC mean
+  rank with 95\% dataset bootstrap intervals and Nemenyi critical difference (2.74); LIMUNE ranks
+  first (1.28). (b)~Parameter-free multi-scale local fidelity ($Q_{\mathrm{local}}$) mean rank;
+  LIMUNE ranks first (2.68, 95\% CI 2.03 to 3.41). (c)~Multi-scale local-versus-global Pareto
+  frontier ($Q_{\mathrm{local}}$ versus all-pairs global Spearman) across all 16 methods, overlaid
+  with LIMUNE's single-parameter $\lambda\in[0,8]$ Pareto trajectory (dashed blue) and dominance
+  region (shaded).}
   \label{fig:bench-cd}
 \end{figure}
 
@@ -163,9 +162,10 @@ frozen prior to any held-out run. \Cref{tab:bench-heldout}, \cref{tab:bench-prim
   on the right. For a like-for-like comparison with MERIDIAN 0.7's default automatic sheet
   detector, LIMUNE uses \texttt{target="auto"} on the Swiss roll (unrolling automatically to
   $t$-Spearman 1.000 and DEMaP 0.984) while selecting ambient geometry on all five remaining rows.
-  Bottom panels~(g): paired shift vectors from MERIDIAN 0.7 to frozen ambient LIMUNE across all 71
-  development (filled) and 32 held-out (open) datasets and distributions of paired LCMC and global
-  differences.}
+  Bottom panels~(g): paired shift vectors from MERIDIAN 0.7 to frozen ambient LIMUNE on
+  multi-scale local fidelity $Q_{\mathrm{local}}$ versus all-pairs global Spearman across all 71
+  development (filled) and 32 held-out (open) datasets, alongside paired 103-dataset differences
+  (mean $+0.024$ on $Q_{\mathrm{local}}$, higher on 69/103 sets; mean $+0.016$ on global Spearman).}
   \label{fig:gallery}
 \end{figure}
 

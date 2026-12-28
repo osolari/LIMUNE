@@ -20,9 +20,12 @@ rescues geodesic unrolling while leaving ambient stationary points unchanged.
 Executing the pre-registered protocol transparently reveals both where LIMUNE leads and the four
 specific mechanisms behind the remaining gaps against MERIDIAN 0.7 (\cref{tab:scorecard}):
 \begin{enumerate}
-  \item \emph{Point-level global forces versus rigid neighbourhood translation.} Our $\lambda$-sweep
-        on the 71 development sets (\cref{fig:bench-cd}c) pinpoints the local-global trade-off
-        precisely: at $\lambda=0$, LIMUNE's multi-scale KL achieves LCMC@10 $=0.4914$,
+  \item \emph{Point-level global forces versus rigid neighbourhood translation.} On parameter-free
+        multi-scale local fidelity $Q_{\mathrm{local}}$ (\cref{fig:bench-cd}b--c), LIMUNE's entire
+        $\lambda\in[0,8]$ trajectory ($0.577$ to $0.605$) exceeds MERIDIAN 0.7 ($0.556$) and
+        AnchorMap ($0.569$). At short-range fixed $K=10$ (\cref{tab:ablations}), our $\lambda$-sweep
+        on the 71 development sets pinpoints the microscopic trade-off: at $\lambda=0$, LIMUNE's
+        multi-scale KL achieves LCMC@10 $=0.4914$,
         trustworthiness $=0.9623$, continuity $=0.9627$ and 10-NN recall $=0.4841$, exceeding
         MERIDIAN 0.7 ($0.4881$, $0.9578$, $0.9608$, $0.4764$) on each of the four local metrics.
         Raising $\lambda$ from $0$ to $2$ to reach all-pairs Spearman $0.779$ lowers LCMC@10 by
@@ -48,8 +51,10 @@ specific mechanisms behind the remaining gaps against MERIDIAN 0.7 (\cref{tab:sc
         development and held-out suites, LIMUNE was frozen at \texttt{target="ambient"} so
         coiled synthetic sheets remained folded, whereas MERIDIAN 0.7 enables automatic sheet
         unrolling by default. That protocol asymmetry accounts for 90\% of the $-0.012$
-        development DEMaP difference in \cref{fig:bench-cd}c ($-0.011$ from \texttt{swissroll}
-        and \texttt{scurve} alone; $-0.001$ across the remaining 69 datasets) as well as the
+        development DEMaP difference in \cref{tab:bench-dev} ($-0.011$ from \texttt{swissroll}
+        and \texttt{scurve} alone; $-0.001$ across the remaining 69 datasets, and enabling
+        \texttt{target="auto"} in \cref{tab:ablations} raises mean DEMaP by $+0.021$ to $0.743$,
+        above MERIDIAN 0.7's $0.734$) as well as the
         $-0.047$ DEMaP difference on the six synthetic held-out manifolds. Our initial held-out
         $\RNX(K\le32)$ screen was too short-ranged (6/26 sheets triggered, and raising $K$ to
         $128$ false-triggered on the sphere control at $z=2.04$). Replacing it with the

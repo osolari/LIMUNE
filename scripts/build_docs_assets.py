@@ -36,7 +36,10 @@ def export_bench_json() -> None:
         bt_all = bt[bt.score == "all"].set_index("method")
         bt_rnx = bt[bt.score == "rnx"].set_index("method")
         sc["glob_mean"] = sc[["spearman", "demap", "centroid_spearman"]].mean(axis=1, skipna=True)
-        means = sc.groupby("method")[["lcmc_raw", "trust", "cont", "knn10", "spearman", "demap", "centroid_spearman", "rnx_auc", "glob_mean"]].mean()
+        rk_ql = sc.pivot(index="data", columns="method", values="q_local").rank(axis=1, ascending=False).mean(axis=0)
+        means = sc.groupby("method")[
+            ["lcmc_raw", "trust", "cont", "knn10", "spearman", "demap", "centroid_spearman", "rnx_auc", "q_local", "q_global", "glob_mean"]
+        ].mean()
         rows = []
         for m in rk.index:
             if m not in means.index:
@@ -53,9 +56,12 @@ def export_bench_json() -> None:
                 "demap": round(float(r.demap), 4),
                 "centroid": round(float(r.centroid_spearman), 4),
                 "rnx": round(float(r.rnx_auc), 4),
+                "q_local": round(float(r.q_local), 4),
+                "q_global": round(float(r.q_global), 4),
                 "glob_mean": round(float(r.glob_mean), 4),
                 "rank_all": round(float(rk.loc[m, "all"]), 3),
                 "rank_rnx": round(float(rk.loc[m, "RNX"]), 3),
+                "rank_qlocal": round(float(rk_ql.loc[m]), 3) if m in rk_ql.index else None,
                 "ci_lo": round(float(bt_all.loc[m, "lo"]), 2) if m in bt_all.index else None,
                 "ci_hi": round(float(bt_all.loc[m, "hi"]), 2) if m in bt_all.index else None,
                 "rnx_lo": round(float(bt_rnx.loc[m, "lo"]), 2) if m in bt_rnx.index else None,
@@ -63,13 +69,47 @@ def export_bench_json() -> None:
             })
         payload[key] = rows
 
+    # Pooled 103-dataset summary
+    sc_103 = pd.concat([
+        pd.read_csv(os.path.join(ROOT, "results", "phase3_dev", "scores_mean.csv")),
+        pd.read_csv(os.path.join(ROOT, "results", "phase4_heldout", "scores_mean.csv")),
+    ], ignore_index=True)
+    sc_103 = sc_103[~sc_103.method.str.startswith("limune-")].copy()
+    sc_103["glob_mean"] = sc_103[["spearman", "demap", "centroid_spearman"]].mean(axis=1, skipna=True)
+    rk_rnx_103 = sc_103.pivot(index="data", columns="method", values="rnx_auc").rank(axis=1, ascending=False).mean(axis=0)
+    rk_ql_103 = sc_103.pivot(index="data", columns="method", values="q_local").rank(axis=1, ascending=False).mean(axis=0)
+    means_103 = sc_103.groupby("method")[
+        ["lcmc_raw", "knn10", "spearman", "demap", "rnx_auc", "q_local", "q_global", "glob_mean"]
+    ].mean()
+    rows_103 = []
+    for m in rk_rnx_103.sort_values().index:
+        r = means_103.loc[m]
+        rows_103.append({
+            "method": m,
+            "label": pf.NAMES.get(m, m),
+            "lcmc": round(float(r.lcmc_raw), 4),
+            "knn10": round(float(r.knn10), 4),
+            "spearman": round(float(r.spearman), 4),
+            "demap": round(float(r.demap), 4),
+            "rnx": round(float(r.rnx_auc), 4),
+            "q_local": round(float(r.q_local), 4),
+            "q_global": round(float(r.q_global), 4),
+            "glob_mean": round(float(r.glob_mean), 4),
+            "rank_rnx": round(float(rk_rnx_103.loc[m]), 2),
+            "rank_qlocal": round(float(rk_ql_103.loc[m]), 2),
+        })
+    payload["all103"] = rows_103
+
     # Lambda Pareto trajectory on dev71
     dev_sc = pd.read_csv(os.path.join(ROOT, "results", "phase3_dev", "scores_mean.csv"))
     abl_sc = pd.read_csv(os.path.join(ROOT, "results", "phase3_dev", "ablations_mean.csv"))
-    both = pd.concat([dev_sc, abl_sc], ignore_index=True)
+    both = pd.concat([dev_sc, abl_sc], ignore_index=True).drop_duplicates(["data", "method"], keep="last")
     both["glob_mean"] = both[["spearman", "demap", "centroid_spearman"]].mean(axis=1, skipna=True)
     lam_path = []
-    for mk, lv in [("limune-lam0", 0.0), ("limune-lam0.5", 0.5), ("limune-lam1", 1.0), ("limune-lam1.5", 1.5), ("limune", 2.0), ("limune-lam4", 4.0), ("limune-lam8", 8.0)]:
+    for mk, lv in [
+        ("limune-lam0", 0.0), ("limune-lam0.5", 0.5), ("limune-lam1", 1.0), ("limune-lam1.5", 1.5),
+        ("limune", 2.0), ("limune-lam4", 4.0), ("limune-lam8", 8.0),
+    ]:
         s = both[both.method == mk]
         if len(s):
             lam_path.append({
@@ -79,6 +119,8 @@ def export_bench_json() -> None:
                 "spearman": round(float(s.spearman.mean()), 4),
                 "demap": round(float(s.demap.mean()), 4),
                 "rnx": round(float(s.rnx_auc.mean()), 4),
+                "q_local": round(float(s.q_local.mean()), 4),
+                "q_global": round(float(s.q_global.mean()), 4),
                 "glob_mean": round(float(s.glob_mean.mean()), 4),
             })
     payload["lambda_path"] = lam_path

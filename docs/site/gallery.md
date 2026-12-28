@@ -6,7 +6,7 @@ Seed-0 embeddings (Procrustes-aligned per row) across six diverse structures: Sw
 
 <div class="limune-fig-frame">
   <img src="../assets/figures/fig_gallery.png" alt="Six-benchmark qualitative gallery and shift vectors">
-  <div class="limune-fig-cap"><strong>Figure 11.</strong> Qualitative gallery comparing UMAP, t-SNE, AnchorMap, MERIDIAN 0.7 and LIMUNE (using <code>target="auto"</code> on Row 1 to match MERIDIAN's default automatic sheet unrolling: \(t\)-Spearman 1.000, DEMaP 0.984; ambient on Rows 2 to 6), plus paired shift vectors across all 71 development (filled) and 32 held-out (open) datasets.</div>
+  <div class="limune-fig-cap"><strong>Figure 11.</strong> Qualitative gallery comparing UMAP, t-SNE, AnchorMap, MERIDIAN 0.7 and LIMUNE (using <code>target="auto"</code> on Row 1 to match MERIDIAN's default automatic sheet unrolling: \(t\)-Spearman 1.000, DEMaP 0.984; ambient on Rows 2 to 6), plus paired shift vectors on \((Q_{\mathrm{local}}, \text{All-pairs Spearman})\) across all 71 development (filled) and 32 held-out (open) datasets (+0.024 mean \(\Delta Q_{\mathrm{local}}\) on 69/103 sets; +0.016 mean \(\Delta\) Spearman).</div>
 </div>
 
 ## Developable Unrolling Stress Cases & \(10^7\)-Point Single-GPU Maps

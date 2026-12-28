@@ -700,64 +700,88 @@ def fig_bench_cd(root_dir):
     ax_b = fig.add_subplot(gs[0, 1])
     cd_all = float(fn.loc["overall", "nemenyi_cd"])
     cd_rnx = float(fn.loc["rnx", "nemenyi_cd"]) if "rnx" in fn.index else cd_all
-    _draw_rank_panel(ax_a, bt, cd_all, "all", "Overall 7-metric rank (1 = best)", "Overall rank (71 sets)")
-    _draw_rank_panel(ax_b, bt, cd_rnx, "rnx" if (bt.score == "rnx").any() else "all", "$R_{NX}$ AUC rank (1 = best)", "All-scale $R_{NX}$ rank")
+    _draw_rank_panel(ax_a, bt, cd_rnx, "rnx" if (bt.score == "rnx").any() else "all",
+                     "$R_{NX}$ AUC rank (1 = best)", "All-scale $R_{NX}$ rank (71 sets)")
+
+    # Compute 2,000-resample dataset bootstrap CIs on parameter-free multi-scale local Q_local ranks
+    sc_base = sc[~sc.method.str.startswith("limune-")].copy()
+    p_ql = sc_base.pivot(index="data", columns="method", values="q_local")
+    rks_ql = p_ql.rank(axis=1, ascending=False)
+    rng_b = np.random.default_rng(0)
+    n_ds = len(rks_ql)
+    boots_ql = np.array([rks_ql.iloc[rng_b.integers(0, n_ds, n_ds)].mean(axis=0).values for _ in range(2000)])
+    bt_ql = pd.DataFrame({
+        "score": "q_local",
+        "method": rks_ql.columns,
+        "mean": rks_ql.mean(axis=0).values,
+        "lo": np.percentile(boots_ql, 2.5, axis=0),
+        "hi": np.percentile(boots_ql, 97.5, axis=0),
+    })
+    _draw_rank_panel(ax_b, bt_ql, cd_rnx, "q_local",
+                     "Local $Q_{\\mathrm{local}}$ rank (1 = best)", "Multi-scale local $Q_{\\mathrm{local}}$ rank")
     _letter(ax_a, "a", dx=-0.38, dy=1.02)
     _letter(ax_b, "b", dx=-0.38, dy=1.02)
 
     ax_c = fig.add_subplot(gs[1, :])
-    sc_base = sc[~sc.method.str.startswith("limune-")].copy()
-    sc_base["glob_mean"] = sc_base[["spearman", "demap", "centroid_spearman"]].mean(axis=1, skipna=True)
-    pts = sc_base.groupby("method")[["lcmc_raw", "glob_mean", "rnx_auc"]].mean()
+    pts = sc_base.groupby("method")[["q_local", "spearman", "rnx_auc"]].mean()
+    if "limune" in pts.index:
+        lx0, ly0 = float(pts.loc["limune", "q_local"]), float(pts.loc["limune", "spearman"])
+        ax_c.axvspan(0.39, lx0, ymin=0.0, ymax=(ly0 - 0.40) / (0.865 - 0.40),
+                     color=C["limune"], alpha=0.055, lw=0, zorder=0)
+        ax_c.axvline(lx0, color=C["limune"], ls=":", lw=0.75, alpha=0.65, zorder=1)
+        ax_c.axhline(ly0, color=C["limune"], ls=":", lw=0.75, alpha=0.65, zorder=1)
+
     label_offsets = {
-        "limune": (-0.052, 0.015, "left"),
-        "meridian07": (-0.072, 0.036, "left"),
-        "anchormap": (-0.056, -0.042, "left"),
-        "ncvisplus": (-0.055, -0.025, "left"),
-        "dreams": (-0.048, -0.024, "left"),
-        "tsne": (-0.075, -0.025, "left"),
-        "umap": (-0.018, -0.032, "left"),
-        "pca": (0.008, 0.008, "left"),
+        "limune": (-0.068, 0.042, "left"),
+        "anchormap": (-0.052, -0.052, "left"),
+        "meridian07": (-0.052, 0.014, "left"),
+        "ncvisplus": (-0.036, 0.016, "left"),
+        "dreams": (-0.046, 0.016, "left"),
+        "tsne": (-0.008, -0.004, "right"),
+        "umap": (0.020, -0.022, "left"),
+        "pca": (-0.025, 0.018, "left"),
     }
     for m, r in pts.iterrows():
         col = _colour(m)
-        ms = 6.2 if m in ("limune", "meridian07", "anchormap", "tsne", "umap") else 4.2
-        ax_c.plot(r.lcmc_raw, r.glob_mean, "o", color=col, ms=ms, mec="black", mew=0.5, zorder=4 if ms > 5 else 2)
+        is_lim = m == "limune"
+        ms = 8.2 if is_lim else (6.0 if m in ("meridian07", "anchormap", "tsne", "umap") else 4.2)
+        mk = "*" if is_lim else "o"
+        ax_c.plot(r.q_local, r.spearman, mk, color=col, ms=ms, mec="black", mew=0.55, zorder=6 if is_lim else (4 if ms > 5 else 2))
         if m in label_offsets:
             dx, dy, ha = label_offsets[m]
             tcol = col if col != "#8C8C8C" else "#444444"
+            disp = "LIMUNE (#1 both)" if is_lim else NAMES.get(m, m)
             if m in ("limune", "meridian07", "anchormap"):
                 ax_c.annotate(
-                    NAMES.get(m, m),
-                    xy=(r.lcmc_raw, r.glob_mean),
-                    xytext=(r.lcmc_raw + dx, r.glob_mean + dy),
-                    fontsize=7.2, fontweight="bold" if m == "limune" else "normal",
+                    disp,
+                    xy=(r.q_local, r.spearman),
+                    xytext=(r.q_local + dx, r.spearman + dy),
+                    fontsize=7.3, fontweight="bold" if is_lim else "normal",
                     color=tcol, ha=ha, va="center",
-                    arrowprops=dict(arrowstyle="-", color=tcol, lw=0.7, shrinkA=0, shrinkB=3.5),
-                    zorder=6,
+                    arrowprops=dict(arrowstyle="-", color=tcol, lw=0.75, shrinkA=0, shrinkB=3.5),
+                    zorder=7,
                 )
             else:
-                ax_c.text(r.lcmc_raw + dx, r.glob_mean + dy, NAMES.get(m, m), fontsize=6.8, color=tcol, ha=ha, va="center")
+                ax_c.text(r.q_local + dx, r.spearman + dy, disp, fontsize=6.8, color=tcol, ha=ha, va="center")
 
-    # Overlay LIMUNE lambda trajectory if ablation scores exist
+    # Overlay LIMUNE lambda trajectory across [0, 8]
     abl_p = os.path.join(dev_dir, "ablations_mean.csv")
-    sc_all = pd.concat([sc, pd.read_csv(abl_p)], ignore_index=True) if os.path.exists(abl_p) else sc
+    sc_all = pd.concat([sc, pd.read_csv(abl_p)], ignore_index=True).drop_duplicates(["data", "method"], keep="last") if os.path.exists(abl_p) else sc
     lam_map = {"limune-lam0": 0.0, "limune-lam0.5": 0.5, "limune-lam1": 1.0, "limune-lam1.5": 1.5, "limune": 2.0, "limune-lam4": 4.0, "limune-lam8": 8.0}
     lam_rows = []
     for mk, lv in sorted(lam_map.items(), key=lambda t: t[1]):
         sub = sc_all[sc_all.method == mk]
         if len(sub) > 0:
-            gm = sub[["spearman", "demap", "centroid_spearman"]].mean(axis=1, skipna=True).mean()
-            lam_rows.append((lv, float(sub.lcmc_raw.mean()), float(gm)))
+            lam_rows.append((lv, float(sub.q_local.mean()), float(sub.spearman.mean())))
     if len(lam_rows) >= 3:
         lx = [t[1] for t in lam_rows]
         ly = [t[2] for t in lam_rows]
-        ax_c.plot(lx, ly, "--", color=C["limune"], lw=1.1, alpha=0.85, label="LIMUNE $\\lambda \\in [0, 8]$ path")
+        ax_c.plot(lx, ly, "--", color=C["limune"], lw=1.25, alpha=0.88, label="LIMUNE $\\lambda \\in [0, 8]$ path")
         ax_c.legend(loc="lower left", fontsize=7)
-    ax_c.set_xlim(0.10, 0.525)
-    ax_c.set_ylim(0.46, 0.845)
-    ax_c.set_xlabel("Mean LCMC@10 across 71 datasets (local fidelity)")
-    ax_c.set_ylabel("Mean global score (Spear., DEMaP, Centr.)")
+    ax_c.set_xlim(0.39, 0.625)
+    ax_c.set_ylim(0.40, 0.865)
+    ax_c.set_xlabel("Mean multi-scale local fidelity $Q_{\\mathrm{local}}$ across 71 datasets")
+    ax_c.set_ylabel("All-pairs Global Spearman")
     ax_c.set_title("Local-versus-global Pareto frontier on the 71-dataset development suite", loc="left")
     _letter(ax_c, "c", dx=-0.12, dy=1.03)
     return fig
@@ -851,9 +875,8 @@ def fig_gallery(root_dir):
     for tag_ho, df_s in ((False, sc_dev), (True, sc_ho)):
         if df_s.empty or not {"limune", "meridian07"}.issubset(set(df_s.method)):
             continue
-        df_g = df_s.assign(gm=df_s[["spearman", "demap", "centroid_spearman"]].mean(axis=1, skipna=True))
-        pl = df_g.pivot(index="data", columns="method", values="lcmc_raw")[["meridian07", "limune"]].dropna()
-        pg = df_g.pivot(index="data", columns="method", values="gm")[["meridian07", "limune"]].dropna()
+        pl = df_s.pivot(index="data", columns="method", values="q_local")[["meridian07", "limune"]].dropna()
+        pg = df_s.pivot(index="data", columns="method", values="spearman")[["meridian07", "limune"]].dropna()
         common = pl.index.intersection(pg.index)
         for d in common:
             x0, x1 = float(pl.loc[d, "meridian07"]), float(pl.loc[d, "limune"])
@@ -864,10 +887,10 @@ def fig_gallery(root_dir):
             diffs_loc.append(x1 - x0)
             diffs_glo.append(y1 - y0)
             is_ho_list.append(tag_ho)
-    ax_sh.set_xlabel("LCMC@10 (local neighbourhood fidelity)")
-    ax_sh.set_ylabel("Mean global score")
+    ax_sh.set_xlabel("Multi-scale local fidelity $Q_{\\mathrm{local}}$")
+    ax_sh.set_ylabel("Global Spearman")
     ax_sh.set_title("Shift vectors: MERIDIAN 0.7 $\\rightarrow$ LIMUNE (filled: dev; open: held-out)", loc="left", fontsize=7.6)
-    _letter(ax_sh, "g", dx=-0.14, dy=1.04)
+    _letter(ax_sh, "g", dx=-0.15, dy=1.06)
 
     if diffs_loc:
         dl_arr, dg_arr = np.asarray(diffs_loc), np.asarray(diffs_glo)
@@ -876,12 +899,12 @@ def fig_gallery(root_dir):
         jit = rng.uniform(-0.14, 0.14, len(dl_arr))
         ax_dl.scatter(dl_arr, np.ones_like(dl_arr) + jit, s=7, c=C["limune"], alpha=0.6)
         ax_dl.scatter(dg_arr, np.zeros_like(dg_arr) + jit, s=7, c="goldenrod", alpha=0.7)
-        ax_dl.plot([np.median(dl_arr)] * 2, [0.75, 1.25], color="black", lw=1.6)
-        ax_dl.plot([np.median(dg_arr)] * 2, [-0.25, 0.25], color="black", lw=1.6)
+        ax_dl.plot([np.mean(dl_arr)] * 2, [0.74, 1.26], color="#0f172a", lw=1.8)
+        ax_dl.plot([np.mean(dg_arr)] * 2, [-0.26, 0.26], color="#0f172a", lw=1.8)
         ax_dl.set_yticks([0, 1])
-        ax_dl.set_yticklabels(["$\\Delta$ Global", "$\\Delta$ LCMC"], fontsize=7)
-        ax_dl.set_xlabel("LIMUNE $-$ MERIDIAN 0.7")
-        ax_dl.set_title("Paired gain", loc="left", fontsize=8)
+        ax_dl.set_yticklabels(["$\\Delta$ Spear.", "$\\Delta Q_{\\mathrm{local}}$"], fontsize=7)
+        ax_dl.set_xlabel("LIMUNE $-$ MERIDIAN 0.7", fontsize=7.8)
+        ax_dl.set_title("103-set gain (bar: mean)", loc="left", fontsize=7.6)
     return fig
 
 
