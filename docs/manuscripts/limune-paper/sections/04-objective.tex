@@ -93,12 +93,12 @@ minimising the prior expected cross-entropy over neighbourhood sizes.
 $\KL(P\Vert Q)=-\sum p_{ij}\log q_{ij}-\mathrm{H}(P)$, and the first sum is linear in $P$.
 \end{proof}
 
-A single map $Q$ thus has to explain neighbours across the fine-to-mesoscale hierarchy at once; no
-scale can be won by sacrificing another without paying for it in the weighted average. Following
-\citet{vanassel2022probabilistic}, the cross-entropy $-\sum p_{ij}\log q_{ij}$ is the expected
-negative log-likelihood of a neighbour pair drawn from $P$ under the map's pair model $\Qnu$, so
-$\KL(P\Vert\Qnu)$ is a negative log-likelihood per pair up to a constant. Its gradient has the
-familiar Student-$t$ form.
+A single map $Q$ thus models neighbour relations across the fine-to-mesoscale hierarchy
+simultaneously; improving fidelity at one scale cannot come at the expense of another without
+increasing the weighted cross-entropy. Following \citet{vanassel2022probabilistic}, the
+cross-entropy $-\sum p_{ij}\log q_{ij}$ is the expected negative log-likelihood of a neighbour pair
+drawn from $P$ under the map's pair model $\Qnu$, so $\KL(P\Vert\Qnu)$ is a negative log-likelihood
+per pair up to a constant. Its gradient has the familiar Student-$t$ form.
 
 \begin{lemma}[Gradient of the multi-scale KL term]
 \label[lemma]{lem:klgrad}
@@ -128,10 +128,10 @@ For $\nu=1$ this is t-SNE's $4\sum_j(p_{ij}-q_{ij})(1+d_{ij}^2)^{-1}(\yv_i-\yv_j
 \subsection{Distance likelihood on a regular pair graph}
 \label{sec:distance}
 
-The neighbour likelihood says nothing about how far apart distant groups should be: all pairs
-beyond the mesoscale horizon carry almost no mass in $P$. The second term supplies that
-information through a measurement model over a fixed set $\Pair$ of $M$ global pairs $(i,j)$ with
-target distances $\delta_{ij}$ and map distances $d_{ij}(Y)$.
+Because $P$ assigns negligible probability mass beyond the mesoscale horizon $K_{\max}$, the
+neighbour likelihood alone weakly constrains macro-scale inter-cluster distances. The second term
+supplies long-range metric information through a measurement model over a fixed set $\Pair$ of $M$
+global pairs $(i,j)$ with target distances $\delta_{ij}$ and map distances $d_{ij}(Y)$.
 
 \paragraph{Regular pair sampling versus bipartite landmarks.}
 A natural first choice is the bipartite landmark star $\Pair_{\mathrm{bip}}=V\times\Land$ pairing
@@ -196,8 +196,8 @@ concentration and outlier skew) and to similarities of $Y$, with a uniformly bou
 factor on near-isometric datasets where $\tfrac12\log(1-r^2)$ diverges.
 
 \paragraph{Why the data are the response.}
-The direction of the regression is not a matter of taste. Regressing map distances on targets
-instead does not identify the scale of the map.
+The direction of the regression is determined by scale identifiability: regressing map distances on
+targets fails to identify the spatial scale of the embedding.
 
 \begin{proposition}[Scale identification]
 \label[proposition]{prop:direction}
@@ -222,9 +222,9 @@ $c\to0$ every $w_{ij}\to1$, $\Qnu$ tends to the uniform distribution on pairs, a
 $\KL(P\Vert\Qnu(cY))\to\KL(P\Vert\mathrm{Unif})<\infty$.
 \end{proof}
 
-With the targets as the response, the distance term has no opinion about the scale of the map
-and leaves it to the KL term, whose kernel has a fixed width. In the reverse direction, the global
-term would collapse the map to a point.
+With the targets as the response, the distance term is invariant to global rescaling of $Y$ and
+leaves the equilibrium map scale to be fixed uniquely by the unit-width Student-$t$ kernel of the
+KL term. In the reverse direction, the global term would collapse the map towards the origin.
 
 \paragraph{The joint objective and its single weight.}
 In \cref{eq:objective} both terms are per-pair losses, one per neighbour pair drawn from $P$ and
@@ -232,7 +232,7 @@ one per global pair in $\Pair$. The single weight $\lambda$ plays the role of th
 a generalised-Bayes update, which tempers a misspecified loss \citep{bissiri2016general}. We use
 $\lambda=2$ with the rank-copula model on $\Pair_{\mathrm{reg}}$ by default and report the full
 $\lambda\in[0,8]$ Pareto trajectory across all 71 development datasets in \cref{sec:benchmarks}.
-There is no post-hoc chart-polishing stage or annealed schedule altering the final objective: after
+There is no post-hoc chart-refinement stage or annealed schedule altering the final objective: after
 early exaggeration ends, the optimiser minimises \cref{eq:objective} directly.
 
 \subsection{Target distances and the geometry of coarse scales}
@@ -260,14 +260,14 @@ Three targets are available.
 \end{itemize}
 
 \paragraph{One geometry for both terms.}
-With an intrinsic target, the distance likelihood asks the map to unroll a curved manifold, while
-coarse ambient neighbourhoods tie together points that are close in space but far along the
-manifold, such as adjacent layers of a Swiss roll. The two likelihoods then describe two geometries
-and pull against each other. We therefore measure the coarse scales ($K>k_d$) in the target's
-geometry: in diffusion coordinates for the diffusion target, and for the geodesic target in the
-coordinates of a landmark MDS of the geodesic distances, keeping up to 20 dimensions with positive
-eigenvalues \citep{desilva2002global} (\cref{fig:geometric-intuition}c). Fine scales stay ambient, since at $K\le32$ ambient and
-intrinsic neighbourhoods agree on any reasonably sampled manifold.
+With an intrinsic target, the distance likelihood favours unrolling a curved manifold, whereas
+coarse ambient affinities link points that are close in ambient space but distant along the
+manifold, such as adjacent layers of a Swiss roll, introducing conflicting gradients between the two
+terms. We therefore measure the coarse scales ($K>k_d$) in the target's geometry: in diffusion
+coordinates for the diffusion target, and for the geodesic target in the coordinates of a landmark
+MDS of the geodesic distances, keeping up to 20 dimensions with positive eigenvalues
+\citep{desilva2002global} (\cref{fig:geometric-intuition}c). Fine scales stay ambient, since at
+$K\le32$ ambient and intrinsic neighbourhoods agree on any reasonably sampled manifold.
 
 \paragraph{Choosing the target.}
 Automatic target selection (\texttt{target="auto"}) applies a fast ($\approx0.1$\,s), scale- and

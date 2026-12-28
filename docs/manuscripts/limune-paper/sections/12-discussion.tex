@@ -23,76 +23,76 @@ specific mechanisms behind the remaining gaps against MERIDIAN 0.7 (\cref{tab:sc
   \item \emph{Point-level global forces versus rigid neighbourhood translation.} Our $\lambda$-sweep
         on the 71 development sets (\cref{fig:bench-cd}c) pinpoints the local-global trade-off
         precisely: at $\lambda=0$, LIMUNE's multi-scale KL achieves LCMC@10 $=0.4901$,
-        trustworthiness $=0.9615$, continuity $=0.9630$ and 10-NN recall $=0.4833$, beating
-        MERIDIAN 0.7 ($0.4881$, $0.9578$, $0.9608$, $0.4764$) on every single local metric.
+        trustworthiness $=0.9615$, continuity $=0.9630$ and 10-NN recall $=0.4833$, exceeding
+        MERIDIAN 0.7 ($0.4881$, $0.9578$, $0.9608$, $0.4764$) on each of the four local metrics.
         Raising $\lambda$ from $0$ to $2$ to reach all-pairs Spearman $0.781$ lowers LCMC@10 by
         $-0.0154$ ($0.4901\to0.4747$) because point-level regular pairs pull individual points
         $(y_i,y_j)$ directly against the 10-NN KL gradient, whereas MERIDIAN and AnchorMap apply
         coarse supernode or patch-level forces that translate entire local neighbourhoods more
-        rigidly (yielding higher centroid Spearman, $0.849$ vs $0.827$). We tested a
-        zero-new-knob Voronoi supernode-centroid variant on a 10-dataset development slice: it
+        rigidly (yielding higher centroid Spearman, $0.849$ vs $0.827$). We evaluated a
+        parameter-free Voronoi supernode-centroid variant on a 10-dataset development slice: it
         lifted centroid Spearman ($0.829\to0.859$) but degraded all-pairs Spearman
         ($0.820\to0.793$), DEMaP ($0.765\to0.753$), $\RNX$ AUC ($0.517\to0.514$) and eight-seed
         stability ($0.882\to0.868$) for only $+0.0018$ LCMC@10. We therefore retained the
-        cleaner point-level regular pair graph.
-  \item \emph{Post-hoc local chart polish versus a single stationary objective.} AnchorMap's
+        point-level regular pair graph.
+  \item \emph{Post-hoc local chart refinement versus a single stationary objective.} AnchorMap's
         seven-metric rank allocates four of seven votes to fixed-$K=10$ local metrics (LCMC,
-        trustworthiness, continuity, 10-NN). MERIDIAN 0.7 runs a dedicated post-hoc local
-        chart-polishing stage tuned to lift fixed-$K=10$ overlap outside any unified loss,
+        trustworthiness, continuity, 10-NN). MERIDIAN 0.7 executes a dedicated post-hoc local
+        chart-refinement stage tuned to raise fixed-$K=10$ overlap outside a unified objective,
         whereas LIMUNE's adaptive three-scale KL allocates 40\% of its local budget to mid and
-        coarse scales ($K_{\mathrm{mid}}, K_{\max}$). That allocation wins all-scale $\RNX$ AUC
-        (first of 16 on both suites) while missing the pre-registered $-0.005$ LCMC@10 margin
-        (P2: $-0.013$ development, $-0.020$ held-out).
+        coarse scales ($K_{\mathrm{mid}}, K_{\max}$). That allocation ranks first of 16 on
+        all-scale $\RNX$ AUC on both suites while falling below the pre-registered $-0.005$
+        LCMC@10 margin (P2: $-0.013$ development, $-0.020$ held-out).
   \item \emph{Frozen ambient defaults versus automatic sheet unrolling.} On the pre-registered
         development and held-out suites, LIMUNE was frozen at \texttt{target="ambient"} so
-        coiled synthetic sheets remained un-unrolled (accounting for the $-0.048$ DEMaP gap on
-        the six synthetic held-out manifolds), whereas MERIDIAN 0.7 enables automatic sheet
-        unrolling by default. Our initial held-out $\RNX(K\le32)$ screen was too myopic (6/26
-        sheets triggered, and raising $K$ to $128$ false-triggered on the sphere control at
-        $z=2.04$). Replacing it with the Gauss-developability test (\cref{sec:targets}) closes
-        this gap completely: \texttt{target="auto"} now passes 21/26 stress sheets with higher
-        mean $t$-Spearman than MERIDIAN 0.7 ($0.906$ vs $0.866$) while preserving 24/24 zero
-        false unrolling in $\approx0.1$\,s. We keep the frozen \texttt{gate3-freeze} ambient
-        benchmark tables intact for pre-registration integrity and report the updated
-        \texttt{target="auto"} results in \cref{tab:unroll50}, \cref{fig:gallery} and
-        \cref{tab:scorecard}.
+        coiled synthetic sheets remained folded (accounting for the $-0.048$ DEMaP gap on the six
+        synthetic held-out manifolds), whereas MERIDIAN 0.7 enables automatic sheet unrolling by
+        default. Our initial held-out $\RNX(K\le32)$ screen was too short-ranged (6/26 sheets
+        triggered, and raising $K$ to $128$ false-triggered on the sphere control at $z=2.04$).
+        Replacing it with the Gauss-developability test (\cref{sec:targets}) resolves this
+        shortcoming: \texttt{target="auto"} passes 21/26 stress sheets with higher mean
+        $t$-Spearman than MERIDIAN 0.7 ($0.906$ vs $0.866$) while preserving 24/24 zero false
+        unrolling in $\approx0.1$\,s. We keep the frozen \texttt{gate3-freeze} ambient benchmark
+        tables intact for pre-registration integrity and report the updated \texttt{target="auto"}
+        results in \cref{tab:unroll50}, \cref{fig:gallery} and \cref{tab:scorecard}.
   \item \emph{Full-$N$ joint optimisation versus 200k-subsample streaming above $N=250{,}000$.}
-        Fusing LIMUNE's four per-iteration hot paths in Triton (\cref{sec:algorithm}) cut full-$N$
-        single-A10G wall-clock time by $3.1$ to $7.0\times$ up to $3\times10^6$ points ($8.8$\,s
-        at $10^5$, $13.3$\,s at $3\times10^5$, $80$ to $127$\,s at $10^6$, $324$\,s at
-        $3\times10^6$) and $1.6$ to $2.3\times$ at $10^7$ points with identical embeddings. At
-        full-$N$ parity ($N=10^5$), LIMUNE's Triton kernels match MERIDIAN 0.7 per iteration
-        (11.7 vs 13.2\,ms/iter end-to-end across 750 vs 260 iterations). Above $250{,}000$ points,
-        MERIDIAN 0.7 ceases full-$N$ optimisation and fits a fixed $200{,}000$-point subsample
-        plus streaming projection. Enabling LIMUNE's matching density-tempered 200k-subsample mode
-        (\texttt{atlas\_size=200\_000}) with fused Triton conditional MAP Newton kernels
-        closes most of the mega-scale gap, reaching 10.0\,s at $3\times10^5$, 19 to 35\,s at
-        $10^6$, 44.7\,s at $3\times10^6$ (faster than AnchorMap's 71.7\,s) and 138 to 155\,s at
-        $10^7$ inside flat 9.4 to 9.6\,GB VRAM while leading MERIDIAN 0.7 in $10^7$-point global
-        Spearman on three of four datasets (\texttt{nested}, \texttt{sheet}, \texttt{normal});
-        MERIDIAN 0.7 remains $5$ to $6\times$ faster at $10^7$ because its single-pass projection
-        avoids iterative multi-scale Newton refinement across 216 subsample neighbours per query.
+        Fusing LIMUNE's per-iteration computational kernels in Triton (\cref{sec:algorithm})
+        reduced full-$N$ single-A10G wall-clock time by $3.1$ to $7.0\times$ up to $3\times10^6$
+        points ($8.8$\,s at $10^5$, $13.3$\,s at $3\times10^5$, $80$ to $127$\,s at $10^6$,
+        $324$\,s at $3\times10^6$) and $1.6$ to $2.3\times$ at $10^7$ points with identical
+        embeddings. At full-$N$ parity ($N=10^5$), LIMUNE's Triton kernels match MERIDIAN 0.7 per
+        iteration (11.7 vs 13.2\,ms/iter end-to-end across 750 vs 260 iterations). Above
+        $250{,}000$ points, MERIDIAN 0.7 switches from full-$N$ optimisation to fitting a fixed
+        $200{,}000$-point subsample plus streaming projection. Enabling LIMUNE's matching
+        density-tempered 200k-subsample mode (\texttt{atlas\_size=200\_000}) with fused Triton
+        conditional MAP Newton kernels closes most of the large-scale runtime gap, reaching
+        10.0\,s at $3\times10^5$, 19 to 35\,s at $10^6$, 44.7\,s at $3\times10^6$ (compared with
+        AnchorMap's 71.7\,s) and 138 to 155\,s at $10^7$ inside flat 9.4 to 9.6\,GB VRAM while
+        attaining higher $10^7$-point global Spearman than MERIDIAN 0.7 on three of four datasets
+        (\texttt{nested}, \texttt{sheet}, \texttt{normal}); MERIDIAN 0.7 remains $5$ to $6\times$
+        faster at $10^7$ because its single-pass projection avoids iterative multi-scale Newton
+        refinement across 216 subsample neighbours per query.
 \end{enumerate}
 
-\paragraph{Core contributions and practical positioning.}
-Taken together, four verifiable properties distinguish LIMUNE from multi-stage embedding
+\paragraph{Summary of contributions and practical positioning.}
+Taken together, four properties characterise LIMUNE relative to multi-stage hybrid embedding
 pipelines:
 \begin{itemize}
-  \item \emph{One explicit, mathematically analysed objective:} two likelihoods plus one
-        interpretable trade-off weight $\lambda$, with exact stationary points, proved scale
-        invariance and diagonal curvature preconditioning, and zero multi-stage heuristic
-        schedules.
-  \item \emph{First of 16 on all-scale $\RNX$ AUC with zero overfitting:} rank 1.41 on the 71
-        development sets and rank 1.56 on the 32 unseen held-out sets, with overall rank
+  \item \emph{A unified, analytically tractable objective:} two per-pair log-likelihood losses
+        coupled by one scalar trade-off weight $\lambda$, with exact stationary points, proved
+        scale invariance and diagonal Jacobi preconditioning, and no multi-stage schedule or
+        post-hoc refinement pass.
+  \item \emph{First-ranked all-scale $\RNX$ AUC with zero held-out rank degradation:} rank 1.41 on
+        the 71 development sets and rank 1.56 on the 32 unseen held-out sets, with overall rank
         improving from development to held-out ($5.50\to5.27$, shift $-0.22$) while AnchorMap
         degrades ($+0.44$).
-  \item \emph{Leading all-pairs global distance fidelity:} highest all-pairs Spearman of all 16
-        methods on both development ($0.781$) and held-out ($0.805$) suites via the regular
-        random pair graph, which fixes the bipartite landmark hub-overfitting pathology
-        ($+0.059$ Spearman across 71 datasets).
-  \item \emph{Finite-sample calibrated inference that multi-stage heuristics lack:} split-conformal
-        novelty detection holds realised FDP $\le0.049$ at $q=0.10$ across all six real atlases
-        where MERIDIAN 0.7 violates FDR on five of six atlases (up to $0.560$), alongside
+  \item \emph{All-pairs global distance fidelity via uniform-degree pair graphs:} highest
+        all-pairs Spearman among all 16 methods on both development ($0.781$) and held-out
+        ($0.805$) suites by replacing bipartite landmark graphs with a symmetric regular random
+        pair graph ($+0.059$ Spearman across 71 datasets).
+  \item \emph{Finite-sample calibrated out-of-sample inference:} inductive split-conformal novelty
+        detection maintains realised FDP $\le0.049$ at $q=0.10$ across all six real atlases where
+        MERIDIAN 0.7 exceeds nominal FDR on five of six atlases (up to $0.560$), alongside
         $18.6\%$ lower out-of-sample refit displacement ($0.231$ vs $0.283$) and higher
         eight-seed layout stability ($0.935$ vs $0.913$).
 \end{itemize}
@@ -118,8 +118,8 @@ novelty $p$-values that tell an analyst when new data fall outside the reference
 
 \paragraph{Future work.}
 Three directions follow directly from these results: multi-level GPU approximate nearest-neighbour
-indexing and warm-started few-step conditional projection to push $10^7$-point atlas streaming
-below 30\,s while retaining exact 15-NN recall; shortcut-pruned geodesic graphs to extend sheet
-unrolling past heavy additive noise ($\sigma\ge0.7$); and joint estimation of the Student-$t$
+indexing and warm-started few-step conditional projection to push $10^7$-point 200k-subsample
+streaming below 30\,s while retaining exact 15-NN recall; shortcut-pruned geodesic graphs to extend
+sheet unrolling past heavy additive noise ($\sigma\ge0.7$); and joint estimation of the Student-$t$
 degrees of freedom $\nu$ under the same neighbour likelihood
 \citep{vandermaaten2009parametric}.

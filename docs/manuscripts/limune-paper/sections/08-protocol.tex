@@ -1,9 +1,10 @@
 \section{Evaluation protocol, fixed before any benchmark run}
 \label{sec:protocol}
 
-The methods we compare with were developed on the suite they report on. A fair comparison needs
-the criteria, the suites and the statistics fixed before LIMUNE is run on them. This section
-records them as fixed prior to benchmark execution; a cryptographic SHA-256 freeze manifest
+Because existing hybrid baselines were developed and evaluated on AnchorMap's 71-dataset benchmark,
+an unbiased comparative evaluation requires pre-registering the decision criteria, statistical
+tests and an independent held-out suite before evaluating LIMUNE. This section records the protocol
+as fixed prior to benchmark execution; a cryptographic SHA-256 freeze manifest
 (\texttt{gate3\_freeze\_manifest.json}) hashes all ten \texttt{src/limune} modules and the
 disjoint dataset lists prior to any held-out run.
 

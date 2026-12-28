@@ -12,59 +12,65 @@
   landmark-hub drift (teal), coupled by an intrinsic Gauss-developability screen and fused into one
   unified objective $\Lobj(Y)$ solved with Jacobi curvature preconditioning (deep navy) to produce
   both a stationary 2-D/3-D map $Y$ and calibrated conditional MAP placement and conformal novelty
-  $p$-values for unseen queries $X^*$. (b)~All-scale Pareto dominance across all 103 benchmark
-  datasets (16 methods, five seeds): LIMUNE ranks first on both all-scale $\RNX$ AUC and all-pairs
-  global Spearman. (c)~Finite-sample conformal novelty FDR control at $q=0.10$ across six real
-  atlases (0/6 violations; Mondrian BY achieves 0.000 FDP vs 5/6 violations for MERIDIAN 0.7).
-  (d)~Single-A10G scaling from $10^5$ to $10^7$ points: above $N=250{,}000$, MERIDIAN 0.7 switches
-  from full-$N$ optimisation to a $200{,}000$-point subsample plus streaming, matching LIMUNE's
-  200k-subsample mode (\texttt{atlas\_size=200\_000}) inside flat 9.5\,GB VRAM.}
+  $p$-values for unseen queries $X^*$. (b)~All-scale local-versus-global Pareto frontier across all
+  103 benchmark datasets (16 methods, five seeds): LIMUNE ranks first on both all-scale $\RNX$ AUC
+  and all-pairs global Spearman. (c)~Finite-sample conformal novelty FDR control at $q=0.10$ across
+  six real atlases (realised FDP at or below nominal on 6/6 atlases and 0.000 under Mondrian BY,
+  compared with exceedances on 5/6 atlases for MERIDIAN 0.7). (d)~Single-A10G scaling from $10^5$
+  to $10^7$ points: above $N=250{,}000$, MERIDIAN 0.7 switches from full-$N$ optimisation to a
+  $200{,}000$-point subsample plus streaming, matching LIMUNE's 200k-subsample mode
+  (\texttt{atlas\_size=200\_000}) inside flat 9.5\,GB VRAM.}
   \label{fig:overview}
 \end{figure}
 
-Scientists look at high-dimensional data through two-dimensional maps. Single-cell
-atlases, image and text embeddings, and the representations inside neural networks
-are routinely inspected as scatter plots produced by t-SNE
-\citep{vandermaaten2008tsne} or UMAP \citep{mcinnes2018umap}. These methods match a
-distribution over pairs of near neighbours in the data with a heavy-tailed kernel on
-the map, so they keep local neighbourhoods well. Two facts about them are now well
-established:
+Two-dimensional embeddings are standard tools for exploratory analysis of high-dimensional data.
+Single-cell atlases, image and text representations, and internal activations of neural networks
+are routinely inspected via neighbour-embedding methods such as t-SNE
+\citep{vandermaaten2008tsne} and UMAP \citep{mcinnes2018umap}. By matching local pairwise
+affinities in the input space to a heavy-tailed kernel in the embedding space, these methods
+preserve fine-scale neighbourhoods effectively. Two structural properties of neighbour embeddings
+are now well established:
 \begin{itemize}
-  \item what they keep of the global layout comes largely from the initialisation,
-        not from the objective \citep{kobak2021initialization};
-  \item exaggerating attraction moves a map along a spectrum from cluster-resolving to
-        continuity-preserving layouts, and UMAP sits at one end of it
-        \citep{bohm2022attraction,damrich2021umap,damrich2023contrastive}.
+  \item macro-scale layout preservation derives primarily from spectral or principal-component
+        initialisation rather than from the neighbour-embedding objective itself
+        \citep{kobak2021initialization};
+  \item varying the attraction-to-repulsion ratio traces a continuous spectrum between
+        cluster-separating and continuity-preserving embeddings, along which t-SNE and UMAP occupy
+        distinct operating points \citep{bohm2022attraction,damrich2021umap,damrich2023contrastive}.
 \end{itemize}
-Methods built on distances, from multidimensional scaling
+Conversely, distance-preserving methods, from classical and non-metric multidimensional scaling
 \citep{kruskal1964multidimensional,deleeuw1977applications} to Isomap
-\citep{tenenbaum2000global} and PHATE \citep{moon2019phate}, keep the layout but crowd
-local neighbourhoods together.
+\citep{tenenbaum2000global} and PHATE \citep{moon2019phate}, preserve macro-scale geometry at the
+cost of crowding fine-scale neighbourhoods.
 
-A recent group of methods tries to have both. DREAMS adds to t-SNE a Gaussian penalty
-that pulls the map towards a scaled PCA layout \citep{kury2026dreams}. AnchorMap adds
-a term that correlates map distances to 64 landmarks with the ranks of data distances, and the
-same term between cluster centres, both ramped in after early exaggeration
-\citep{gildenblat2026anchormap}. MERIDIAN combines a hybrid of two affinity kernels, a
-particle-mesh FFT repulsion, landmark and patch-centroid correlation terms, a
-developable-sheet detector and a chart-polishing stage
-\citep{tarashansky2026meridian}. On AnchorMap's 71-dataset benchmark, AnchorMap and
-MERIDIAN version 0.7 report the best mean ranks of fifteen methods.
+Recent hybrid methods seek to preserve local and global structure simultaneously. DREAMS augments
+t-SNE with a quadratic penalty pulling the embedding towards a scaled PCA layout
+\citep{kury2026dreams}. AnchorMap adds rank-correlation rewards between embedding distances and
+input distances to 64 landmarks and between cluster centroids, both ramped in after early
+exaggeration \citep{gildenblat2026anchormap}. MERIDIAN combines a two-kernel affinity blend,
+particle-mesh FFT repulsion, landmark and patch-centroid correlation rewards, a developable-sheet
+detector and a post-hoc local chart-refinement stage \citep{tarashansky2026meridian}. On
+AnchorMap's 71-dataset benchmark, AnchorMap and MERIDIAN version 0.7 report the lowest overall mean
+ranks among fifteen evaluated methods.
 
-These results are useful, but they leave three problems.
+While empirically effective, existing hybrid pipelines leave three methodological questions open.
 \begin{itemize}
-  \item \emph{Weights without a meaning.} MERIDIAN's map is the end of a schedule of
-        phases followed by a local polish, so it is the optimum of no stated function.
-        AnchorMap's last phase optimises a fixed sum of three terms, but their relative weights
-        (6 and 0.5 in its default preset) are constants, not statements. Neither method can say
-        what trade-off its map makes, or why.
-  \item \emph{Constants fitted to the benchmark.} MERIDIAN lists about forty fixed
-        constants, changed between versions as results on the suite moved
-        (\cref{sec:relation}). Constants tuned on an evaluation suite are
-        hyperparameters fitted to it.
-  \item \emph{Untested differences.} Both report mean ranks without uncertainty. We
-        show in \cref{sec:published} that the lead claimed between them is smaller than
-        the bootstrap uncertainty of either method's mean rank.
+  \item \emph{Multi-stage schedules without a unified objective.} MERIDIAN's embedding is produced
+        by a multi-phase optimisation schedule followed by a post-hoc local chart-refinement pass,
+        and therefore does not correspond to a stationary point of a single stated objective.
+        AnchorMap's final phase optimises a fixed linear combination of three terms, but their
+        relative weights (6 and 0.5 in its default configuration) act as empirical schedule
+        constants rather than normalised likelihood ratios, leaving the local-versus-global
+        trade-off implicit.
+  \item \emph{Schedule complexity and benchmark coupling.} Multi-phase pipelines introduce numerous
+        internal schedule parameters and detector thresholds (\cref{sec:relation}). When
+        architectural constants are calibrated on the same benchmark suite used for comparative
+        evaluation, generalisation to unseen datasets cannot be separated from schedule tuning
+        without an independent held-out suite.
+  \item \emph{Unquantified rank uncertainty.} Prior benchmark tables report point estimates of mean
+        rank across datasets without sampling intervals or paired equivalence tests. We show in
+        \cref{sec:published} that differences of a few tenths of a mean rank on the 71-dataset
+        suite fall within single-method bootstrap uncertainty.
 \end{itemize}
 
 \paragraph{This paper.}
@@ -105,17 +111,18 @@ with one objective made of two likelihoods and a single weight between them
         Triton CUDA kernels support both full-$N$ joint optimisation and an optional
         density-tempered $200{,}000$-point subsample (\texttt{atlas\_size=200\_000}) up to $N=10^7$
         points on one 24\,GB GPU.
-  \item \textbf{Empirical supremacy on all-scale fidelity and calibrated inference.} Across 16
-        methods and five seeds on 103 datasets (71 development plus 32 strictly disjoint held-out
-        sets), LIMUNE ranks first of 16 on all-scale $\RNX$ AUC on both suites (winning 95/103
-        datasets against AnchorMap and 70/103 against MERIDIAN 0.7), first on multi-scale local
+  \item \textbf{Pre-registered multi-suite evaluation and calibrated inference.} Across 16 methods
+        and five seeds on 103 datasets (71 development plus 32 strictly disjoint held-out sets),
+        LIMUNE ranks first of 16 on all-scale $\RNX$ AUC on both suites (attaining higher AUC on
+        95/103 datasets than AnchorMap and on 70/103 than MERIDIAN 0.7), first on multi-scale local
         quality $Q_{\mathrm{local}}$ (56/71 development sets vs MERIDIAN 0.7) and first on
         all-pairs global Spearman (0.781 development, 0.805 held-out), while holding realised
-        novelty FDP $\le0.049$ at $q=0.10$ on all six real atlases where MERIDIAN 0.7 violates
-        FDR on five of six (up to 0.560), unrolling 21/26 stress sheets automatically with 24/24
-        zero false unrolling, and leading MERIDIAN 0.7 in $10^7$-point global Spearman on three of
-        four mega-scale benchmarks (trailing MERIDIAN 0.7's post-hoc chart polish on microscopic
-        fixed-$K=10$ LCMC and single-pass $10^7$ projection speed).
+        novelty FDP $\le0.049$ at $q=0.10$ on all six real atlases where MERIDIAN 0.7 exceeds
+        nominal FDR on five of six (up to 0.560), unrolling 21/26 stress sheets automatically with
+        24/24 zero false unrolling, and attaining higher $10^7$-point global Spearman than
+        MERIDIAN 0.7 on three of four large-scale benchmarks (trailing MERIDIAN 0.7's post-hoc
+        chart-refinement pass on short-range fixed-$K=10$ LCMC and single-pass $10^7$ projection
+        throughput).
 \end{itemize}
 
 \paragraph{Open-source package and reproducibility.}
@@ -133,6 +140,6 @@ embeddings and datasets on Zenodo (\url{https://doi.org/10.5281/zenodo.25701777}
         MERIDIAN, AnchorMap and DREAMS.
   \item \Cref{sec:protocol} states the pre-registered evaluation protocol.
   \item \Cref{sec:published,sec:controlled,sec:benchmarks} report the published-score uncertainty analysis,
-        the controlled mechanism experiments and the full 103-dataset and mega-scale evaluation.
+        the controlled mechanism experiments and the full 103-dataset and large-scale ($N\le10^7$) evaluation.
   \item \Cref{sec:discussion} synthesises mechanistic trade-offs and limitations.
 \end{itemize}

@@ -51,14 +51,14 @@ weights each octave of $K$ equally \citep{lee2015multiscale}. We also use the se
 AnchorMap's benchmark (\cref{sec:protocol}).
 
 \paragraph{Default settings.}
-\Cref{tab:settings} collects the three user-facing knobs ($\lambda$, $\nu$, target geometry) and
-all frozen numerical settings used throughout the experiments.
+\Cref{tab:settings} collects the three primary hyperparameters ($\lambda$, $\nu$, target geometry)
+and all frozen numerical settings used throughout the experiments.
 
 \begin{table}[htbp]
 \centering
 \caption{Frozen defaults of LIMUNE (v1.1; algorithmic defaults identical to the pre-held-out
 freeze \texttt{gate3-freeze}, accelerated on CUDA by fused Triton kernels). The first three rows
-are the method's knobs; the rest are numerical settings.}
+list the primary hyperparameters; the remaining rows are fixed numerical settings.}
 \label{tab:settings}
 \footnotesize
 \begin{tabularx}{\textwidth}{@{}L{4.2cm}L{2.5cm}Y@{}}
@@ -84,7 +84,7 @@ Gains & $+0.2$, $\times0.8$, floor 0.01 & openTSNE \\
 Step cap & $0.1\times$RMS radius, $\ge0.1$ & Per point and iteration \\
 Preconditioner & on & \cref{eq:precond} \\
 Stopping & $10^{-4}$ over 50 iterations; 250 to 750 & Relative change of $\Lobj$ \\
-Neighbour search & exact ($N\le250\text{k}$), IVF-Flat above & Pure-PyTorch GPU IVF-Flat ($n_{\mathrm{probe}}=24$) at mega-scale \\
+Neighbour search & exact ($N\le250\text{k}$), IVF-Flat above & Pure-PyTorch GPU IVF-Flat ($n_{\mathrm{probe}}=24$) for $N>250\text{k}$ \\
 Exact repulsion up to & $N=1{,}024$ (CPU), $4{,}096$ (GPU) & Particle mesh above ($2{,}048$ in 3-D GPU) \\
 Grid & spacing $0.1\sqrt\nu$, $64\le G\le1{,}024$ & Over $[q_{0.001},q_{0.999}]$ ($0.22\sqrt\nu$, $G\le128$ in 3-D) \\
 Novelty & 10th neighbour; $|C|=5\%$ of $N$ in $[200,5{,}000]$ & Split-conformal (stratified per class if labelled) \\

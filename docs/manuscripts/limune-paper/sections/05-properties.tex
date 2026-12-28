@@ -67,11 +67,11 @@ $c\,g_i(cY)=g_i(Y)$, hence $g_i(cY)=c^{-1}g_i(Y)$.
 
 The distance term exerts no net force, no net torque and no radial force: it moves points relative
 to each other and never changes the size of the map. Its gradient, however, scales as the inverse
-of the map's size. openTSNE starts from coordinates with standard deviation $10^{-4}$
-\citep{policar2024opentsne}. There the distance term's gradient is $10^{4}$ times larger than at
-unit scale, and the first steps at learning rate $N$ scatter the map. LIMUNE therefore starts from
-a landmark MDS of the targets scaled to unit standard deviation, the width of the Student-$t$
-kernel.
+of the map's size. openTSNE initialises coordinates with standard deviation $10^{-4}$
+\citep{policar2024opentsne}; at that scale the distance gradient is $10^{4}$ times larger than at
+unit scale, so initial steps at learning rate $\eta=N$ destabilise the iterate. LIMUNE therefore
+initialises from a landmark MDS of the targets scaled to unit standard deviation, matching the width
+of the Student-$t$ kernel.
 
 \subsection{Curvature, and why plain gradient steps fail near isometry}
 
@@ -125,10 +125,10 @@ landmarks experience an $N/L$ global-to-local imbalance that both triggers insta
 preconditioning and induces landmark-hub overfitting even with preconditioning. Combining the
 bounded rank-copula loss $\lglob^{\mathrm C}$ with the balanced regular pair graph
 $\Pair_{\mathrm{reg}}$ removes both failure modes directly, while Jacobi preconditioning below
-keeps every stationary point stable across all three measurement models. In development, with
-neither the preconditioner nor the step cap, the first iterations on a Swiss roll with geodesic
-targets threw the map apart (\cref{sec:controlled}), and switching from $\Pair_{\mathrm{reg}}$ back
-to $\Pair_{\mathrm{bip}}$ degrades global rank across the 71-dataset suite by nearly two full ranks
+keeps every stationary point stable across all three measurement models. In controlled tests
+without the preconditioner or step cap, initial iterations on a Swiss roll with geodesic targets
+diverged rapidly (\cref{sec:controlled}), and switching from $\Pair_{\mathrm{reg}}$ back to
+$\Pair_{\mathrm{bip}}$ degrades global rank across the 71-dataset suite by nearly two full ranks
 (\cref{sec:benchmarks}).
 
 \paragraph{A preconditioner that keeps every stationary point.}

@@ -9,7 +9,7 @@ update share the same sign, multiply by $0.8$ when the sign flips, floor $0.01$;
 \citep{belkina2019automated,policar2024opentsne}. Under the rank-copula global term we scale
 $\lambda_t=\rho\lambda$ during early exaggeration so the global-to-local balance stays constant
 while clusters separate; once $t>250$, $\rho=1$ and $\lambda_t=\lambda$, so the fit converges to an
-exact stationary point of \cref{eq:objective} with no post-hoc chart-polishing stage. Both the
+exact stationary point of \cref{eq:objective} with no post-hoc chart-refinement stage. Both the
 distance gradient \cref{eq:globgrad} and its curvature \cref{eq:curv} are evaluated analytically in
 a single pass. The fit stops when the objective changes by less than a relative $10^{-4}$ over 50
 iterations, after at least 250 iterations, or at 750 iterations.
@@ -57,8 +57,8 @@ one 24\,GB GPU (\cref{sec:benchmarks}):
         16M-edge chunks when $N>10^6$, and 250k-row chunked regular-pair evaluation.
   \item \emph{Density-tempered 200k-subsample streaming} (\texttt{atlas\_size=200\_000}, named after
         single-cell reference-atlas mapping and matching MERIDIAN 0.7's 200k-subsample architecture
-        above $N=250{,}000$): for sub-three-minute
-        $10^7$-point turnaround in flat $O(1)$ GPU memory ($\approx9.5$\,GB), LIMUNE fits a
+        above $N=250{,}000$): for sub-three-minute $10^7$-point wall-clock runtime in flat $O(1)$
+        GPU memory ($\approx9.5$\,GB), LIMUNE fits a
         $k$-means++ Voronoi partition ($C\le512$ cells), samples $N_{\mathrm{sub}}=200{,}000$
         rows without replacement using Efraimidis--Spirakis weights $w_i=n_{c(i)}^{-1/2}$ (so
         expected cell representation scales as $\sqrt{n_c}$, preserving rare clusters without hard
@@ -78,17 +78,18 @@ distinct reference points. Fixed-rate gradient steps oscillated when $h$ was lar
 not, for the reason given in \cref{prop:curv}.
 
 \paragraph{What is fixed and what is chosen.}
-The method has three knobs: $\lambda$, $\nu$ and the target, which held-out selection can choose.
-The remaining settings are numerical: $k_d=64$, $k_c=12$, $K_{\mathrm{glob}}=64$ regular global
-peers, $L=128$ initialisation and out-of-sample landmarks, the graph's $k=15$, the grid spacing,
-the step cap and the stopping rule. All defaults were frozen on the development suite before any
-held-out dataset was evaluated (\cref{sec:protocol}).
+The method exposes three primary hyperparameters: $\lambda$, $\nu$ and the target geometry (which
+automatic target selection can choose). The remaining settings are numerical: $k_d=64$, $k_c=12$,
+$K_{\mathrm{glob}}=64$ regular global peers, $L=128$ initialisation and out-of-sample landmarks,
+the graph's $k=15$, the grid spacing, the step cap and the stopping rule. All defaults were frozen
+on the development suite before any held-out dataset was evaluated (\cref{sec:protocol}).
 
 \paragraph{Implementation and fused Triton GPU kernels.}
 LIMUNE is written in PyTorch and runs on CPU or GPU. On CUDA devices in two dimensions, six
-hot paths are compiled as fused Triton kernels (\texttt{src/limune/\_triton.py}) that compute the
-exact same objective and stationary points (verified to $3\times10^{-8}$--$2\times10^{-6}$
-equivalence against the PyTorch reference) without changing a single mathematical equation:
+computational kernels are compiled in Triton (\texttt{src/limune/\_triton.py}), comprising four
+per-iteration optimisation kernels and two setup and out-of-sample projection kernels that compute
+the exact same objective and stationary points (verified to $3\times10^{-8}$ to $2\times10^{-6}$
+equivalence against the PyTorch reference) without altering the mathematical formulation:
 (i)~Parseval particle-mesh CIC deposition and force gather;
 (ii)~a coalesced $(K_{\mathrm{glob}}, N)$ regular-pair moments and gradient kernel using FP32
 vector loads with FP64 block reductions (33$\times$ faster global-term evaluation at
@@ -101,7 +102,7 @@ kernel;
 (v)~a register-resident float64 row-bisection kernel (\texttt{triton\_entropic\_rows}) for fast
 multi-scale perplexity calibration; and
 (vi)~a fused conditional MAP damped diagonal Newton step (\texttt{triton\_transform\_step\_2d}) for
-out-of-sample and 200k-atlas streaming placement. On non-CUDA devices, LIMUNE transparently falls
+out-of-sample and 200k-subsample streaming placement. On non-CUDA devices, LIMUNE transparently falls
 back to the identical pure-PyTorch path. The repository vendors AnchorMap's benchmark harness and
 MERIDIAN's code, with their licences, so that all methods are scored by the same code
 (\cref{app:repro}).

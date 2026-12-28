@@ -1,10 +1,11 @@
-\section{How large is a difference on the 71-dataset benchmark?}
+\section{Sampling uncertainty on the 71-dataset benchmark}
 \label{sec:published}
 
-Before running anything, we asked how much uncertainty the benchmark itself carries. AnchorMap
-publishes per-dataset scores for itself and 14 other methods on its 71 datasets, one seed each
-\citep{gildenblat2026anchormap}. Its MERIDIAN rows are of version 0.4.0. We reproduced its rank
-table and added the uncertainty it omits.
+Prior to running new experiments, we quantified the dataset-level sampling uncertainty of
+AnchorMap's published 71-dataset benchmark. AnchorMap publishes per-dataset scores for itself and
+14 other methods on its 71 datasets, evaluated at one random seed per method
+\citep{gildenblat2026anchormap}. Its MERIDIAN rows correspond to version 0.4.0. We reproduced its
+rank aggregation exactly and quantified the bootstrap uncertainty across datasets.
 
 \paragraph{Reproduction.}
 Our scorer, run on the published CSV, matches AnchorMap's \texttt{ranks71.py} exactly (largest
@@ -69,12 +70,14 @@ Paired comparisons separate what the ranks blur.
         0.4 has the higher continuity on 66 of 71, but by less than 0.01: the Bayesian signed-rank
         test with a region of practical equivalence of $\pm0.01$ puts the whole posterior mass inside it.
   \item \emph{AnchorMap against NCVis+ on distance Spearman.} AnchorMap's mean is 0.027 higher, yet
-        NCVis+ wins on 47 of 71 datasets. The Wilcoxon test does not reject ($p=0.26$), and the
-        Bayesian test gives NCVis+ a posterior probability of 0.78 of being better. Means and ranks
-        disagree because AnchorMap's wins are large and its losses small.
+        NCVis+ attains a higher score on 47 of 71 datasets. The Wilcoxon signed-rank test does not
+        reject ($p=0.26$), and the Bayesian test assigns NCVis+ a posterior probability of 0.78 of
+        exceeding AnchorMap. Means and ranks diverge because AnchorMap's positive margins are
+        larger in magnitude than its negative margins.
 \end{itemize}
-\begin{cautionbox}[What follows for our comparison]
-A difference of a few tenths of a mean rank, from one seed per method, cannot be called a win on
-this suite. Our protocol (\cref{sec:protocol}) therefore uses five seeds, paired tests with a
-region of practical equivalence, a held-out suite, and reports means and ranks side by side.
+\begin{cautionbox}[Implications for comparative evaluation]
+A difference of a few tenths of a mean rank, evaluated on a single random seed, lies within
+dataset-level sampling variability on this suite. Our protocol (\cref{sec:protocol}) therefore uses
+five seeds per method, paired equivalence tests with a pre-registered region of practical
+equivalence, an independent held-out suite, and side-by-side reporting of means and ranks.
 \end{cautionbox}

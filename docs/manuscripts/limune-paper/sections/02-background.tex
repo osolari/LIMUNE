@@ -21,58 +21,65 @@ perplexity. Its repulsive term was made tractable by Barnes--Hut trees
         from its stated one \citep{damrich2021umap,damrich2023contrastive}.
 \end{itemize}
 
-\paragraph{Probabilistic readings.}
-\citet{vanassel2022probabilistic} derive t-SNE and UMAP as couplings, by cross-entropy, of random
-graphs on the data and on the map. They show that this view explains why these methods keep
-coarse dependencies poorly. We take from them the reading of the KL term as a negative
-log-likelihood, and add a second likelihood for what it misses. SNEkhorn replaces t-SNE's row-wise
-calibration by symmetric entropic affinities, computed by a dual ascent
-\citep{vanassel2023snekhorn}. NeRV reads neighbour embedding as information retrieval and
-trades precision against recall \citep{venna2010nerv}.
+\paragraph{Probabilistic graph-coupling formulations.}
+\citet{vanassel2022probabilistic} formulate t-SNE and UMAP as cross-entropy couplings between
+latent random graphs on the input space and on the embedding, showing why local Markovian graph
+models capture macro-scale dependencies weakly. We adopt this interpretation of the KL divergence
+as a negative log-likelihood per neighbour pair and pair it with an explicit global distance
+likelihood. SNEkhorn replaces row-wise entropic calibration with doubly stochastic symmetric
+entropic affinities computed via dual ascent \citep{vanassel2023snekhorn}. NeRV frames neighbour
+embedding from an information-retrieval perspective, trading precision against recall
+\citep{venna2010nerv}.
 
-\paragraph{Several neighbourhood sizes.}
-Multi-scale SNE averages entropic affinities over dyadic perplexities, which removes the
-perplexity as a parameter \citep{lee2015multiscale}. \citet{debodt2022fast} make it fast by
-subsampling the data at each scale. Our neighbour term is this construction, with a Student-$t$
-map kernel and fixed subsamples so that the objective is deterministic. What we add is the reading
-of the equal weights as a scale prior, the measurement of coarse scales in an intrinsic geometry,
-and the second likelihood.
+\paragraph{Multi-scale neighbour embedding.}
+Multi-scale SNE averages entropic affinities across dyadic perplexities, eliminating single-scale
+perplexity selection \citep{lee2015multiscale}, and \citet{debodt2022fast} accelerate coarse scales
+to $O(N\log N)$ via hierarchy subsampling. Our neighbour term builds on this construction with a
+general $\nu$-degree-of-freedom Student-$t$ kernel and deterministic subsamples, adding a
+scale-prior interpretation, intrinsic-geometry evaluation of coarse scales on curved manifolds, and
+coupling to a global distance likelihood.
 
-\paragraph{Distances.}
-Metric and non-metric multidimensional scaling fit map distances to data distances
-\citep{kruskal1964multidimensional,deleeuw1977applications}. \citet{ramsay1977maximum} wrote MDS as
-maximum likelihood under log-normal error, which is one of our two models. Isomap uses
-graph-geodesic distances \citep{tenenbaum2000global}, and landmark MDS makes them affordable
-\citep{desilva2002global}. Diffusion maps \citep{coifman2006diffusion}, diffusion pseudotime
-\citep{haghverdi2016diffusion}, PHATE \citep{moon2019phate} and heat-geodesic embeddings
-\citep{huguet2023heat} use distances built from random walks on a neighbour graph.
+\paragraph{Distance- and manifold-preserving embeddings.}
+Metric and non-metric multidimensional scaling fit embedding distances to input dissimilarities
+\citep{kruskal1964multidimensional,deleeuw1977applications}. \citet{ramsay1977maximum} cast MDS as
+maximum likelihood under Gaussian and log-normal measurement error, which forms one of our three
+distance measurement models alongside a monotone rank-copula loss. Isomap substitutes shortest-path
+graph geodesics \citep{tenenbaum2000global}, made scalable by Landmark MDS \citep{desilva2002global}.
+Diffusion maps \citep{coifman2006diffusion}, diffusion pseudotime \citep{haghverdi2016diffusion},
+PHATE \citep{moon2019phate} and heat-geodesic embeddings \citep{huguet2023heat} construct intrinsic
+distances from Markov random walks on a neighbour graph.
 
-\paragraph{Methods that combine both.}
+\paragraph{Hybrid local-and-global embedding methods.}
 \begin{itemize}
-  \item \emph{DREAMS} adds to t-SNE a quadratic penalty towards a scaled PCA layout
-        \citep{kury2026dreams}, so its global layout is anchored to the one PCA gives.
-  \item \emph{AnchorMap} adds to a t-SNE core a term that correlates map distances to 64 random
-        landmarks with the ranks of the data distances, and the same term between the centres of a
-        pool of clusterings. Both are off during early exaggeration and ramp in after it
-        \citep{gildenblat2026anchormap}.
-  \item \emph{MERIDIAN} adds a hybrid of two affinity kernels, particle-mesh repulsion,
-        landmark and patch-centroid correlation terms, a detector for sheet-like data that switches
-        to geodesic targets, and a final local polish \citep{tarashansky2026meridian}.
+  \item \emph{DREAMS} adds to t-SNE a quadratic regulariser towards a scaled PCA configuration
+        \citep{kury2026dreams}, anchoring macro-scale structure to a linear projection.
+  \item \emph{AnchorMap} augments a t-SNE core with rank-correlation terms between embedding
+        distances to 64 random landmarks and input distances, plus an analogous term across
+        centroids from a pool of clusterings, both deactivated during early exaggeration and ramped
+        in afterwards \citep{gildenblat2026anchormap}.
+  \item \emph{MERIDIAN} combines a two-kernel affinity blend, particle-mesh FFT repulsion,
+        landmark and patch-centroid Pearson correlation terms, an empirical sheet detector that
+        interpolates between ambient and geodesic targets, and a post-hoc local chart-refinement
+        pass \citep{tarashansky2026meridian}.
 \end{itemize}
-\Cref{sec:relation} compares them component by component.
+\Cref{sec:relation} compares their components systematically.
 
-\paragraph{Evaluation.}
-The co-ranking framework measures neighbourhood preservation at every size $K$
-\citep{lee2009quality}. Trustworthiness and continuity separate false from missed neighbours
-\citep{venna2006local}. The area under the $\RNX(K)$ curve, with weights $1/K$, summarises all
-sizes in one number \citep{lee2015multiscale}. Comparisons over many datasets should use ranks with
-Friedman and Nemenyi tests \citep{demsar2006statistical}, or Bayesian signed-rank tests with a
-region of practical equivalence \citep{benavoli2017time}. \citet{chari2023specious} argue that
-two-dimensional maps of single-cell data distort distances badly and should not be read
-quantitatively. We return to this in \cref{sec:discussion}.
+\paragraph{Quality assessment and statistical comparison.}
+The co-ranking matrix evaluates neighbourhood preservation across every scale $K$
+\citep{lee2009quality}, while trustworthiness and continuity separate false neighbours from tears
+\citep{venna2006local}. The log-scale area under the $\RNX(K)$ curve ($\AUClog$, weighted by $1/K$)
+aggregates fidelity uniformly across spatial scales \citep{lee2015multiscale}. Multi-dataset
+comparisons require non-parametric Friedman and Nemenyi rank tests \citep{demsar2006statistical}
+or Bayesian signed-rank tests with an explicit region of practical equivalence (ROPE)
+\citep{benavoli2017time}. \citet{chari2023specious} caution that two-dimensional embeddings of
+high-dimensional single-cell data incur substantial metric distortion and should not be over-read
+quantitatively; we return to this point in \cref{sec:discussion}.
 
-\paragraph{Conformal inference.}
-Split-conformal $p$-values are valid in finite samples under exchangeability
-\citep{vovk2005algorithmic}. \citet{bates2023testing} show that such $p$-values for outlier
-detection are positively dependent, so that Benjamini--Hochberg \citep{benjamini1995controlling}
-controls the false discovery rate. We use their construction for novelty detection on new points.
+\paragraph{Conformal outlier and novelty testing.}
+Inductive (split) conformal prediction yields finite-sample valid $p$-values under exchangeability,
+both marginally and within class-conditional (Mondrian) taxonomies \citep{vovk2005algorithmic}.
+\citet{bates2023testing} establish that split-conformal outlier $p$-values sharing a calibration set
+satisfy positive regression dependence on a subset (PRDS), ensuring exact finite-sample false
+discovery rate (FDR) control under Benjamini--Hochberg \citep{benjamini1995controlling}, while
+Benjamini--Yekutieli \citep{benjamini2001control} guarantees FDR control under arbitrary dependence
+across Mondrian strata. We integrate both procedures for out-of-sample novelty detection.

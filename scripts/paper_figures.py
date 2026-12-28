@@ -172,7 +172,7 @@ def fig_overview(root_dir):
     # 4A. Map Output Card (Soft Navy-Slate output card)
     _card(96.4, 27.0, 21.2, 21.2, "Fitted Map Y",
           "#f8fafc", "#e0e7ff", "#1e3a8a", "#1e1b4b")
-    ax_a.text(107.0, 34.8, "Exact stationary point\nZero post-hoc polish\nAuto sheet unrolling\nScales to $10^7$ points",
+    ax_a.text(107.0, 34.8, "Exact stationary point\nNo post-hoc refinement\nAuto sheet unrolling\nScales to $10^7$ points",
               ha="center", va="center", fontsize=5.1, color="#1e293b", linespacing=1.34, zorder=4)
 
     # 4B. Unseen Query Inference Card (Soft Teal-Slate output card)
@@ -246,7 +246,7 @@ def fig_overview(root_dir):
     for mk, lab, col, off in [
         ("limune_pooled_bh", "LIMUNE (Pool BH)", "steelblue", -w_b),
         ("limune_mondrian_by", "LIMUNE (Mond BY: 0)", "#0d9488", 0.0),
-        ("meridian07_support_lt_q", "MER 0.7 (5/6 fail)", "crimson", w_b),
+        ("meridian07_support_lt_q", "MER 0.7 (5/6 > q)", "crimson", w_b),
     ]:
         vals = [float(f10[(f10.data == a) & (f10.method == mk)]["fdp"].mean()) for a in atlases]
         ax_c.bar(xa + off, vals, width=w_b * 0.92, color=col, edgecolor="black", lw=0.35, label=lab)
@@ -1261,7 +1261,7 @@ def fig_scaling(root_dir):
         axs[2].set_ylim(0.7, 12000.0)
         axs[2].legend(loc="upper left", fontsize=5.8, ncol=2, frameon=False, columnspacing=0.8, handlelength=1.2)
     axs[2].set_ylabel("Median 8-core CPU time (s)")
-    axs[2].set_title("8-core CPU races", loc="left")
+    axs[2].set_title("8-core CPU runtime", loc="left")
 
     for ax, l in zip(axs, "abc"):
         _letter(ax, l, dx=-0.28, dy=1.04)
@@ -1402,17 +1402,17 @@ def fig_multiscale_dominance(root_dir):
     d_am = (piv_all["limune"] - piv_all["anchormap"]).dropna().sort_values(ascending=False).values
     d_mer = (piv_all["limune"] - piv_all["meridian07"]).dropna().sort_values(ascending=False).values
     xs = np.arange(len(d_am))
-    ax_d.fill_between(xs, 0, d_am, where=d_am >= 0, color="steelblue", alpha=0.35, label=f"vs AnchorMap ({int((d_am > 0).sum())}/{len(d_am)} wins)")
+    ax_d.fill_between(xs, 0, d_am, where=d_am >= 0, color="steelblue", alpha=0.35, label=f"vs AnchorMap ({int((d_am > 0).sum())}/{len(d_am)} > 0)")
     ax_d.fill_between(xs, 0, d_am, where=d_am < 0, color="goldenrod", alpha=0.45)
     ax_d.plot(xs, d_am, color="steelblue", lw=1.2)
     ax_d.plot(np.arange(len(d_mer)), d_mer, color="crimson", lw=1.2, ls="-",
-              label=f"vs MERIDIAN 0.7 ({int((d_mer > 0).sum())}/{len(d_mer)} wins)")
+              label=f"vs MERIDIAN 0.7 ({int((d_mer > 0).sum())}/{len(d_mer)} > 0)")
     ax_d.axhline(0.0, color="black", lw=0.7, ls="--")
     ax_d.set_xlim(0, max(len(d_am), len(d_mer)) - 1)
     ax_d.set_ylim(-0.055, 0.085)
     ax_d.set_xlabel("103 benchmark datasets (sorted by gain)")
     ax_d.set_ylabel("Paired $\\Delta R_{NX}$ AUC")
-    ax_d.set_title("Per-dataset wins (Dev 71 + Held-out 32)", loc="left", fontsize=8.5)
+    ax_d.set_title("Paired gains (Dev 71 + Held-out 32)", loc="left", fontsize=8.5)
     ax_d.legend(loc="upper right", fontsize=6.1)
     _letter(ax_d, "d", dx=-0.26, dy=1.03)
     return fig
@@ -1540,7 +1540,7 @@ def fig_megascale_scorecard(root_dir):
     # Panel (b): Visual 12-dimension head-to-head superiority chart (LIMUNE vs MERIDIAN 0.7)
     # Scores scaled to [-1, +1] visual magnitude with exact measured labels (9 LIMUNE leads, 3 MERIDIAN leads)
     dims = [
-        ("Novelty FDR (6 atlases)", +0.96, "0/6 vs 5/6 fail"),
+        ("Novelty FDR (6 atlases)", +0.96, "0/6 vs 5/6 > q"),
         ("10M global (3/4 sets)", +0.80, "0.829 vs 0.781"),
         ("All-scale $R_{NX}$ (Dev 71)", +0.76, "54-17 (+0.014)"),
         ("Meso $Q_{\\mathrm{local}}$ (Dev 71)", +0.74, "56-15 (+0.037)"),
@@ -1567,8 +1567,8 @@ def fig_megascale_scorecard(root_dir):
     axs[1].set_yticklabels([d[0] for d in dims], fontsize=6.1)
     axs[1].set_xlim(-1.82, 2.02)
     axs[1].set_xticks([-0.95, 0.0, 0.95])
-    axs[1].set_xticklabels(["MERIDIAN 0.7 leads", "Tie", "LIMUNE leads"], fontsize=6.2)
-    axs[1].set_title("12-dimension scorecard (9 LIMUNE / 3 MER)", loc="left", fontsize=8.3)
+    axs[1].set_xticklabels(["MERIDIAN 0.7 higher", "Tie", "LIMUNE higher"], fontsize=6.2)
+    axs[1].set_title("12-dimension summary (9 LIMUNE / 3 MER)", loc="left", fontsize=8.3)
     axs[1].invert_yaxis()
 
     _letter(axs[0], "a", dx=-0.20, dy=1.03)

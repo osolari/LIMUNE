@@ -75,8 +75,8 @@ $$
 
 <div class="limune-feature-grid">
   <div class="limune-feature">
-    <h3>1. One Explicit, Analysed Objective</h3>
-    <p>Two likelihoods plus one interpretable trade-off weight \(\lambda\), with exact stationary points, proved scale invariance, Jacobi curvature preconditioning, and zero 40-constant multi-stage schedules.</p>
+    <h3>1. Unified, Analysed Objective</h3>
+    <p>Two per-pair log-likelihood losses coupled by one scalar trade-off weight \(\lambda\), with exact stationary points, proved scale invariance, Jacobi curvature preconditioning, and no multi-stage schedule or post-hoc refinement pass.</p>
   </div>
   <div class="limune-feature">
     <h3>2. #1 All-Scale \(R_{NX}\) AUC, Zero Overfitting</h3>
@@ -88,7 +88,7 @@ $$
   </div>
   <div class="limune-feature">
     <h3>4. Finite-Sample Calibrated Inference</h3>
-    <p>Split-conformal novelty testing holds FDP \(\le 0.049\) at \(q=0.10\) across all 6 atlases where MERIDIAN 0.7 violates FDR on 5/6 (up to 0.560), plus 18.6% lower out-of-sample refit drift (0.231 vs 0.283) and higher 8-seed stability (0.935 vs 0.913).</p>
+    <p>Inductive split-conformal novelty testing holds FDP \(\le 0.049\) at \(q=0.10\) across all 6 atlases where MERIDIAN 0.7 exceeds nominal FDR on 5/6 (up to 0.560), plus 18.6% lower out-of-sample refit drift (0.231 vs 0.283) and higher 8-seed stability (0.935 vs 0.913).</p>
   </div>
 </div>
 

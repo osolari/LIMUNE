@@ -1,11 +1,11 @@
 \section{Controlled experiments}
 \label{sec:controlled}
 
-These experiments test the claims of \cref{sec:objective,sec:properties} on data where the answer
-is known or the comparison is direct. They ran on CPU (Apple M4 Pro), seed 0, with particle-mesh
-repulsion active above the CPU threshold of 1{,}024 points. They say nothing about comparative
-performance on the benchmark suites. The script \texttt{scripts/paper\_experiments.py} reproduces
-them (\cref{app:repro}).
+These experiments test the theoretical properties of \cref{sec:objective,sec:properties} in settings
+where a ground-truth reference or analytical oracle is available. They ran on CPU (Apple M4 Pro),
+seed 0, with particle-mesh repulsion active above the CPU threshold of 1{,}024 points. They isolate
+individual mathematical mechanisms rather than comparative benchmark performance. The script
+\texttt{scripts/paper\_experiments.py} reproduces them (\cref{app:repro}).
 
 \subsection{Checks of the derivations}
 The 37-test suite checks the KL gradient \cref{eq:klgrad} against finite differences for
@@ -95,20 +95,21 @@ PCA & 0.118 & 0.233 & 0.581 & 0.830 \\
 
 \begin{resultbox}[What the $\lambda$ path shows on digits]
 \begin{itemize}
-  \item \emph{The distance term buys global fit cheaply up to $\lambda=1$.} From $\lambda=0$ to 1,
-        distance Spearman rose from 0.549 to 0.644 while 10-NN recall fell by 0.007 and $\RNX$ AUC
-        rose slightly (0.567 to 0.569). Beyond $\lambda=1$ the trade became expensive: at
-        $\lambda=10$, Spearman 0.708 cost 0.086 of recall.
-  \item \emph{Every scale counts, not only the smallest.} The single-scale objective (perplexity
-        30) had the highest 10-NN recall (0.590) but a lower $\RNX$ AUC (0.544) than the multi-scale
-        mixture (0.567 to 0.569), which spends its neighbour budget across all octaves.
-  \item \emph{SEA converges cleanly at every scale; EA remains the stronger default here.} With
-        Newton-PCG row balancing and Schur-complement temperature updates, SEA converged across all
-        five fine scales ($K=2,\dots,32$) to row error below $1.3\times10^{-4}$ and matched EA's
-        global Spearman (0.643 vs 0.644), but enforcing doubly-stochastic rows at small perplexities
-        lowered 10-NN recall (0.526 vs 0.545).
-  \item \emph{The Gaussian model fitted better than the log-normal.} At $\lambda=1$ the log-normal
-        model was worse on every score, including Spearman (0.524 against 0.644).
+  \item \emph{Favourable local-global trade-off up to $\lambda=1$.} From $\lambda=0$ to 1,
+        distance Spearman rose from 0.549 to 0.644 while 10-NN recall decreased by 0.007 and
+        $\RNX$ AUC rose slightly (0.567 to 0.569). Beyond $\lambda=1$ the trade-off steepened: at
+        $\lambda=10$, Spearman 0.708 reduced 10-NN recall by 0.086.
+  \item \emph{Multi-scale preservation versus single-scale recall.} The single-scale objective
+        (perplexity 30) attained the highest 10-NN recall (0.590) but a lower all-scale $\RNX$ AUC
+        (0.544) than the multi-scale mixture (0.567 to 0.569), which distributes probability mass
+        across dyadic octaves.
+  \item \emph{SEA converges across all fine scales; row-symmetrised EA remains the stronger default.}
+        With Newton-PCG row balancing and Schur-complement temperature updates, SEA converged across
+        all five fine scales ($K=2,\dots,32$) to row error below $1.3\times10^{-4}$ and matched EA's
+        global Spearman (0.643 vs 0.644), whereas enforcing doubly stochastic margins at small
+        perplexities lowered 10-NN recall (0.526 vs 0.545).
+  \item \emph{The profile-Gaussian model outperformed the log-normal model here.} At $\lambda=1$
+        the log-normal model scored lower on every metric, including Spearman (0.524 vs 0.644).
 \end{itemize}
 \end{resultbox}
 One dataset and one seed show a direction, not a size; the full $\lambda$ sweep across 71 datasets

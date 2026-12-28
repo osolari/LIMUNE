@@ -1,8 +1,9 @@
 \subsection{Swiss roll: targets, coarse geometry and the preconditioner}
 \label{sec:exp-roll}
 
-A Swiss roll is a flat sheet rolled up in three dimensions, so the right map is known: the sheet,
-up to a similarity. We used MERIDIAN's generator (3{,}000 points, noise 0.05, seed 0) and its two
+A Swiss roll is a developable two-dimensional sheet embedded in three dimensions, providing a known
+ground-truth planar chart up to similarity. We used MERIDIAN's generator (3{,}000 points, noise
+0.05, seed 0) and its two
 scores: the $R^2$ of the best linear map from the true sheet coordinates (arc length and height)
 to the map, and the largest Spearman correlation between a projection of the map and the roll
 angle. We also report 10-nearest-neighbour recall against the three-dimensional data; the true
@@ -44,16 +45,16 @@ Geodesic & \SAIMBest{0.9999} & \SAIMBest{0.9999} & \SAIMBest{0.9999} & \SAIMBest
         (sheet $R^2$ 0.205), as any method that matches ambient distances must. With geodesic
         targets it unrolls it almost isometrically (sheet $R^2$ 0.9999, $r=0.9999$, fit time
         11.6\,s).
-  \item \emph{The preconditioner decides the local structure near isometry.} With $r$ near 1, the
-        unpreconditioned fit unrolled the sheet globally (sheet $R^2$ 0.9987) yet scrambled local
-        neighbourhoods (recall 0.667, well below the folded ambient map's 0.800). The
-        preconditioner raised recall by $+0.224$ to 0.891, as \cref{prop:curv} predicts: plain
-        steps over-react along both the near-isometric curvature and the $N/L$-amplified landmark
-        blocks.
-  \item \emph{New points land where they belong.} Placed by \cref{eq:transform} into a geodesic map
-        of the other 2{,}700 points using exact Landmark-MDS coarse triangulation, held-out points
-        kept 90.3\% of their 10 nearest neighbours and preserved the roll angle (Spearman 0.99996);
-        in the ambient map they kept 76.6\%.
+  \item \emph{The preconditioner preserves local structure near isometry.} With $r$ approaching 1,
+        the unpreconditioned fit unrolled the sheet globally (sheet $R^2$ 0.9987) yet distorted
+        local neighbourhoods (recall 0.667, below the folded ambient map's 0.800). The Jacobi
+        preconditioner raised recall by $+0.224$ to 0.891, consistent with \cref{prop:curv}:
+        unpreconditioned gradient steps overshoot along stiff near-isometric directions (and, on
+        bipartite graphs, along $N/L$-amplified landmark blocks).
+  \item \emph{Out-of-sample placement preserves intrinsic coordinates.} Placed by \cref{eq:transform}
+        into a geodesic map of the remaining 2{,}700 points using exact Landmark-MDS coarse
+        triangulation, held-out queries retained 90.3\% of their 10 nearest neighbours and
+        recovered the roll angle (Spearman 0.99996); in the ambient map they retained 76.6\%.
   \item \emph{Commute-time diffusion preserves sheet width and places new points coherently.}
         Weighting diffusion eigenvectors by $\sqrt{\lambda_l/(1-\lambda_l)}$ rather than
         $\lambda_l/(1-\lambda_l)$ keeps both axes of the sheet at $[\text{length}]^1$ scale (10-NN
