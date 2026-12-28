@@ -10,7 +10,7 @@ where \(\lambda \ge 0\) is a single generalised-Bayes learning rate weighing the
 
 <div class="limune-fig-frame" style="margin: 1.25rem 0 1.75rem 0;">
   <img src="../assets/figures/fig_geometric_intuition.png" alt="Geometric mechanism of LIMUNE clustering, global layout, sheet unrolling, and query placement">
-  <div class="limune-fig-cap"><strong>Figure 2 (Geometric Intuition).</strong> (a) Fine-scale (\(K=15\)) attraction and mesoscale (\(K_{\max}\)) bridges balanced against the Student-\(t\) Parseval FFT repulsive potential \(-\nabla\log Z\). (b) Bipartite landmark stars (\(V\times\mathcal{L}\)) detach hub landmarks radially under \(N/L\) degree asymmetry, whereas LIMUNE's uniform-degree \(K_{\mathrm{glob}}\)-regular pair graph \(\mathcal{M}_{\mathrm{reg}}\) positions clusters without radial drift (+0.059 Spearman). (c) Shared intrinsic coarse geometry eliminates ambient fold shortcuts while Jacobi curvature preconditioning \(k_i/(k_i+\lambda h_i)\) damps near-isometric stiffness. (d) Damped diagonal Newton conditional MAP placement and split-conformal \(k\)-NN novelty contours.</div>
+  <div class="limune-fig-cap"><strong>Figure 2 (Geometric Intuition).</strong> (a) Fine-scale (\(K=15\)) attraction and mesoscale (\(K_{\max}\)) bridges balanced against the Student-\(t\) Parseval FFT repulsive potential \(-\nabla\log Z\). (b) Bipartite landmark stars (\(V\times\mathcal{L}\)) detach hub landmarks radially under \(N/L\) degree asymmetry, whereas LIMUNE's uniform-degree \(K_{\mathrm{glob}}\)-regular pair graph \(\mathcal{M}_{\mathrm{reg}}\) positions clusters without radial drift (+0.060 Spearman). (c) Shared intrinsic coarse geometry eliminates ambient fold shortcuts while Jacobi curvature preconditioning \(k_i/(k_i+\lambda h_i)\) damps near-isometric stiffness. (d) Damped diagonal Newton conditional MAP placement and split-conformal \(k\)-NN novelty contours.</div>
 </div>
 
 ### Live Optimisation Animations
@@ -41,7 +41,7 @@ A key theoretical and empirical finding of this paper is **bipartite landmark hu
 
 - On a naive bipartite star graph \(V \times \mathcal{L}\) with \(L = 128\) landmarks, each landmark participates in \(N - 1\) global pairs while each non-landmark participates in \(L\) pairs.
 - This \(N/L\) degree imbalance exerts excessive radial gradient on landmarks (observed RMS radius ratio \(1.39\times\) on EMNIST), inflating landmark-only correlation while scrambling non-landmark pairs.
-- **LIMUNE's solution (`pair_graph="regular"`):** Every point is paired with \(K_{\mathrm{glob}} = 64\) deterministic random peers, giving uniform expected vertex degree \(2 K_{\mathrm{glob}} = 128\) for all \(N\) points, zero hub drift, and \(O(N)\) chunked streaming up to \(N = 10^7\) on a single 24 GB GPU. Across 71 datasets, switching from bipartite landmarks to the regular pair graph gains **+0.059 Spearman**, **+0.034 DEMaP**, and **+0.007 \(R_{NX}\) AUC** (all \(> 2\) SE).
+- **LIMUNE's solution (`pair_graph="regular"`):** Every point is paired with \(K_{\mathrm{glob}} = 64\) deterministic random peers, giving uniform expected vertex degree \(2 K_{\mathrm{glob}} = 128\) for all \(N\) points, zero hub drift, and \(O(N)\) chunked streaming up to \(N = 10^7\) on a single 24 GB GPU. Across 71 datasets, switching from bipartite landmarks to the regular pair graph gains **+0.060 Spearman**, **+0.034 DEMaP**, and **+0.007 \(R_{NX}\) AUC** (all \(> 2\) SE).
 
 ## 3. Monotone Rank-Copula & Measurement Models
 
@@ -59,11 +59,11 @@ $$
 D_i \;=\; \frac{k_i}{k_i + \lambda h_i} \in (0, 1], \qquad \tilde{g}_i = D_i g_i,
 $$
 
-combining the local KL curvature \(k_i\) and global Gauss-Newton curvature \(h_i\). Every stationary point \(g = 0\) is preserved exactly (verified empirically: \(+0.000\) across all metrics on 71 ambient datasets, while lifting Swiss-roll 10-NN recall from 0.67 to 0.89).
+combining the local KL curvature \(k_i\) and global Gauss-Newton curvature \(h_i\). Every stationary point \(g = 0\) is preserved exactly (verified empirically: \(+0.000\) across all metrics on 71 ambient datasets, while lifting Swiss-roll 10-NN recall from 0.594 to 0.908).
 
 ## 5. Gauss-Developability Auto Target Selection
 
-With `target="auto"`, LIMUNE applies a fast (~0.1 s), scale- and dimension-invariant intrinsic developability screen grounded in Gauss's Theorema Egregium. On a subsample (\(n \le 4{,}000\), \(k = 15\)), each major connected component (\(\ge 15\%\) of points) compares pairwise landmark geodesic distances \(D_G\) against both its 2-D classical-MDS fit \(D_{\mathrm{2D}}\) and ambient chords \(D_E\). It selects `"geodesic"` iff a component is intrinsically near-2-D flat (\(r_{\mathrm{flat}} = \mathrm{corr}(D_G, D_{\mathrm{2D}}) \ge 0.93\)) and extrinsically folded (\(\Delta r \ge 0.04\), \(q_{0.90}(D_G / D_E) \ge 1.60\)). Across MERIDIAN's 50-case unrolling battery, `LIMUNE(target="auto")` passes **21/26** coiled sheets with higher mean \(t\)-Spearman than MERIDIAN 0.7 (**0.906 vs 0.866**) and **24/24** zero false unrolling on non-sheet controls.
+With `target="auto"`, LIMUNE applies a fast (~0.1 s), scale- and dimension-invariant intrinsic developability screen grounded in Gauss's Theorema Egregium. On a subsample (\(n \le 4{,}000\), \(k = 15\)), each major connected component (\(\ge 15\%\) of points) compares pairwise landmark geodesic distances \(D_G\) against both its 2-D classical-MDS fit \(D_{\mathrm{2D}}\) and ambient chords \(D_E\). It selects `"geodesic"` iff a component is intrinsically near-2-D flat (\(r_{\mathrm{flat}} = \mathrm{corr}(D_G, D_{\mathrm{2D}}) \ge 0.93\)) and extrinsically folded (\(\Delta r \ge 0.04\), \(q_{0.90}(D_G / D_E) \ge 1.60\)). Across MERIDIAN's 50-case unrolling battery, `LIMUNE(target="auto")` passes **22/26** coiled sheets (ahead of MERIDIAN 0.7's 21/26) with higher mean \(t\)-Spearman (**0.906 vs 0.866**) and **24/24** zero false unrolling on non-sheet controls.
 
 ## 6. Frozen Defaults (`gate3-freeze`)
 
@@ -75,6 +75,6 @@ With `target="auto"`, LIMUNE applies a fast (~0.1 s), scale- and dimension-invar
 | `global_model` | `"copula"` | Rank-copula (`"gaussian"`, `"lognormal"` optional) |
 | `pair_graph` | `"regular"` (\(K_{\mathrm{glob}}=64\)) | Uniform-degree random pair graph (`"bipartite"` optional) |
 | `max_scale` | `"adaptive"` | 3-scale ladder \(\{15, K_{\mathrm{mid}}, \min(240, \lfloor\sqrt{N}\rfloor)\}\) |
-| `exaggeration` | `4.0` (250 steps) | Balanced \(\lambda_t = \rho\lambda\) during early phase; exact \(\mathcal{L}(Y)\) after |
+| `exaggeration` | `4.0 -> 1.0` (250 steps) | Parameter-free \(C^1\) cosine homotopy (\(\lambda_t = \rho_t\lambda\), \(\mu_t = 0.8 - 0.3\theta_t\)); exact \(\mathcal{L}(Y)\) after |
 | `max_iter` | `750` | Delta-bar-delta + Jacobi preconditioning + trust region |
 | `atlas_size` | `None` (optional `200_000`) | Full-\(N\) joint fit (`None`) or density-tempered 200k subsample + conditional MAP streaming |

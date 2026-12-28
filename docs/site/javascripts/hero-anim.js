@@ -79,9 +79,9 @@
 
     let mode = "regular";
     const captions = {
-      regular: "LIMUNE (regular pair graph, λ = 2): uniform vertex degree balances local KL neighbourhoods (blue) and global rank-copula pairs (amber). #1 of 16 on R_NX AUC.",
-      local: "Local KL only (λ = 0): tight 10-NN clusters (LCMC 0.490) but macro inter-cluster geometry scrambles (-0.272 Spearman).",
-      bipartite: "Bipartite landmarks (V × L): hub degree N vs L pulls landmark hubs radially outward (1.39× RMS radius), degrading all-pairs Spearman (-0.059)."
+      regular: "LIMUNE (regular pair graph, λ = 2): uniform vertex degree balances local KL neighbourhoods (blue) and global rank-copula pairs (amber). #1 of 16 on R_NX AUC (rank 1.28 dev, 1.41 held-out).",
+      local: "Local KL only (λ = 0): tight 10-NN clusters (LCMC 0.491) but macro inter-cluster geometry scrambles (-0.273 Spearman).",
+      bipartite: "Bipartite landmarks (V × L): hub degree N vs L pulls landmark hubs radially outward (1.39× RMS radius), degrading all-pairs Spearman (-0.060)."
     };
 
     document.querySelectorAll(".limune-mode-btn").forEach((btn) => {

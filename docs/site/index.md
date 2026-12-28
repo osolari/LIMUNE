@@ -76,15 +76,15 @@ $$
 <div class="limune-feature-grid">
   <div class="limune-feature">
     <h3>1. Unified, Analysed Objective</h3>
-    <p>Two per-pair log-likelihood losses coupled by one scalar trade-off weight \(\lambda\), with exact stationary points, proved scale invariance, Jacobi curvature preconditioning, and no multi-stage schedule or post-hoc refinement pass.</p>
+    <p>Two per-pair log-likelihood losses coupled by one scalar trade-off weight \(\lambda\), with exact stationary points, proved scale invariance, parameter-free \(C^1\) cosine repulsion homotopy, Jacobi curvature preconditioning, and no multi-stage schedule or post-hoc refinement pass.</p>
   </div>
   <div class="limune-feature">
     <h3>2. #1 All-Scale \(R_{NX}\) AUC, Zero Overfitting</h3>
     <p>Ranks first of 16 methods on both the 71-dataset dev suite (rank 1.28) and the 32-dataset unseen held-out suite (rank 1.41), improving overall rank on unseen data (<code>5.39 &rarr; 5.29</code>) while AnchorMap degrades (<code>+0.43</code>).</p>
   </div>
   <div class="limune-feature">
-    <h3>3. #1 All-Pairs Global Spearman</h3>
-    <p>Replaces bipartite landmark stars (\(V \times \mathcal{L}\), which impose an \(N/L\) hub-degree drift) with a symmetric \(K_{\mathrm{glob}}\)-regular random pair graph, reaching 0.779 (dev) and 0.804 (held-out) Spearman (+0.057 over bipartite).</p>
+    <h3>3. #1 All-Pairs Global Spearman (103 Sets)</h3>
+    <p>Replaces bipartite landmark stars (\(V \times \mathcal{L}\), which impose an \(N/L\) hub-degree drift) with a symmetric \(K_{\mathrm{glob}}\)-regular random pair graph, reaching 0.779 (#1 on dev) and 0.804 (held-out, ahead of AnchorMap 0.795 and MERIDIAN 0.7 0.776; +0.060 over bipartite).</p>
   </div>
   <div class="limune-feature">
     <h3>4. Finite-Sample Calibrated Inference</h3>
@@ -92,13 +92,13 @@ $$
   </div>
 </div>
 
-!!! tip "Fused Triton GPU Kernels & 200k-Subsample Streaming Mode (v1.1)"
-    All hot paths (Parseval FFT CIC deposit/gather, coalesced `(K, N)` regular-pair moments and gradients, zero-atomic CSR sparse attraction, delta-bar-delta + Jacobi preconditioning, plus `entropic_rows` and conditional MAP Newton steps) run in fused Triton CUDA kernels verified to \(10^{-6}\)--\(10^{-8}\) equivalence against PyTorch. Full-\(N\) joint optimisation accelerates **3.1&times; to 7.0&times;** up to 3M points, and optional density-tempered 200k-subsample streaming (`atlas_size=200_000`, matching MERIDIAN 0.7's 200k-subsample regime above 250k points) embeds **1M points in 19-35 s**, **3M points in 44.7 s** (faster than AnchorMap), and **10M points in 138-155 s** inside a flat **9.5 GB VRAM** budget.
+!!! tip "Parameter-Free C1 Repulsion Homotopy, Fused Triton GPU Kernels & 200k-Subsample Mode (v1.2)"
+    Early exaggeration anneals smoothly along a zero-knob \(C^1\) raised-cosine schedule (\(\rho_t: 4 \to 1\)), eliminating the transition velocity spike of discontinuous step exaggeration, while all hot paths (Parseval FFT CIC deposit/gather, coalesced `(K, N)` regular-pair moments and gradients, zero-atomic CSR sparse attraction, delta-bar-delta + Jacobi preconditioning, plus `entropic_rows` and conditional MAP Newton steps) run in fused Triton CUDA kernels verified to \(10^{-6}\)--\(10^{-8}\) equivalence against PyTorch. Full-\(N\) joint optimisation accelerates **3.1&times; to 7.0&times;** up to 3M points, and optional density-tempered 200k-subsample streaming (`atlas_size=200_000`, matching MERIDIAN 0.7's 200k-subsample regime above 250k points) embeds **1M points in 19-35 s**, **3M points in 44.7 s** (faster than AnchorMap), and **10M points in 138-155 s** inside a flat **9.5 GB VRAM** budget.
 
 ## Install, Links & Citation
 
 - **PyPI:** `pip install limune` (<https://pypi.org/project/limune/>)
-- **GitHub & Release `v1.1.1`:** <https://github.com/osolari/LIMUNE> &middot; <https://github.com/osolari/LIMUNE/releases/tag/v1.1.1>
+- **GitHub & Releases (`v1.2.0` / `v1.1.1`):** <https://github.com/osolari/LIMUNE> &middot; <https://github.com/osolari/LIMUNE/releases>
 - **Zenodo Archive (`10.5281/zenodo.25701777`):** <https://doi.org/10.5281/zenodo.25701777>
 - **arXiv Preprint:** <https://arxiv.org/search/?query=LIMUNE+Multi-Scale+Neighbour+Embedding&searchtype=all>
 

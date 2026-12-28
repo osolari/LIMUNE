@@ -11,7 +11,7 @@
       "affiliation": "sAIm Labs"
     }
   ],
-  "description": "Open-source PyTorch and fused Triton CUDA implementation of LIMUNE (Likelihood-Integrated MUlti-scale Neighbour Embedding), together with pre-registered five-seed benchmark scores across 16 methods and 103 datasets (71 development + 32 disjoint held-out), 19 leave-one-out ablation arms, 50-case developable unrolling battery, 6-atlas split-conformal novelty calibration, out-of-sample placement and 8-seed stability audits, and single-A10G scaling up to 10,000,000 points.",
+  "description": "Open-source PyTorch and fused Triton CUDA implementation of LIMUNE (Likelihood-Integrated MUlti-scale Neighbour Embedding), together with pre-registered five-seed benchmark scores across 16 methods and 103 datasets (71 development + 32 disjoint held-out), 21 leave-one-out ablation arms, 50-case developable unrolling battery, 6-atlas split-conformal novelty calibration, out-of-sample placement and 8-seed stability audits, and single-A10G scaling up to 10,000,000 points.",
   "keywords": [
     "dimensionality reduction",
     "neighbour embedding",

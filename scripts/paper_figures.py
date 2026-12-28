@@ -384,7 +384,7 @@ def fig_geometric_intuition(root_dir):
         ax.scatter(cl[:, 0], cl[:, 1], s=12, color="#1d4ed8", edgecolor="white", lw=0.3, zorder=4)
     ax.text(1.90, 2.72, "Regular $\\mathcal{M}_{\\mathrm{reg}}$ (LIMUNE)", fontsize=6.1,
             fontweight="bold", color="#0f766e", ha="center")
-    ax.text(1.88, -2.62, "Uniform deg $2K_{\\mathrm{glob}}$ ($+0.059$ Sp.)", fontsize=5.35,
+    ax.text(1.88, -2.62, "Uniform deg $2K_{\\mathrm{glob}}$ ($+0.060$ Sp.)", fontsize=5.35,
             color="#0f766e", fontweight="bold", ha="center")
     ax.set_xlim(-3.75, 3.85)
     ax.set_ylim(-2.95, 3.15)
@@ -977,7 +977,8 @@ def fig_ablations(root_dir):
         ("lognormal", "Log-normal ($\\lambda=1$)"),
         ("n4scale", "Uniform $N/4$ scales"),
         ("single30", "Single scale ($K=30$)"),
-        ("auto", "Held-out target (auto)"),
+        ("auto", "Gauss-developability (auto)"),
+        ("holdout", "Held-out target (holdout)"),
         ("geodesic", "Always geodesic"),
         ("diffusion", "Always diffusion"),
         ("sea", "Symmetric EA (SEA)"),

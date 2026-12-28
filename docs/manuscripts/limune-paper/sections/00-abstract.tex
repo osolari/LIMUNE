@@ -18,10 +18,11 @@ attraction--repulsion homotopy with a Jacobi preconditioner that leaves every st
 unchanged, and provide damped-Newton conditional MAP placement alongside inductive split-conformal
 and class-stratified Mondrian novelty $p$-values. Evaluated against 15 baselines (five seeds each)
 across a 71-dataset development suite and a pre-registered, strictly disjoint 32-dataset held-out
-suite, LIMUNE ranks first of 16 methods on all-scale $\RNX$ AUC and all-pairs global Spearman on
-both suites, improves its overall rank from development to unseen held-out data, and trades a small
-margin of short-range fixed-$K=10$ recall against pipelines employing post-hoc local chart
-refinement. Across six biological, text and image atlases, split-conformal testing controls the
+suite, LIMUNE ranks first of 16 methods on all-scale $\RNX$ AUC on both suites and on all-pairs
+global Spearman across the 103-dataset benchmark (first on development; ahead of AnchorMap and
+MERIDIAN 0.7 on held-out), improves its overall rank from development to unseen held-out data, and
+trades a small margin of short-range fixed-$K=10$ recall against pipelines employing post-hoc local
+chart refinement. Across six biological, text and image atlases, split-conformal testing controls the
 realised false discovery proportion at or below $0.049$ at nominal $q=0.10$ (compared with $0.11$
 to $0.56$ for uncalibrated support heuristics), while conditional MAP placement lowers out-of-sample
 refit displacement by $19.4\%$ and raises multi-seed layout stability ($R^2=0.932$). Fused Triton CUDA kernels scale full-$N$

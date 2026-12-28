@@ -1,6 +1,6 @@
 # Interactive Benchmarks & Audits
 
-All charts below are driven directly by the archived five-seed CSV outputs in `results/` across **16 methods**, **71 development datasets** (5,680 maps), **20 leave-one-out ablation arms** (7,100 maps), and **32 pre-registered, strictly disjoint held-out datasets** (2,560 maps, zero post-freeze tuning).
+All charts below are driven directly by the archived five-seed CSV outputs in `results/` across **16 methods**, **71 development datasets** (5,680 maps), **21 leave-one-out ablation arms** (7,455 maps), and **32 pre-registered, strictly disjoint held-out datasets** (2,560 maps, zero post-freeze tuning).
 
 ## 1. Local-vs-Global Pareto Frontier (Interactive)
 
@@ -19,6 +19,13 @@ Toggle between the **71-dataset development suite** and the **32-dataset unseen 
     <div class="limune-tooltip"></div>
   </div>
 </div>
+
+!!! info "Why MERIDIAN 0.7 sits slightly above LIMUNE on this fixed-K=10 / 3-metric composite chart (vs Figure 9)"
+    The axes above follow AnchorMap's fixed-\(K=10\) protocol:
+
+    - **Horizontal axis (`LCMC@10`: 0.477 vs 0.488, `-0.011`):** MERIDIAN 0.7 applies macro forces at the patch-centroid level and runs a **post-hoc local chart-refinement pass** specifically tuned to push \(K=10\) neighbours together outside a single objective, whereas LIMUNE optimises one stationary objective investing 40% of \(P\) in mesoscale scales (\(K_{\mathrm{mid}}, K_{\max}\)).
+    - **Vertical axis (`3-metric Global Mean`: 0.775 vs 0.782, `-0.007`):** **LIMUNE actually exceeds MERIDIAN 0.7 on all-pairs Global Spearman (`0.779 vs 0.769`, `+0.011` on Dev 71; `0.804 vs 0.776`, `+0.028` on Held-out 32).** The `-0.007` gap on the 3-metric average comes solely from (1) explicit centroid-correlation terms in MERIDIAN/AnchorMap (`0.849 / 0.842` vs `0.826` cluster-centroid Spearman) and (2) **just two synthetic coiled sheets (`swissroll` and `scurve`)**, which account for **90% (`-0.011` of `-0.012`)** of the DEMaP gap because MERIDIAN unrolls sheets automatically by default while pre-registered LIMUNE was frozen at `target="ambient"` (`-0.001` DEMaP gap across the other 69 datasets, and enabling `LIMUNE(target="auto")` unrolls both cleanly).
+    - When all neighbourhood scales are measured via **\(R_{NX}\) AUC** against **All-pairs Global Spearman** (**Figure 9a-b** below), **LIMUNE sits strictly top-right** of all 15 competitors on Dev 71 and of both MERIDIAN 0.7 and AnchorMap on Held-out 32.
 
 ## 2. Overfitting Audit & Conformal Novelty FDR Calibration
 
@@ -53,7 +60,7 @@ Left: Development rank versus unseen held-out rank across all 16 methods (points
 | **LIMUNE rank shift (held-out minus dev)** | **\(-0.10\) (`5.39 -> 5.29`)** (improves on unseen data) | |
 
 !!! note "Transparent interpretation of (P2)"
-    At \(\lambda = 0\), LIMUNE's multi-scale KL achieves **0.4901 LCMC@10** (higher than MERIDIAN 0.7's 0.4881). At \(\lambda = 2.0\), LIMUNE reaches an exact stationary point of its single objective, ranking **#1 of 16 on all-scale \(R_{NX}\) AUC** on both suites while trailing MERIDIAN 0.7's post-hoc chart-polishing stage on fixed-\(K=10\) LCMC.
+    At \(\lambda = 0\), LIMUNE's multi-scale KL achieves **0.4914 LCMC@10** (higher than MERIDIAN 0.7's 0.4881). At \(\lambda = 2.0\), LIMUNE reaches an exact stationary point of its single objective, ranking **#1 of 16 on all-scale \(R_{NX}\) AUC** on both suites while trailing MERIDIAN 0.7's post-hoc chart-polishing stage on fixed-\(K=10\) LCMC.
 
 ## 4. Summary Comparison: LIMUNE (v1.2) vs MERIDIAN 0.7
 
@@ -76,11 +83,11 @@ Every major empirical dimension from our 5-seed benchmarks, 6-atlas conformal no
 
 ### Why MERIDIAN 0.7 Still Leads on LCMC@10, 7-Metric Rank, and Mega-Scale Speed
 
-Our own \(\lambda\)-sweep on the 71 development datasets pinpoints the exact cause: at **\(\lambda = 0\)**, LIMUNE's multi-scale KL achieves **LCMC@10 = 0.4901, trustworthiness = 0.9615, continuity = 0.9630, and 10-NN recall = 0.4833**, beating MERIDIAN 0.7 (0.4881, 0.9578, 0.9608, 0.4764) on every single local metric. Raising \(\lambda\) from 0 to 2 to reach Spearman 0.781 lowers LCMC@10 by -0.0154 (0.4901 to 0.4747). Four specific mechanisms explain the remaining trade-offs (and how we closed the auto-unrolling gap):
+Our own \(\lambda\)-sweep on the 71 development datasets pinpoints the exact cause: at **\(\lambda = 0\)**, LIMUNE's multi-scale KL achieves **LCMC@10 = 0.4914, trustworthiness = 0.9623, continuity = 0.9627, and 10-NN recall = 0.4841**, exceeding MERIDIAN 0.7 (0.4881, 0.9578, 0.9608, 0.4764) on every single local metric. Raising \(\lambda\) from 0 to 2 to reach Spearman 0.779 lowers LCMC@10 by -0.0148 (0.4914 to 0.4766; lifted across the entire curve by the parameter-free \(C^1\) cosine repulsion homotopy). Four specific mechanisms explain the remaining trade-offs (and how we closed the auto-unrolling gap):
 
-1. **Point-level global forces vs rigid neighbourhood translation:** LIMUNE's regular pair graph pulls individual points \((y_i, y_j)\) directly against the local 10-NN KL gradient, whereas MERIDIAN and AnchorMap apply coarse supernode/patch-level forces that translate entire local neighbourhoods more rigidly (higher centroid Spearman, 0.849 vs 0.827). A stability-gated Voronoi supernode prototype lifted centroid Spearman (0.829 to 0.859) but hurt all-pairs Spearman (0.820 to 0.793), DEMaP, \(R_{NX}\) AUC, and 8-seed stability (0.882 to 0.868), so we retained the cleaner point-level regular pair graph.
+1. **Point-level global forces vs rigid neighbourhood translation:** LIMUNE's regular pair graph pulls individual points \((y_i, y_j)\) directly against the local 10-NN KL gradient, whereas MERIDIAN and AnchorMap apply coarse supernode/patch-level forces that translate entire local neighbourhoods more rigidly (higher centroid Spearman, 0.849 vs 0.826). A stability-gated Voronoi supernode prototype lifted centroid Spearman (0.829 to 0.859) but hurt all-pairs Spearman (0.820 to 0.793), DEMaP, \(R_{NX}\) AUC, and 8-seed stability (0.882 to 0.868), so we retained the cleaner point-level regular pair graph.
 2. **Post-hoc local chart polish vs single objective:** AnchorMap's 7-metric rank allocates 4 of 7 votes to fixed-\(K=10\) local metrics. MERIDIAN 0.7 runs a dedicated post-hoc local chart-polishing stage specifically tuned for \(K=10\) outside any single objective, whereas LIMUNE's adaptive three-scale KL invests 40% of its local budget in mid and coarse scales (\(K_{\mathrm{mid}}, K_{\max}\)), winning all-scale \(R_{NX}\) AUC (#1 of 16 on both suites).
-3. **Automatic sheet unrolling (closed via Gauss's Theorema Egregium):** The pre-registered benchmark kept `target="ambient"` frozen, and our initial held-out `rnx32` screen only triggered on 6/26 coiled sheets. Replacing it with our 0.1 s Gauss-developability test (`geo_r >= 0.93`, `r_gain >= 0.04`, `stretch90 >= 1.60`) closed the gap completely: `LIMUNE(target="auto")` now passes **21/26 stress sheets** with higher mean \(t\)-Spearman (**0.906 vs 0.866**) and **24/24 zero false unrolling** (control Spearman **0.850 vs 0.841**).
+3. **Automatic sheet unrolling (closed via Gauss's Theorema Egregium):** The pre-registered benchmark kept `target="ambient"` frozen (accounting for 90% of the `-0.012` Dev 71 DEMaP gap via `swissroll` and `scurve` alone; enabling `target="auto"` on Dev 71 raises mean DEMaP by `+0.021` to **0.743**, above MERIDIAN 0.7's 0.734), and our initial held-out `rnx32` screen only triggered on 6/26 coiled sheets. Replacing it with our 0.1 s Gauss-developability test (`geo_r >= 0.93`, `r_gain >= 0.04`, `stretch90 >= 1.60`) closed the gap completely: `LIMUNE(target="auto")` now passes **22/26 stress sheets** (ahead of MERIDIAN 0.7's 21/26) with higher mean \(t\)-Spearman (**0.906 vs 0.866**) and **24/24 zero false unrolling** (control Spearman **0.849 vs 0.841**).
 4. **Full-\(N\) joint optimisation vs 200k-subsample streaming above \(N = 250{,}000\):** Fusing LIMUNE's four per-iteration hot paths in Triton delivered **3.1&times; to 7.0&times; full-\(N\) A10G speedups** from 100k to 3M points (8.8 s at 100k; 13.3 s at 300k; 81.8 s at 1M; 324.5 s at 3M) and **1.6&times; to 2.3&times; at 10M**. At full-\(N\) parity (\(N = 100\text{k}\)), LIMUNE's Triton kernels match MERIDIAN 0.7 per iteration (**11.7 vs 13.2 ms/iter** across 750 vs 260 iterations). Above \(N = 250{,}000\), MERIDIAN 0.7 switches to fitting a 200k subsample and streaming the remaining points; enabling LIMUNE's matching density-tempered 200k-subsample mode (`atlas_size=200_000`) with fused Triton conditional MAP Newton kernels cuts \(10^7\)-point runtime **20&times; to 25&times;** (**10.0 s** at 300k, **19 to 35 s** at 1M, **44.7 s** at 3M, beating AnchorMap's 71.7 s, and **138 to 155 s** at 10M) inside a flat **9.4 to 9.6 GB VRAM** budget while beating MERIDIAN 0.7 in \(10^7\)-point global Spearman on 3 of 4 datasets (`nested` 0.829 vs 0.781, `sheet` 0.684 vs 0.675, `normal` 0.293 vs 0.117). MERIDIAN 0.7 remains 5&times; to 6&times; faster at \(10^7\) because its single-pass projection avoids iterative multi-scale Newton refinement across 216 subsample neighbours per query.
 
 ## 5. Leave-One-Out Ablations (71 Datasets, 5 Seeds)
@@ -95,12 +102,12 @@ Cells show paired mean difference from frozen default LIMUNE (blue: higher than 
 
 <div class="limune-fig-frame">
   <img src="../assets/figures/fig_bench_cd.png" alt="Development suite CD ranks and Pareto frontier">
-  <div class="limune-fig-cap"><strong>Figure 8.</strong> Development suite (71 datasets, 16 methods, 5 seeds): overall 7-metric ranks, all-scale \(R_{NX}\) AUC ranks (#1 LIMUNE at 1.41), and fixed-\(K=10\) local-versus-global Pareto frontier with LIMUNE's \(\lambda\in[0,8]\) curve.</div>
+  <div class="limune-fig-cap"><strong>Figure 8.</strong> Development suite (71 datasets, 16 methods, 5 seeds): overall 7-metric ranks, all-scale \(R_{NX}\) AUC ranks (#1 LIMUNE at 1.28), and fixed-\(K=10\) local-versus-global Pareto frontier with LIMUNE's \(\lambda\in[0,8]\) curve.</div>
 </div>
 
 <div class="limune-fig-frame">
   <img src="../assets/figures/fig_multiscale_dominance.png" alt="All-scale Pareto dominance, R_NX(K) spectrum, and 103-dataset win waterfall">
-  <div class="limune-fig-cap"><strong>Figure 9.</strong> All-scale Pareto dominance and neighbourhood spectra across 103 datasets: (a)-(b) LIMUNE sits strictly top-right on \((R_{NX}\text{ AUC}, \text{All-pairs Spearman})\) ahead of all 15 competitors on Dev 71 and both MERIDIAN 0.7 and AnchorMap on Held-out 32; (c) scale-by-scale \(R_{NX}(K)\) spectrum across 12 real sets showing LIMUNE's +0.025 meso-scale lead over MERIDIAN 0.7 and +0.22 global lead over t-SNE/UMAP; (d) paired \(R_{NX}\) AUC wins across all 103 datasets (95/103 vs AnchorMap, 70/103 vs MERIDIAN 0.7).</div>
+  <div class="limune-fig-cap"><strong>Figure 9.</strong> All-scale Pareto dominance and neighbourhood spectra across 103 datasets: (a)-(b) LIMUNE sits strictly top-right on \((R_{NX}\text{ AUC}, \text{All-pairs Spearman})\) ahead of all 15 competitors on Dev 71 and both MERIDIAN 0.7 and AnchorMap on Held-out 32; (c) scale-by-scale \(R_{NX}(K)\) spectrum across 12 real sets showing LIMUNE's +0.025 meso-scale lead over MERIDIAN 0.7 and +0.22 global lead over t-SNE/UMAP; (d) paired \(R_{NX}\) AUC wins across all 103 datasets (99/103 vs AnchorMap, including 32/32 held-out sets; 79/103 vs MERIDIAN 0.7).</div>
 </div>
 
 <div class="limune-fig-frame">
@@ -115,7 +122,7 @@ Cells show paired mean difference from frozen default LIMUNE (blue: higher than 
 
 <div class="limune-fig-frame">
   <img src="../assets/figures/fig_novelty_calibration.png" alt="Per-atlas FDR control, OOS drift dumbbell, and regular-pair hub fix">
-  <div class="limune-fig-cap"><strong>Figure 14.</strong> Calibrated inference and regular-pair hub elimination: (a) realised FDP at \(q=0.10\) across all 6 real atlases (LIMUNE 0/6 violations vs MERIDIAN 0.7 5/6 violations up to 0.560); (b) paired OOS refit drift across 12 datasets (-18.6%); (c) 71-dataset paired gains of regular pair graph over bipartite landmarks (+0.059 Spearman, hub inflation 1.41&times; to 1.08&times;).</div>
+  <div class="limune-fig-cap"><strong>Figure 14.</strong> Calibrated inference and regular-pair hub elimination: (a) realised FDP at \(q=0.10\) across all 6 real atlases (LIMUNE 0/6 exceedances vs MERIDIAN 0.7 5/6 exceedances up to 0.560); (b) paired OOS refit drift across 12 datasets (-19.4%); (c) 71-dataset paired gains of regular pair graph over bipartite landmarks (+0.060 Spearman, hub inflation 1.41&times; to 1.08&times;).</div>
 </div>
 
 <div class="limune-fig-frame">

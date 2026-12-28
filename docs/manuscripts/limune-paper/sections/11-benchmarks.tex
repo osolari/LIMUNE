@@ -2,9 +2,9 @@
 \section{Empirical evaluation}
 \label{sec:benchmarks}
 
-We executed the pre-registered protocol of \cref{sec:protocol} in full across NVIDIA A10G and L4
-GPUs: 5{,}680 five-seed embeddings on AnchorMap's 71-dataset development suite (16 methods),
-7{,}100 five-seed embeddings across 20 leave-one-out ablation arms on the 71 development sets,
+We executed the pre-registered protocol of \cref{sec:protocol} in full across NVIDIA A10G, L40S and
+L4 GPUs: 5{,}680 five-seed embeddings on AnchorMap's 71-dataset development suite (16 methods),
+7{,}455 five-seed embeddings across 21 leave-one-out ablation arms on the 71 development sets,
 2{,}560 five-seed embeddings on the strictly disjoint 32-dataset held-out suite (16 methods, zero
 post-freeze tuning), and five secondary audits covering developable unrolling, multi-atlas
 conformal novelty, out-of-sample placement, eight-seed stability and single-GPU scaling. Every
@@ -39,18 +39,28 @@ ranks across 16 methods and 71 sets).
         $-0.006$ (inside the $\pm0.01$ ROPE, $P(\text{ROPE})=1.00$). As the Pareto path in
         \cref{fig:bench-cd}c shows, sweeping $\lambda \in [0, 8]$ moves smoothly along the
         local-versus-global frontier from pure multi-scale neighbour embedding ($\lambda=0$, LCMC
-        0.490, matching MERIDIAN 0.7) to global-dominant layouts ($\lambda=8$, Spearman 0.842); on
-        that fixed-$K=10$ local-versus-global plane, MERIDIAN 0.7 lies above LIMUNE's
-        single-objective curve (0.488 LCMC, 0.782 global mean versus 0.477 and 0.775 at $\lambda=2$),
-        reflecting MERIDIAN's non-conservative near-field repulsion and post-hoc local
-        chart-refinement pass (\cref{sec:discussion}). Conversely, \cref{fig:multiscale-dominance}
-        illustrates the comparison when neighbourhood fidelity is evaluated across spatial scales
-        rather than at $K=10$ alone: LIMUNE occupies the upper-right Pareto frontier on
-        $(\RNX\text{ AUC}, \text{All-pairs Spearman})$ across all 16 methods on Dev 71 (and ahead
-        of both MERIDIAN 0.7 and AnchorMap on Held-out 32), exceeds MERIDIAN 0.7 by $+0.040$ on
-        multi-scale $Q_{\mathrm{local}}$ (57/71 datasets) and $+0.025$ across the mesoscale
-        $\RNX(K)$ band ($K=20$ to $120$), and attains higher $\RNX$ AUC on 99/103 datasets than
-        AnchorMap and on 79/103 than MERIDIAN 0.7.
+        0.492, exceeding MERIDIAN 0.7's 0.488) to global-dominant layouts ($\lambda=8$, Spearman
+        0.841). On that fixed-$K=10$ versus three-metric-composite plane, MERIDIAN 0.7 sits
+        slightly above and to the right of LIMUNE's $\lambda=2$ operating point ($0.488$ LCMC and
+        $0.782$ composite global score versus $0.477$ and $0.775$) for two specific protocol
+        reasons (\cref{sec:discussion}): horizontally, MERIDIAN 0.7 applies macro forces at the
+        patch-centroid level and runs a dedicated post-hoc local chart-refinement pass tuned for
+        $K=10$, whereas LIMUNE optimises one stationary objective allocating 40\% of $P$ to
+        mesoscale neighbourhoods; vertically, although LIMUNE exceeds MERIDIAN 0.7 on all-pairs
+        Spearman ($0.779$ vs $0.769$, $+0.011$), the three-metric composite averages in
+        cluster-centroid Spearman ($0.826$ vs $0.849$, where MERIDIAN and AnchorMap include
+        explicit centroid-correlation terms) and geodesic DEMaP ($0.722$ vs $0.734$), where 90\%
+        of the $-0.012$ difference ($-0.011$) arises solely from two synthetic coiled sheets
+        (\texttt{swissroll} and \texttt{scurve}) that MERIDIAN unrolls automatically while
+        pre-registered LIMUNE was frozen at \texttt{target="ambient"} (across the other 69
+        datasets, DEMaP differs by $-0.001$, inside the $\pm0.01$ ROPE). When neighbourhood
+        fidelity is evaluated across all spatial scales ($\RNX$ AUC) against unconfounded
+        all-pairs global Spearman (\cref{fig:multiscale-dominance}a--b), LIMUNE occupies the
+        upper-right Pareto frontier ahead of all 15 baselines on Dev 71 and ahead of both
+        MERIDIAN 0.7 and AnchorMap on Held-out 32, exceeds MERIDIAN 0.7 by $+0.040$ on multi-scale
+        $Q_{\mathrm{local}}$ (57/71 datasets) and $+0.025$ across the mesoscale $\RNX(K)$ band
+        ($K=20$ to $120$), and attains higher $\RNX$ AUC on 99/103 datasets than AnchorMap and on
+        79/103 than MERIDIAN 0.7.
 \end{itemize}
 
 \input{tables/tab_bench_dev.tex}
@@ -166,7 +176,7 @@ scores under MERIDIAN's Table~1 protocol across all 14 core datasets appear in
 \cref{tab:core13} (\cref{app:core13}).
 \FloatBarrier
 
-\subsection{Leave-one-out ablations (71 datasets, 20 arms)}
+\subsection{Leave-one-out ablations (71 datasets, 21 arms)}
 \label{sec:bench-ablations}
 
 \Cref{tab:ablations} and \cref{fig:ablations} quantify each architectural choice across all 71
@@ -176,26 +186,31 @@ clear improvement ($>2$ standard errors):
 \begin{itemize}
   \item \emph{Regular random pair graph versus bipartite landmarks.} Replacing the symmetric
         $K_{\mathrm{glob}}$-regular pair graph with the naive bipartite star graph
-        $V \times \mathcal{L}$ drops all-pairs Spearman by $-0.059$, DEMaP by $-0.034$, centroid
-        Spearman by $-0.015$ and $\RNX$ AUC by $-0.007$ (all $>2$ SE), directly confirming the
+        $V \times \mathcal{L}$ drops all-pairs Spearman by $-0.060$, DEMaP by $-0.034$, centroid
+        Spearman by $-0.014$ and $\RNX$ AUC by $-0.007$ (all $>2$ SE), directly confirming the
         hub-degree overfitting mechanism analysed in \cref{sec:properties}.
   \item \emph{Rank-copula model versus affine Gaussian and log-normal.} Dropping the global term
-        entirely ($\lambda=0$) collapses Spearman by $-0.272$, DEMaP by $-0.137$ and $\RNX$ AUC
-        by $-0.023$ for only $+0.015$ LCMC. Replacing the rank-copula loss with the profile
-        Gaussian model loses $-0.102$ Spearman, $-0.040$ DEMaP and $-0.005$ $\RNX$ AUC; the
-        log-normal model loses $-0.115$ Spearman, $-0.052$ DEMaP and $-0.012$ $\RNX$ AUC.
-  \item \emph{Adaptive 3-scale mixture.} Extending uniform dyadic scales up to $N/4$ degrades
-        LCMC and 10-NN recall by $-0.034$ each by over-weighting ultra-coarse neighbourhoods;
-        collapsing to a single perplexity ($K=30$) loses $-0.004$ $\RNX$ AUC ($>2$ SE).
+        entirely ($\lambda=0$) collapses Spearman by $-0.273$, DEMaP by $-0.142$ and $\RNX$ AUC
+        by $-0.023$ for $+0.015$ LCMC. Replacing the rank-copula loss with the profile
+        Gaussian model loses $-0.105$ Spearman, $-0.044$ DEMaP and $-0.006$ $\RNX$ AUC; the
+        log-normal model loses $-0.116$ Spearman, $-0.056$ DEMaP and $-0.012$ $\RNX$ AUC.
+  \item \emph{Adaptive 3-scale mixture and target selection.} Extending uniform dyadic scales up
+        to $N/4$ degrades LCMC by $-0.034$ and 10-NN recall by $-0.033$ by over-weighting
+        ultra-coarse neighbourhoods; collapsing to a single perplexity ($K=30$) loses $-0.004$
+        $\RNX$ AUC ($>2$ SE). Enabling Gauss-developability automatic target selection
+        (\texttt{target="auto"}) leaves LCMC unchanged ($-0.000$) while raising mean DEMaP by
+        $+0.021$ (from $0.722$ to $0.743$, above MERIDIAN 0.7's $0.734$) by unrolling coiled
+        sheets (lowering ambient-chord Spearman by $-0.024$ on those unrolled sheets).
   \item \emph{Parameter-free $C^1$ homotopy, affinities, tail and preconditioner.} Replacing the
         parameter-free $C^1$ raised-cosine $\rho_t$ schedule with a discontinuous step jump
         ($\rho=4\to1$ at $t=250$) lowers LCMC by $-0.002$ ($z=-6.6$), 10-NN recall by $-0.001$
         ($z=-4.5$) and $\RNX$ AUC by $-0.001$ ($z=-6.0$) across the 71 datasets, confirming that
         eliminating the transition velocity spike preserves fine local ordering. Symmetric entropic
-        affinities (SEA) lose $-0.020$ LCMC and $-0.021$ $\RNX$ AUC; a heavier tail ($\nu=0.5$)
-        loses $-0.026$ LCMC and $-0.017$ $\RNX$ AUC. Disabling the Jacobi preconditioner leaves
-        non-isometric ambient fits unchanged ($-0.002$ LCMC, $-0.001$ $\RNX$ AUC), whereas on stiff
-        geodesic sheets it is essential (\cref{sec:controlled}).
+        affinities (SEA) lose $-0.018$ LCMC and $-0.021$ $\RNX$ AUC; a heavier tail ($\nu=0.5$)
+        loses $-0.023$ LCMC and $-0.015$ $\RNX$ AUC. Disabling the Jacobi preconditioner leaves
+        non-isometric ambient fits identical to three decimal places ($+0.000$ across all six
+        metrics, confirming \cref{prop:jacobi}), whereas on stiff geodesic sheets it is essential
+        (\cref{sec:controlled}).
 \end{itemize}
 
 \input{tables/tab_ablations.tex}

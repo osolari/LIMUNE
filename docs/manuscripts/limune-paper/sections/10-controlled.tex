@@ -8,13 +8,14 @@ individual mathematical mechanisms rather than comparative benchmark performance
 \texttt{scripts/paper\_experiments.py} reproduces them (\cref{app:repro}).
 
 \subsection{Checks of the derivations}
-The 37-test suite checks the KL gradient \cref{eq:klgrad} against finite differences for
+The 38-test suite checks the KL gradient \cref{eq:klgrad} against finite differences for
 $\nu\in\{0.6,1,3\}$ (relative error below $10^{-5}$), the closed-form analytical distance gradients
 against 64-bit finite differences for the rank-copula, affine Gaussian and log-normal models
 (relative error below $10^{-8}$, plus exact monotone invariance of the rank-copula loss and exact
 chunked equivalence on regular pair graphs), exact scale invariance across sixteen orders of
 magnitude and degree $-1$ gradient homogeneity with zero radial component
-(\cref{prop:direction,prop:homog}), exact affine input invariance of fits, placements and conformal
+(\cref{prop:direction,prop:homog}), endpoint and first-derivative continuity of the parameter-free
+$C^1$ early-exaggeration homotopy, exact affine input invariance of fits, placements and conformal
 $p$-values, Parseval identity for $Z$ and 2-D/3-D particle-mesh accuracy with outliers, convergence
 of the Newton-PCG and Schur-complement SEA solver across every dyadic perplexity
 $K\in\{2,4,8,16,32\}$ on digits, exact out-of-sample Landmark-MDS triangulation and Coifman--Lafon

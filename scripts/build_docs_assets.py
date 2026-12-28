@@ -108,6 +108,7 @@ def export_bench_json() -> None:
     base = dev_sc[dev_sc.method == "limune"].set_index("data")
     abl_rows = []
     arm_order = [
+        ("stepee", "Discontinuous step exaggeration"),
         ("bipartite", "Bipartite landmarks (V x L)"),
         ("lam0", "No global term (lam=0)"),
         ("lam1", "Global weight lam=1"),
@@ -116,7 +117,8 @@ def export_bench_json() -> None:
         ("lognormal", "Log-normal (lam=1)"),
         ("n4scale", "Uniform N/4 scales"),
         ("single30", "Single scale (K=30)"),
-        ("auto", "Held-out target (auto)"),
+        ("auto", "Gauss-developability target (auto)"),
+        ("holdout", "Held-out target (holdout)"),
         ("geodesic", "Always geodesic"),
         ("sea", "Symmetric EA (SEA)"),
         ("nu0.5", "Heavy tail (nu=0.5)"),

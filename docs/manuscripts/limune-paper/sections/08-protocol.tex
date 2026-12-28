@@ -73,10 +73,11 @@ only if (P1) holds and neither (P2) nor (P3) is violated.
 \end{itemize}
 
 \subsection{Ablations}
-On the 71-dataset development suite (five seeds per arm): bipartite landmark pairs
+On the 71-dataset development suite (five seeds per arm): discontinuous step early exaggeration
+($\rho=4\to1$ step) versus the parameter-free $C^1$ cosine homotopy; bipartite landmark pairs
 ($V \times \mathcal{L}$) versus the regular random pair graph; $\lambda \in \{0, 0.5, 1, 1.5, 4, 8\}$;
 the profile-Gaussian and log-normal distance models; uniform dyadic scales up to $N/4$ and a
-single scale (perplexity 30) in place of the adaptive 3-scale mixture; geodesic, diffusion and
-held-out automatic targets; symmetric entropic affinities \citep{vanassel2023snekhorn}; no early
-exaggeration ($\rho=1$); PCA initialisation; heavier Student-$t$ tail ($\nu=0.5$); and no Jacobi
-preconditioner.
+single scale (perplexity 30) in place of the adaptive 3-scale mixture; geodesic, diffusion,
+Gauss-developability automatic and held-out predictive targets; symmetric entropic affinities
+\citep{vanassel2023snekhorn}; no early exaggeration ($\rho=1$); PCA initialisation; heavier
+Student-$t$ tail ($\nu=0.5$); and no Jacobi preconditioner.

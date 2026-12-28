@@ -26,7 +26,7 @@ $$
 
 - **$P$ (multi-scale neighbour distribution):** adaptive 3-scale dyadic mixture $\{15, \mathrm{round}(\sqrt{15 K_{\max}}), K_{\max}\}$ with $K_{\max} = \min(240, \lfloor\sqrt{N}\rfloor)$, eliminating single-perplexity tuning (`affinity="ea"` default; symmetric entropic affinities `affinity="sea"` optional).
 - **$Q_\nu$ (Student-$t$ map kernel):** $\nu = 1$ default, evaluated via deterministic Parseval particle-mesh FFT repulsion with exact $2^m \times 2^m$ self-term removal and exact blocked sums for out-of-box points.
-- **$\ell_{\mathrm{glob}}$ (monotone rank-copula distance loss on a regular pair graph):** evaluated over a symmetric $K_{\mathrm{glob}}$-regular random pair graph (`pair_graph="regular"`, $K_{\mathrm{glob}} = 64$, uniform expected degree $128$), eliminating the $N/L$ radial hub-inflation pathology ($1.41\times \to 1.08\times$ on MNIST; $+0.059$ Spearman across 71 datasets) of bipartite landmark stars while streaming in $O(N)$ memory.
+- **$\ell_{\mathrm{glob}}$ (monotone rank-copula distance loss on a regular pair graph):** evaluated over a symmetric $K_{\mathrm{glob}}$-regular random pair graph (`pair_graph="regular"`, $K_{\mathrm{glob}} = 64$, uniform expected degree $128$), eliminating the $N/L$ radial hub-inflation pathology ($1.41\times \to 1.08\times$ on MNIST; $+0.060$ Spearman across 71 datasets) of bipartite landmark stars while streaming in $O(N)$ memory.
 - **Gauss-developability target selection, conditional MAP placement & conformal novelty:** ambient, graph-geodesic, or commute-time diffusion targets (`target="auto"` runs a $\approx 0.1\text{ s}$ intrinsic developability screen grounded in Gauss's *Theorema Egregium*); damped diagonal Newton out-of-sample `transform()`; finite-sample calibrated split-conformal `novelty_pvalues()` (pooled BH or class-stratified Mondrian BY); and optional density-tempered 200k-subsample streaming mode (`atlas_size=200_000`, matching MERIDIAN 0.7's 200k-subsample regime above $250{,}000$ points) scaling to $10^7$ points inside flat $9.5\text{ GB}$ VRAM.
 
 <p align="center">
@@ -76,7 +76,7 @@ Interactive charts, ablation heatmaps, and publication figures are live on [GitH
 | **All-scale $\mathrm{R}_{NX}$ AUC (Dev 71)** | **0.492 (#1, rank 1.28)** | 0.476 (rank 2.61) | 0.480 (rank 2.70) | **LIMUNE** ($P=1.00$; 59-12 & 67-4) |
 | **All-scale $\mathrm{R}_{NX}$ AUC (Held-out 32)** | **0.481 (#1, rank 1.41)** | 0.479 (rank 1.88) | 0.471 (rank 3.03) | **LIMUNE** (99/103 vs AM, 32/32 HO; 79/103 vs MER) |
 | **Multi-scale $Q_{\mathrm{local}}$ (Dev 71)** | **0.596 (#1 of 16)** | 0.556 | 0.569 | **LIMUNE** (+0.040 vs MER; 57/71 datasets) |
-| **All-pairs Global Spearman (Dev / Held-out)** | **0.779 / 0.804 (#1)** | 0.769 / 0.776 | 0.771 / 0.795 | **LIMUNE** (+0.011 dev, +0.028 held-out vs MER) |
+| **All-pairs Global Spearman (Dev / Held-out)** | **0.779 (#1) / 0.804** | 0.769 / 0.776 | 0.771 / 0.795 | **LIMUNE** (#1 over 103 sets; +0.011 dev, +0.028 HO vs MER) |
 | **Generalisation shift (Held-out $-$ Dev rank)** | **$-0.10$ ($5.39 \to 5.29$)** | $-0.19$ ($4.28 \to 4.09$) | $+0.43$ ($4.50 \to 4.93$) | Zero overfitting; improves on unseen data |
 | **Auto sheet unrolling (50-case battery)** | **22/26, $t$-Sp 0.906 (24/24 ctrl)** | 21/26, $t$-Sp 0.866 (24/24 ctrl) | 0/26 (24/24 ctrl) | **LIMUNE** (22/26 vs 21/26; +0.040 $t$-Spearman) |
 | **Atlas novelty FDP @ $q=0.10$ (6 atlases)** | **0.000-0.049 (Mond BY: 0.000)** | 0.114-0.560 (5/6 $>q$) | n/a | **LIMUNE** (0/6 vs 5/6 FDR exceedances) |
@@ -90,11 +90,11 @@ Interactive charts, ablation heatmaps, and publication figures are live on [GitH
 
 ## Releases, Zenodo Archive, PyPI & arXiv
 
-- **GitHub Repository & Release `v1.1.1`:** <https://github.com/osolari/LIMUNE/releases/tag/v1.1.1>
+- **GitHub Repository & Releases (`v1.2.0` / `v1.1.1`):** <https://github.com/osolari/LIMUNE/releases>
 - **Interactive Documentation (`gh-pages`):** <https://osolari.github.io/LIMUNE/>
 - **PyPI Package (`limune`):** <https://pypi.org/project/limune/> (automated OIDC Trusted Publishing via `.github/workflows/publish-pypi.yml`, or `uv build && uv publish`)
 - **Zenodo Archive (`10.5281/zenodo.25701777`):** <https://doi.org/10.5281/zenodo.25701777> (metadata in [`.zenodo.json`](.zenodo.json) and [`CITATION.cff`](CITATION.cff); pull archives via `./scripts/sync_artifacts.sh pull-zenodo 25701777`, see [`results/PROVENANCE.md`](results/PROVENANCE.md))
-- **arXiv Submission Bundle:** build and standalone-verify with `./scripts/build_arxiv_bundle.sh` (outputs `release_artifacts/limune-arxiv-v1.1.1.tar.gz` with inlined `main.bbl` and `00README.json`)
+- **arXiv Submission Bundle:** build and standalone-verify with `./scripts/build_arxiv_bundle.sh` (outputs `release_artifacts/limune-arxiv-v1.2.0.tar.gz` with inlined `main.bbl` and `00README.json`)
 
 ---
 
@@ -103,11 +103,11 @@ Interactive charts, ablation heatmaps, and publication figures are live on [GitH
 | Path | Contents |
 |---|---|
 | `src/limune/` | Core library: affinities, Parseval FFT repulsion, regular-pair global term, targets, conformal novelty, model, 6 fused Triton CUDA kernels |
-| `tests/` | Unit test suite (`37` tests: finite-difference gradients, monotone copula invariance, FFT exactness, regular-pair chunking, SEA, Gauss developability, streaming atlas, conformal validity) |
+| `tests/` | Unit test suite (`38` tests: finite-difference gradients, monotone copula invariance, FFT exactness, regular-pair chunking, $C^1$ repulsion homotopy, SEA, Gauss developability, streaming atlas, conformal validity) |
 | `bench/` | Vendored AnchorMap 71-dataset & MERIDIAN harnesses, 32-dataset held-out loaders (`heldout_data.py`), and `stats.py` |
 | `scripts/` | Multi-GPU runners, `sync_artifacts.sh`, `rerun_limune_only.sh`, `build_arxiv_bundle.sh`, `publish_zenodo.py`, table & figure generators |
 | `results/` | Archived CSVs, SHA-256 pre-freeze manifest (`gate3_freeze_manifest.json`), baseline inventory (`baseline_runs_manifest.json`), `PROVENANCE.md` |
-| `docs/manuscripts/limune-paper/` | Complete `v1.1.1` LaTeX manuscript, generated tables, and vector figures (`make -C docs/manuscripts paper`) |
+| `docs/manuscripts/limune-paper/` | Complete `v1.2.0` LaTeX manuscript, generated tables, and vector figures (`make -C docs/manuscripts paper`) |
 | `docs/site/` & `mkdocs.yml` | Interactive MkDocs Material documentation & benchmark explorer (`gh-pages`) |
 
 ## Citation
@@ -118,7 +118,7 @@ Interactive charts, ablation heatmaps, and publication figures are live on [GitH
   author  = {Solari, Omid Shams},
   year    = {2026},
   doi     = {10.5281/zenodo.25701777},
-  note    = {LIMUNE v1.1.1. Code and benchmarks: https://github.com/osolari/LIMUNE}
+  note    = {LIMUNE v1.2.0. Code and benchmarks: https://github.com/osolari/LIMUNE}
 }
 ```
 

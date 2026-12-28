@@ -15,7 +15,7 @@ are intentionally excluded from git via `.gitignore`:
 | `runs/` | ~2.1 GB (`1.9 GB` tar.gz) | **15,125** `.npy` embeddings (16 methods × 5 seeds across Dev71 & Heldout32, 19 ablation arms × 71 × 5, Core-13 extras) | `./scripts/sync_artifacts.sh pull-zenodo 25701777` or `pull-runs` |
 | `containers/` | ~11 GB | Pinned Apptainer `.sif` images (main PyTorch/CUDA + RAPIDS cuML) | Built via `Dockerfile` / `Dockerfile.gpu_ext` |
 | `results/*/*.npz` | ~16 MB tar.gz | Compact figure archives (`gallery_maps.npz`, `unroll_gallery.npz`, `scaling_density_maps.npz`, `digits_maps.npz`, `roll_maps.npz`) | `./scripts/sync_artifacts.sh pull-zenodo 25701777` or `pull-npz` |
-| `release_artifacts/` | ~1.92 GB (local, gitignored) | Zenodo (`10.5281/zenodo.25701777`) & GitHub Release `v1.1.1` bundle (`runs_v1.1.tar.gz`, `figure_npz_v1.1.tar.gz`, `results_csv_v1.1.1.tar.gz`, `limune-paper-v1.1.1.pdf`, `limune-arxiv-v1.1.1.tar.gz`, `SHA256SUMS.txt`) | Live at <https://doi.org/10.5281/zenodo.25701777> & GitHub Release `v1.1.1` |
+| `release_artifacts/` | ~1.92 GB (local, gitignored) | Zenodo (`10.5281/zenodo.25701777`) & GitHub Release `v1.1.1` / `v1.2.0` bundles (`runs_v1.1.tar.gz`, `figure_npz_v1.1.tar.gz`, `results_csv_v1.2.0.tar.gz`, `limune-paper-v1.2.0.pdf`, `limune-arxiv-v1.2.0.tar.gz`, `SHA256SUMS-v1.2.0.txt`) | Live at <https://doi.org/10.5281/zenodo.25701777> & GitHub Releases |
 
 All tabular results (`results/**/*.csv`) and manifests (`results/**/*.json`) **are tracked in git**,
 so every table, statistical test, and non-scatter figure is reproducible directly from this repo.
@@ -59,9 +59,9 @@ reusing cached competitor rows:
 - `results/v02_triton/`: v1.1 fused Triton GPU kernel single-A10G scaling (`scaling_a10.csv` and
   `scaling_density_maps.npz`), re-running ONLY `limune` and reusing the archived `meridian07` and
   `anchormap` rows from `results/phase4_secondary/scaling_a10.csv`.
-- `results/v02_auto/`: Gauss-developability `target="auto"` evaluation (`unroll50.csv` reusing
-  cached embeddings across all 50 cases: 21/26 sheets, mean $t$-Spearman 0.906, 24/24 zero false
-  unrolling, plus `gallery_merroll_auto.npz` for Figure 9 Row 1).
+- `results/v02_auto/`: Gauss-developability `target="auto"` evaluation (`unroll50.csv`: 22/26
+  sheets passed under `v1.2.0`, mean $t$-Spearman 0.906, 24/24 zero false unrolling, plus
+  `gallery_merroll_auto.npz` for Figure 11 Row 1).
 - `results/v02_atlas/`: v1.1 density-tempered 200k-atlas streaming scaling on isolated 1x A10G
   (`scaling_a10.csv` and `scaling_density_maps.npz`), running ONLY `limune_atlas`
   (`atlas_size=200_000`) and reusing all cached `limune` (full-N Triton), `meridian07`, and
@@ -72,7 +72,8 @@ reusing cached competitor rows:
 - `results/archive_v1.1.1/`: permanent snapshot of all v1.1.1 CSVs and JSON manifests prior to
   introducing the v1.2.0 parameter-free $C^1$ raised-cosine early-exaggeration homotopy.
 - `runs_v12/` (on GPU NFS): isolated v1.2.0 LIMUNE-only 5-seed embeddings across all 71 dev and
-  32 held-out datasets (`runs/` remains untouched with all 15,125 v1.0/v1.1 baseline embeddings).
+  32 held-out datasets plus all leave-one-out Dev 71 ablation arms (`runs/` remains untouched with
+  all 15,125 v1.0/v1.1 baseline embeddings).
 
 ## 5. Compute Hardware Record
 

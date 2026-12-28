@@ -18,16 +18,16 @@ LIMUNE runs on both CPU and CUDA GPUs (`device="auto"` automatically selects CUD
 ```python
 from limune import LIMUNE
 
-# Frozen v1.0 default: lam=2.0, global_model="copula", pair_graph="regular", max_scale="adaptive"
+# Frozen v1.2 default: lam=2.0, global_model="copula", pair_graph="regular", max_scale="adaptive", C1 homotopy
 model = LIMUNE(lam=2.0, seed=0)
 Y = model.fit_transform(X)          # (N, 2) float32 array
 ```
 
 ### Tuning the Single Trade-Off Knob \(\lambda\)
 
-- `lam=0.0`: pure multi-scale neighbour embedding (highest local LCMC@10: 0.490 across 71 sets).
+- `lam=0.0`: pure multi-scale neighbour embedding (highest local LCMC@10: 0.491 across 71 sets, exceeding MERIDIAN 0.7's 0.488).
 - `lam=2.0` *(default)*: maximises all-scale \(R_{NX}\) AUC (#1 of 16 methods on dev and held-out).
-- `lam=4.0` to `8.0`: emphasises global geometry (distance Spearman 0.816 to 0.842).
+- `lam=4.0` to `8.0`: emphasises global geometry (distance Spearman 0.815 to 0.842).
 
 ## Intrinsic Manifold Targets
 
@@ -35,7 +35,7 @@ Y = model.fit_transform(X)          # (N, 2) float32 array
 # Graph-geodesic target (unrolls developable sheets, e.g. Swiss roll, holed sheets)
 Y_geo = LIMUNE(lam=2.0, target="geodesic", seed=0).fit_transform(X_sheet)
 
-# Automatic Gauss-developability target selection (21/26 sheets, 24/24 zero false unrolling)
+# Automatic Gauss-developability target selection (22/26 sheets, 24/24 zero false unrolling)
 Y_auto = LIMUNE(lam=2.0, target="auto", seed=0).fit_transform(X)
 ```
 

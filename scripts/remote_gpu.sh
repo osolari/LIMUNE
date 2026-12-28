@@ -156,6 +156,7 @@ case "$CMD" in
             --exclude 'containers/' \
             --exclude 'data/' \
             --exclude 'runs/' \
+            --exclude 'runs_v12/' \
             --exclude 'results/' \
             --exclude 'jobs/*.claims/' \
             --exclude 'jobs/*.logs/' \
