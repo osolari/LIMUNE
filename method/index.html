@@ -779,6 +779,11 @@
 \mathcal{L}(Y) \;=\; \mathrm{KL}\!\left(P \,\Vert\, Q_\nu(Y)\right) \;+\; \lambda\,\ell_{\mathrm{glob}}(Y),
 \]</div>
 <p>where <span class="arithmatex">\(\lambda \ge 0\)</span> is a single generalised-Bayes learning rate weighing the multi-scale neighbour likelihood against the global distance-preservation loss.</p>
+<div class="limune-fig-frame" style="margin: 1.25rem 0 1.75rem 0;">
+  <img src="../assets/figures/fig_geometric_intuition.png" alt="Geometric mechanism of LIMUNE clustering, global layout, sheet unrolling, and query placement">
+  <div class="limune-fig-cap"><strong>Figure 2 (Geometric Intuition).</strong> (a) Fine-scale (\(K=15\)) attraction and mesoscale (\(K_{\max}\)) bridges balanced against the Student-\(t\) Parseval FFT repulsive potential \(-\nabla\log Z\). (b) Bipartite landmark stars (\(V\times\mathcal{L}\)) detach hub landmarks radially under \(N/L\) degree asymmetry, whereas LIMUNE's uniform-degree \(K_{\mathrm{glob}}\)-regular pair graph \(\mathcal{M}_{\mathrm{reg}}\) positions clusters without radial drift (+0.059 Spearman). (c) Shared intrinsic coarse geometry eliminates ambient fold shortcuts while Jacobi curvature preconditioning \(k_i/(k_i+\lambda h_i)\) damps near-isometric stiffness. (d) Damped diagonal Newton conditional MAP placement and split-conformal \(k\)-NN novelty contours.</div>
+</div>
+
 <h2 id="1-multi-scale-neighbour-likelihood">1. Multi-Scale Neighbour Likelihood</h2>
 <p>Rather than committing to a single perplexity, LIMUNE forms a uniform mixture of entropic neighbour distributions across an adaptive 3-scale dyadic ladder:</p>
 <div class="arithmatex">\[
@@ -860,7 +865,7 @@ D_i \;=\; \frac{k_i}{k_i + \lambda h_i} \in (0, 1], \qquad \tilde{g}_i = D_i g_i
 <tr>
 <td style="text-align: left;"><code>atlas_size</code></td>
 <td style="text-align: left;"><code>None</code> (optional <code>200_000</code>)</td>
-<td style="text-align: left;">Full-<span class="arithmatex">\(N\)</span> joint fit (<code>None</code>) or density-tempered streaming atlas + conditional MAP</td>
+<td style="text-align: left;">Full-<span class="arithmatex">\(N\)</span> joint fit (<code>None</code>) or density-tempered 200k subsample + conditional MAP streaming</td>
 </tr>
 </tbody>
 </table>
