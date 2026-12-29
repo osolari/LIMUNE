@@ -10,6 +10,8 @@ site_dir: site
 theme:
   name: material
   language: en
+  logo: assets/limune-logo.svg
+  favicon: assets/limune-logo.png
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default

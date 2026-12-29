@@ -42,8 +42,8 @@ python scripts/paper_figures.py --results-root results \
        --out docs/manuscripts/limune-paper/figures all
 \end{verbatim}
 \endgroup
-Benchmark runs were executed on NVIDIA A10G (24\,GB) and L4 (24\,GB) GPUs inside a pinned
-Apptainer container; controlled CPU timings were measured on an Apple M4 Pro. Seeds are fixed
+GPU benchmark runs were executed inside a pinned CUDA container, with wall-clock scaling
+comparisons measured on an identical single 24\,GB NVIDIA A10G GPU. Seeds are fixed
 throughout.
 
 \section{Python usage example}

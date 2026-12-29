@@ -1,8 +1,8 @@
 """Run a queue of shell commands on one node, one GPU per slot, with optional multi-node sharding.
 
-    # Single 8xA10 node
+    # Multi-GPU node
     python scripts/run_queue.py --jobs jobs/phase2_pilot.txt --slots 0 1 2 3 4 5 6 7
-    # Two independent 4xA10 nodes without shared filesystem
+    # Sharded across two independent nodes
     python scripts/run_queue.py --jobs jobs/phase3_dev_main.txt --slots 0 1 2 3 --shard 0/2
     python scripts/run_queue.py --jobs jobs/phase3_dev_main.txt --slots 0 1 2 3 --shard 1/2
 """

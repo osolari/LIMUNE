@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Re-run ONLY LIMUNE (preserving all 15 cached baseline competitors in runs/*.npy on NFS)
+# Re-run ONLY LIMUNE (preserving all 15 cached baseline competitors in runs/*.npy)
 # and re-score against the frozen baseline scores.
 #
-# Example (on GPU host or via remote_gpu.sh exec):
-#   ./scripts/rerun_limune_only.sh dev71 limune_v02 "0 1 2 3 4 5 6 7"
+# Example:
+#   ./scripts/rerun_limune_only.sh dev71 limune_v02 "0 1 2 3"
 #   ./scripts/rerun_limune_only.sh heldout32 limune_v02 "0 1 2 3"
 #
 # By default, embeddings are written under method tag `limune` (overwriting only `*_limune*.npy`)

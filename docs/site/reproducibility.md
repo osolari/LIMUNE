@@ -5,23 +5,21 @@ Every number, table, and figure in the LIMUNE manuscript is generated programmat
 ## 1. Cryptographic Freeze & Baseline Preservation
 
 - **Pre-held-out freeze manifest:** `results/phase3_dev/gate3_freeze_manifest.json` records SHA-256 hashes of all ten `src/limune/*.py` files and both disjoint dataset lists (`71` dev, `32` held-out, overlap = `0`) prior to any held-out execution.
-- **Baseline inventory manifest:** `results/baseline_runs_manifest.json` inventories all **15,125** `.npy` baseline embeddings (`runs/`) and **140** cached datasets stored on the GPU cluster NFS (archived on Zenodo at [`10.5281/zenodo.25730245`](https://doi.org/10.5281/zenodo.25730245) and [`10.5281/zenodo.25701777`](https://doi.org/10.5281/zenodo.25701777)), while `runs_v12/` stores the isolated `v1.2.0` LIMUNE embeddings without overwriting `runs/`.
+- **Baseline inventory manifest:** `results/baseline_runs_manifest.json` inventories all **15,125** `.npy` baseline embeddings (`runs/`) and **140** cached datasets (archived on Zenodo at [`10.5281/zenodo.25730245`](https://doi.org/10.5281/zenodo.25730245) and [`10.5281/zenodo.25701777`](https://doi.org/10.5281/zenodo.25701777)), while `runs_v12/` stores the isolated `v1.2.0` LIMUNE embeddings without overwriting `runs/`.
 - **Full provenance notes:** See `results/PROVENANCE.md` in the repository.
 
-## 2. Syncing Large Artifacts from GPU Cluster NFS
+## 2. Fetching Archived Artifacts from Zenodo
 
-Large binary caches (`data/` ~16 GB, `runs/` ~2.1 GB, Apptainer `containers/` ~11 GB, and dense scatter `.npz` archives ~13 MB) are gitignored so the repository remains fast and lightweight. Pull any subset with one command:
+Large binary caches (`runs/` ~2.1 GB and dense scatter `.npz` archives ~16 MB) are gitignored so the repository remains fast and lightweight, and are permanently archived on Zenodo. Download and verify them locally with one command:
 
 ```bash
-./scripts/sync_artifacts.sh status                      # inspect NFS sizes & counts
-./scripts/sync_artifacts.sh pull-npz                    # fetch ~13 MB figure .npz archives
-./scripts/sync_artifacts.sh pull-runs "*_limune*.npy"   # fetch specific cached embeddings
-./scripts/sync_artifacts.sh pull-data "hydra*"          # fetch specific cached datasets
+./scripts/sync_artifacts.sh pull-zenodo   # download, verify SHA-256, and extract runs/ & figure .npz
+./scripts/sync_artifacts.sh status        # inspect local cache sizes & file counts
 ```
 
 ## 3. Single-Method Re-runs (Iterating on LIMUNE Only)
 
-Because all 15 baseline competitors are permanently cached in `runs/*.npy` on NFS and `scripts/score_suite.py` caches scores keyed by `(data, method, seed, mtime)`, iterating on LIMUNE never requires re-running any baseline method:
+Because all 15 baseline competitors are permanently cached in `runs/*.npy` and `scripts/score_suite.py` caches scores keyed by `(data, method, seed, mtime)`, iterating on LIMUNE never requires re-running any baseline method:
 
 ```bash
 # Generate LIMUNE-only jobs (15 baselines untouched)

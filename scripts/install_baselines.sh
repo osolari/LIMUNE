@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install the baselines for Phase 1 into the current environment (A10 node, CUDA 12).
+# Install benchmark baselines into the current CUDA 12 environment.
 # AnchorMap's bench/anchormap/competitors.sh pins meridian-embed==0.4.0 (the version in its published
 # table); LIMUNE reruns MERIDIAN 0.7.0 as method 'meridian07', so the pin differs here. Everything else
 # follows AnchorMap's install line.

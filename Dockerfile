@@ -1,4 +1,4 @@
-# CUDA 12.4 container for LIMUNE and Phase 1-4 GPU baselines (A10 / Ampere+)
+# CUDA 12.4 container for LIMUNE and GPU benchmark baselines
 FROM pytorch/pytorch:2.5.1-cuda12.4-cudnn9-runtime
 
 ARG INSTALL_BASELINES=1

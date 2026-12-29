@@ -7,7 +7,10 @@ hide:
 <div class="limune-hero">
   <div class="limune-hero-grid">
     <div>
-      <div class="limune-pill"><span class="limune-pill-dot"></span> v1.2.0 &middot; PyPI &middot; C1 Homotopy &amp; Triton Kernels &middot; 16 Methods &middot; 103 Datasets</div>
+      <div class="limune-hero-brand">
+        <img class="limune-hero-logo" src="assets/limune-logo.svg" alt="LIMUNE logo">
+        <div class="limune-pill" style="margin-bottom:0;"><span class="limune-pill-dot"></span> v1.2.0 &middot; PyPI &middot; C1 Homotopy &amp; Triton Kernels &middot; 16 Methods &middot; 103 Datasets</div>
+      </div>
       <h1>One Objective for Local&nbsp;&amp;&nbsp;Global Embedding</h1>
       <p class="lead">
         <strong>LIMUNE</strong> (<em>Likelihood-Integrated MUlti-scale Neighbour Embedding</em>) combines a
