@@ -29,6 +29,39 @@
   --limune-muted: #94a3b8;
 }
 
+/* Header & Hero LIMUNE Logo */
+.md-header__button.md-logo {
+  padding: 0.15rem;
+}
+
+.md-header__button.md-logo img,
+.md-header__button.md-logo svg {
+  height: 1.95rem;
+  width: 1.95rem;
+  background: rgba(255, 255, 255, 0.94);
+  border-radius: 50%;
+  padding: 3px;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+}
+
+.limune-hero-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin-bottom: 0.7rem;
+}
+
+.limune-hero-logo {
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.95);
+  padding: 5px;
+  border: 1px solid var(--limune-border);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.10);
+}
+
 /* Hero Banner */
 .limune-hero {
   position: relative;
