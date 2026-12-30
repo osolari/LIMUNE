@@ -51,10 +51,13 @@ mkdocs serve
 
 ```bibtex
 @article{solari2026limune,
-  author  = {Solari, Omid Shams},
-  title   = {{LIMUNE}: Likelihood-Integrated Multi-Scale Neighbour Embedding for Local and Global Structure},
-  year    = {2026},
-  doi     = {10.5281/zenodo.25730245},
-  note    = {LIMUNE v1.2.0. Code and benchmarks: https://github.com/osolari/LIMUNE}
+  author        = {Solari, Omid Shams},
+  title         = {{LIMUNE}: Likelihood-Integrated Multi-Scale Neighbour Embedding for Local and Global Structure},
+  year          = {2026},
+  eprint        = {2612.45805},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.LG},
+  doi           = {10.5281/zenodo.25730245},
+  url           = {https://arxiv.org/abs/2612.45805}
 }
 ```

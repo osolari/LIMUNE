@@ -26,5 +26,6 @@ preferred-citation:
       given-names: "Omid Shams"
       affiliation: "sAIm Labs"
   year: 2026
+  journal: "arXiv preprint arXiv:2612.45805"
   doi: 10.5281/zenodo.25730245
-  url: "https://github.com/osolari/LIMUNE/releases/tag/v1.2.0"
+  url: "https://arxiv.org/abs/2612.45805"
